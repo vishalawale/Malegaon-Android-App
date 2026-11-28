@@ -8,7 +8,7 @@ type Props = {
   subtitle?: string;
 };
 
-export default function MnpAppHeader({
+export function MnpAppHeader({
   title,
   subtitle,
 }: Props) {

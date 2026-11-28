@@ -15,7 +15,9 @@ type Props = TextInputProps & {
   required?: boolean;
 };
 
-export default function MnpTextInput({
+
+
+export function MnpTextInput({
   label,
   error,
   required = false,

@@ -8,7 +8,7 @@ type Props = {
   subtitle?: string;
 };
 
-export default function MnpSectionTitle({
+export  function MnpSectionTitle({
   title,
   subtitle,
 }: Props) {

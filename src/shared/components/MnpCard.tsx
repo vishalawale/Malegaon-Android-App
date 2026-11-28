@@ -12,7 +12,7 @@ type Props = {
   style?: ViewStyle;
 };
 
-export default function MnpCard({
+export function MnpCard({
   children,
   style,
 }: Props) {
