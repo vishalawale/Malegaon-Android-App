@@ -78,6 +78,7 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
     };
   }, [
     fadeAnim,
+    
     scaleAnim,
     rotateAnim,
     loadingFade,

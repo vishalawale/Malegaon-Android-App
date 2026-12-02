@@ -29,6 +29,9 @@ import {SplashScreen} from '@features/auth/screens/SplashScreen';
 import {WelcomeScreen} from '@features/auth/screens/WelcomeScreen';
 import {LoginScreen} from '@features/auth/screens/LoginScreen';
 import {HomeScreen} from '@features/home/screens/HomeScreen';
+import { MainTabNavigator } from './MainTabNavigator';
+import { AddCitizenScreen } from '@features/citizens/screens/AddCitizenScreen';
+import {CitizenDetailScreen} from '@features/citizens/screens/CitizenDetailScreen';
 
 import {useAuthStore} from '@features/auth/store/useAuthStore';
 
@@ -47,30 +50,61 @@ export const RootNavigator = () => {
         }}>
 
         {isAuthenticated ? (
+        <>
           <Stack.Screen
-            name="Home"
-            component={HomeScreen}
+            name="MainTabs"
+            component={MainTabNavigator}
           />
-        ) : (
-          <>
-            <Stack.Screen
-              name="Splash"
-              component={SplashScreen}
-            />
 
-            <Stack.Screen
-              name="Welcome"
-              component={WelcomeScreen}
-            />
+          <Stack.Screen
+            name="AddCitizenScreen"
+            component={AddCitizenScreen}
+          />
+          <Stack.Screen
+  name="CitizenDetail"
+  component={CitizenDetailScreen}
+/>
+        </>
+      ) : (
+        <>
+          <Stack.Screen
+            name="Splash"
+            component={SplashScreen}
+          />
 
-            <Stack.Screen
-              name="Login"
-              component={LoginScreen}
-            />
-          </>
-        )}
+          <Stack.Screen
+            name="Welcome"
+            component={WelcomeScreen}
+          />
+
+          <Stack.Screen
+            name="Login"
+            component={LoginScreen}
+          />
+        </>
+      )}
 
       </Stack.Navigator>
     </NavigationContainer>
+
+    //To skill Login
+
+  //    <NavigationContainer>
+  //     <Stack.Navigator
+  //       initialRouteName="MainTabs"
+  //       screenOptions={{
+  //         headerShown: false,
+  //       }}>
+  //       <Stack.Screen
+  //         name="MainTabs"
+  //         component={MainTabNavigator}
+  //       />
+
+  //        <Stack.Screen
+  //   name="AddCitizenScreen"
+  //   component={AddCitizenScreen}
+  // />
+  //     </Stack.Navigator>
+  //   </NavigationContainer>
   );
 };
