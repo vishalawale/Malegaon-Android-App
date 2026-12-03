@@ -1,13 +1,14 @@
+
 import React, {useState} from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
-  Modal,
-  FlatList,
   StyleSheet,
+  ScrollView,
 } from 'react-native';
-import {colors, spacing, radius} from '../theme';
+
+import {colors, spacing} from '../theme';
 
 export type DropdownOption = {
   id: number | string;
@@ -18,7 +19,7 @@ type Props = {
   label: string;
   options: DropdownOption[];
   selectedValue: number | string | null;
-  onSelect: (value: any) => void;
+  onSelect: (value: number | string) => void;
   placeholder?: string;
   error?: string;
   required?: boolean;
@@ -29,19 +30,15 @@ export function MnpDropdown({
   options,
   selectedValue,
   onSelect,
-  placeholder = 'Select an option',
+  placeholder = 'निवडा',
   error,
   required = false,
 }: Props) {
-  const [visible, setVisible] = useState(false);
-
-  // const selectedItem = options.find(
-  //   item => item.id === selectedValue,
-  // );
-
-  const selectedItem = options.find(
-  item => String(item.id) === String(selectedValue),
-);
+  const [isOpen, setIsOpen] = useState(false);
+  
+  const selectedOption = options.find(
+    item => String(item.id) === String(selectedValue),
+  );
 
   return (
     <View style={styles.container}>
@@ -51,62 +48,73 @@ export function MnpDropdown({
       </Text>
 
       <TouchableOpacity
+        activeOpacity={0.8}
         style={[
-          styles.dropdown,
+          styles.dropdownButton,
           error ? styles.errorBorder : null,
         ]}
-        onPress={() => setVisible(true)}
-        activeOpacity={0.8}>
+        onPress={() => setIsOpen(!isOpen)}>
         <Text
           style={[
-            styles.text,
-            !selectedItem ? styles.placeholder : null,
+            styles.buttonText,
+            !selectedOption && styles.placeholderText,
           ]}>
-          {selectedItem ? selectedItem.label : placeholder}
+          {selectedOption?.label || placeholder}
+        </Text>
+
+        <Text style={styles.arrow}>
+          {isOpen ? '▴' : '▾'}
         </Text>
       </TouchableOpacity>
+
+      {isOpen && (
+        <View style={styles.optionsContainer}>
+          {options.length === 0 ? (
+            <Text style={styles.emptyText}>
+              Data available नाही
+            </Text>
+          ) : (
+            <ScrollView
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+              style={styles.optionsScroll}>
+              {options.map(option => {
+                const isSelected =
+                  String(option.id) === String(selectedValue);
+
+                
+                return (
+                  <TouchableOpacity
+                    key={String(option.id)}
+                    activeOpacity={0.7}
+                    style={[
+                      styles.option,
+                      isSelected && styles.selectedOption,
+                      
+                    ]}
+                   
+                   onPress={() => {
+  onSelect(option.id);
+  setIsOpen(false);
+}}>
+                    <Text
+                      style={[
+                        styles.optionText,
+                        isSelected && styles.selectedOptionText,
+                      ]}>
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          )}
+        </View>
+      )}
 
       {error ? (
         <Text style={styles.errorText}>{error}</Text>
       ) : null}
-
-      <Modal
-        visible={visible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setVisible(false)}>
-        <TouchableOpacity
-          style={styles.overlay}
-          activeOpacity={1}
-          onPress={() => setVisible(false)}>
-          <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>{label}</Text>
-
-            <FlatList
-              data={options}
-              keyExtractor={item => String(item.id)}
-              renderItem={({item}) => (
-                <TouchableOpacity
-                  style={styles.option}
-                  onPress={() => {
-                    onSelect(item.id);
-                    setVisible(false);
-                  }}>
-                  <Text
-                    style={[
-                      styles.optionText,
-                      item.id === selectedValue
-                        ? styles.selectedText
-                        : null,
-                    ]}>
-                    {item.label}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </TouchableOpacity>
-      </Modal>
     </View>
   );
 }
@@ -114,78 +122,96 @@ export function MnpDropdown({
 const styles = StyleSheet.create({
   container: {
     marginBottom: spacing.md,
+    zIndex: 10,
   },
 
   label: {
     fontSize: 14,
     fontWeight: '600',
     color: colors.textPrimary,
-    marginBottom: spacing.sm,
+    marginBottom: 8,
   },
 
-  dropdown: {
-    minHeight: 50,
+  dropdownButton: {
+    minHeight: 48,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: 12,
     backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    justifyContent: 'center',
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
 
-  text: {
-    fontSize: 16,
+  buttonText: {
+    fontSize: 14,
     color: colors.textPrimary,
+    flex: 1,
   },
 
-  placeholder: {
+  placeholderText: {
     color: colors.textSecondary,
   },
 
-  errorBorder: {
-    borderColor: colors.error,
+  arrow: {
+    fontSize: 15,
+    color: colors.textSecondary,
+    marginLeft: 10,
   },
 
-  errorText: {
-    color: colors.error,
-    fontSize: 12,
-    marginTop: spacing.xs,
-  },
-
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-
-  modalBox: {
+  optionsContainer: {
+    marginTop: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.lg,
-    maxHeight: '60%',
+    overflow: 'hidden',
   },
 
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
+  optionsScroll: {
+    maxHeight: 220,
   },
 
   option: {
-    paddingVertical: spacing.md,
+    minHeight: 46,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
 
+  selectedOption: {
+    backgroundColor: '#F6EEEE',
+  },
+
+  optionHovered: {
+    backgroundColor: '#EADADA',
+  },
+
   optionText: {
-    fontSize: 16,
+    fontSize: 14,
     color: colors.textPrimary,
   },
 
-  selectedText: {
-    fontWeight: '700',
-    color: colors.primary,
+  selectedOptionText: {
+    color: '#5A0F0F',
+    fontWeight: '600',
+  },
+
+  emptyText: {
+    padding: 14,
+    color: colors.textSecondary,
+    fontSize: 14,
+  },
+
+  errorBorder: {
+    borderColor: '#D93025',
+  },
+
+  errorText: {
+    color: '#D93025',
+    fontSize: 12,
+    marginTop: 5,
   },
 });

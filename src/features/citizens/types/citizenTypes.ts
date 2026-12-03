@@ -1,7 +1,7 @@
 
 export interface AddCitizenRequest {
   UserId?: string; 
-  CityId: number;
+  
   NameMr: string;
   Name: string;
   Mobile: string;
@@ -20,7 +20,6 @@ export interface AddCitizenRequest {
 export interface Citizen {
   id?: number; 
   userId: string;
-  cityId: number;
   nameMr: string;
   name: string;
   mobile: string;

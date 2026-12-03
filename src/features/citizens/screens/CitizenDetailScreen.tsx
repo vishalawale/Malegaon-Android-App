@@ -94,7 +94,7 @@ useEffect(() => {
         <MnpAppHeader
           title="Citizen Details"
           subtitle="Citizen profile information"
-          showBackButton
+          
         />
         <ScrollView
         showsVerticalScrollIndicator={false}

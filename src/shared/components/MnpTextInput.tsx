@@ -10,7 +10,7 @@ import {
 import {colors, spacing, radius} from '../theme';
 
 type Props = TextInputProps & {
-  label: string;
+  label?: string;
   error?: string;
   required?: boolean;
 };

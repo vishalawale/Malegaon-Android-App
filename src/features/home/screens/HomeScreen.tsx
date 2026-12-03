@@ -4,154 +4,304 @@ import {
   Text,
   ScrollView,
   StyleSheet,
+  TouchableOpacity,
 } from 'react-native';
 
-import {LogOut, Users, FileText, CreditCard, Bell} from 'lucide-react-native';
+import {
+  Users,
+  UserPlus,
+  Search,
+  ClipboardList,
+  CheckCircle,
+  Clock,
+  MapPin,
+  ArrowRight,
+} from 'lucide-react-native';
+
+import {useNavigation} from '@react-navigation/native';
+import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
 
 import {ScreenContainer} from '@shared/components/ScreenContainer';
 import {MnpAppHeader} from '@shared/components/MnpAppHeader';
 import {MnpCard} from '@shared/components/MnpCard';
 import {MnpSectionTitle} from '@shared/components/MnpSectionTitle';
-import {MnpButton} from '@shared/components/MnpButton';
 
 import {colors, spacing, radius} from '@shared/theme';
 import {useAuthStore} from '@features/auth/store/useAuthStore';
 
+import type {MainTabParamList} from '@app/navigation/types';
+
+type NavigationProp =
+  BottomTabNavigationProp<MainTabParamList>;
+
 export const HomeScreen = () => {
+  const navigation = useNavigation<NavigationProp>();
+
   const user = useAuthStore(state => state.user);
-  const logout = useAuthStore(state => state.logout);
 
   const userName = user?.fullName || 'Surveyor';
-  const userRole = user?.roles?.[0] || 'Surveyor';
 
   return (
     <ScreenContainer>
+       <MnpAppHeader
+  logoSource={require('../../../assets/img/malegaon-logo.jpeg')}
+  fullName={user?.fullName || ''}
+  municipalityName="नगरपंचायत माळेगाव बु."
+  assignedZone="Malegaon"
+  ward="04"
+  employeeId="EMP-409"
+  gpsReady={false}
+  hasNotification={true}
+  onGpsPress={() => {
+    // GPS functionality इथे connect कर
+  }}
+  onNotificationPress={() => {
+    // Notification screen इथे open कर
+  }}
+/>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
 
         {/* Header */}
-        <MnpAppHeader
-          title="Citizen Services"
-          subtitle="Surveyor Dashboard"
-          // showBackButton
-        />
+       
 
         <View style={styles.content}>
 
-          {/* Welcome Card */}
-          <MnpCard style={styles.welcomeCard}>
-            <Text style={styles.welcomeText}>
-              Welcome back,
+          {/* Greeting */}
+          <View style={styles.greetingContainer}>
+            <Text style={styles.greetingText}>
+              नमस्कार,
             </Text>
 
             <Text style={styles.userName}>
               {userName}
             </Text>
 
-            <View style={styles.roleBadge}>
-              <Text style={styles.roleText}>
-                {userRole}
+            <Text style={styles.greetingDescription}>
+              आजच्या सर्वेक्षणाची माहिती येथे पहा.
+            </Text>
+          </View>
+
+          {/* Survey Progress */}
+          <MnpCard style={styles.progressCard}>
+            <View style={styles.progressHeader}>
+              <View>
+                <Text style={styles.progressTitle}>
+                  Survey Progress
+                </Text>
+
+                <Text style={styles.progressSubtitle}>
+                  तुमच्या सर्वेक्षणाची प्रगती
+                </Text>
+              </View>
+
+              <View style={styles.progressIcon}>
+                <ClipboardList
+                  size={25}
+                  color={colors.primary}
+                />
+              </View>
+            </View>
+
+            <View style={styles.progressNumbers}>
+              <Text style={styles.progressValue}>
+                65%
+              </Text>
+
+              <Text style={styles.progressTotal}>
+                650 / 1000 Citizens
               </Text>
             </View>
 
-            <Text style={styles.welcomeDescription}>
-              Manage citizen information and access
-              your assigned services.
+            <View style={styles.progressTrack}>
+              <View style={styles.progressFill} />
+            </View>
+
+            <Text style={styles.progressFooter}>
+              सर्वेक्षण पूर्ण करण्यासाठी पुढे सुरू ठेवा.
             </Text>
           </MnpCard>
 
-          {/* Dashboard */}
+          {/* Statistics */}
           <MnpSectionTitle
-            title="Dashboard"
-            subtitle="Quick overview of your services"
+            title="Overview"
+            subtitle="आजच्या सर्वेक्षणाचा आढावा"
           />
 
-          <View style={styles.cardGrid}>
-
-            <MnpCard style={styles.dashboardCard}>
-              <View style={styles.iconContainer}>
-                <Users size={24} color={colors.primary} />
+          <View style={styles.statsGrid}>
+            <MnpCard style={styles.statCard}>
+              <View style={styles.statIcon}>
+                <Users
+                  size={22}
+                  color={colors.primary}
+                />
               </View>
 
-              <Text style={styles.cardTitle}>
-                Citizens
+              <Text style={styles.statValue}>
+                650
               </Text>
 
-              <Text style={styles.cardDescription}>
-                Citizen information management
+              <Text style={styles.statLabel}>
+                Total Citizens
               </Text>
             </MnpCard>
 
-            <MnpCard style={styles.dashboardCard}>
-              <View style={styles.iconContainer}>
-                <FileText size={24} color={colors.primary} />
+            <MnpCard style={styles.statCard}>
+              <View style={styles.statIcon}>
+                <CheckCircle
+                  size={22}
+                  color={colors.success}
+                />
               </View>
 
-              <Text style={styles.cardTitle}>
-                Survey
+              <Text style={styles.statValue}>
+                420
               </Text>
 
-              <Text style={styles.cardDescription}>
-                Survey-related information
+              <Text style={styles.statLabel}>
+                Completed
               </Text>
             </MnpCard>
 
-            <MnpCard style={styles.dashboardCard}>
-              <View style={styles.iconContainer}>
-                <CreditCard size={24} color={colors.primary} />
+            <MnpCard style={styles.statCard}>
+              <View style={styles.statIcon}>
+                <Clock
+                  size={22}
+                  color={colors.accentGold}
+                />
               </View>
 
-              <Text style={styles.cardTitle}>
-                Payments
+              <Text style={styles.statValue}>
+                230
               </Text>
 
-              <Text style={styles.cardDescription}>
-                Payment service information
+              <Text style={styles.statLabel}>
+                Pending
               </Text>
             </MnpCard>
 
-            <MnpCard style={styles.dashboardCard}>
-              <View style={styles.iconContainer}>
-                <Bell size={24} color={colors.primary} />
+            <MnpCard style={styles.statCard}>
+              <View style={styles.statIcon}>
+                <MapPin
+                  size={22}
+                  color={colors.primary}
+                />
               </View>
 
-              <Text style={styles.cardTitle}>
-                Notifications
+              <Text style={styles.statValue}>
+                05
               </Text>
 
-              <Text style={styles.cardDescription}>
-                Important updates and notices
+              <Text style={styles.statLabel}>
+                Assigned Wards
               </Text>
             </MnpCard>
+          </View>
+
+          {/* Quick Actions */}
+          <MnpSectionTitle
+            title="Quick Actions"
+            subtitle="महत्त्वाच्या सुविधा"
+          />
+
+          <View style={styles.actionsContainer}>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('Search')}
+            >
+              <MnpCard style={styles.actionCard}>
+                <View style={styles.actionIcon}>
+                  <Search
+                    size={24}
+                    color={colors.primary}
+                  />
+                </View>
+
+                <View style={styles.actionTextContainer}>
+                  <Text style={styles.actionTitle}>
+                    Search Citizen
+                  </Text>
+
+                  <Text style={styles.actionDescription}>
+                    नागरिकाची माहिती शोधा
+                  </Text>
+                </View>
+
+                <ArrowRight
+                  size={20}
+                  color={colors.textSecondary}
+                />
+              </MnpCard>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('NewSurvey')}
+            >
+              <MnpCard style={styles.actionCard}>
+                <View style={styles.actionIcon}>
+                  <UserPlus
+                    size={24}
+                    color={colors.primary}
+                  />
+                </View>
+
+                <View style={styles.actionTextContainer}>
+                  <Text style={styles.actionTitle}>
+                    Add New Citizen
+                  </Text>
+
+                  <Text style={styles.actionDescription}>
+                    नवीन नागरिकाची नोंद करा
+                  </Text>
+                </View>
+
+                <ArrowRight
+                  size={20}
+                  color={colors.textSecondary}
+                />
+              </MnpCard>
+            </TouchableOpacity>
 
           </View>
 
-          {/* Account */}
+          {/* Ward Progress */}
           <MnpSectionTitle
-            title="Account"
-            subtitle="Manage your login session"
+            title="Ward Progress"
+            subtitle="प्रभागानुसार सर्वेक्षण"
           />
 
-          <MnpCard style={styles.accountCard}>
-            <Text style={styles.accountEmail}>
-              {user?.email || ''}
-            </Text>
+          <MnpCard style={styles.wardCard}>
+            <View style={styles.wardRow}>
+              <Text style={styles.wardName}>
+                Ward No. 01
+              </Text>
 
-            <Text style={styles.accountDescription}>
-              You are currently logged in.
-            </Text>
+              <Text style={styles.wardPercentage}>
+                75%
+              </Text>
+            </View>
 
-            <MnpButton
-              title="Logout"
-              variant="outline"
-              onPress={logout}
-            />
+            <View style={styles.wardTrack}>
+              <View style={styles.wardFill} />
+            </View>
+
+            <View style={styles.wardFooter}>
+              <Text style={styles.wardFooterText}>
+                150 / 200 Citizens
+              </Text>
+
+              <Text style={styles.wardStatus}>
+                In Progress
+              </Text>
+            </View>
           </MnpCard>
 
         </View>
       </ScrollView>
-    </ScreenContainer>
+     </ScreenContainer>
   );
 };
 
@@ -165,97 +315,221 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
   },
 
-  welcomeCard: {
-    marginBottom: spacing.xl,
-    backgroundColor: colors.surface,
+  greetingContainer: {
+    marginBottom: spacing.lg,
   },
 
-  welcomeText: {
-    fontSize: 15,
+  greetingText: {
+    fontSize: 16,
     color: colors.textSecondary,
   },
 
   userName: {
-    fontSize: 24,
+    fontSize: 25,
     fontWeight: '700',
     color: colors.primary,
     marginTop: spacing.xs,
   },
 
-  roleBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    marginTop: spacing.md,
-  },
-
-  roleText: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-
-  welcomeDescription: {
+  greetingDescription: {
     fontSize: 14,
     color: colors.textSecondary,
-    lineHeight: 21,
+    marginTop: spacing.sm,
+  },
+
+  progressCard: {
+    backgroundColor: colors.surface,
+    marginBottom: spacing.xl,
+  },
+
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+
+  progressTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+
+  progressSubtitle: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
+
+  progressIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  progressNumbers: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.lg,
+  },
+
+  progressValue: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+
+  progressTotal: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+
+  progressTrack: {
+    height: 9,
+    backgroundColor: colors.border,
+    borderRadius: radius.full,
+    overflow: 'hidden',
     marginTop: spacing.md,
   },
 
-  cardGrid: {
+  progressFill: {
+    width: '65%',
+    height: '100%',
+    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+  },
+
+  progressFooter: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: spacing.md,
+  },
+
+  statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     marginBottom: spacing.xl,
   },
 
-  dashboardCard: {
+  statCard: {
     width: '48%',
-    minHeight: 150,
+    minHeight: 135,
     marginBottom: spacing.md,
   },
 
-  iconContainer: {
-    width: 46,
-    height: 46,
+  statIcon: {
+    width: 42,
+    height: 42,
     borderRadius: radius.md,
-    backgroundColor: colors.background,
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
   },
 
-  cardTitle: {
-    fontSize: 16,
+  statValue: {
+    fontSize: 24,
     fontWeight: '700',
     color: colors.textPrimary,
   },
 
-  cardDescription: {
+  statLabel: {
     fontSize: 12,
     color: colors.textSecondary,
-    lineHeight: 18,
     marginTop: spacing.xs,
   },
 
-  accountCard: {
-    marginBottom: spacing.lg,
+  actionsContainer: {
+    marginBottom: spacing.xl,
   },
 
-  accountEmail: {
+  actionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+
+  actionIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  actionTextContainer: {
+    flex: 1,
+    marginLeft: spacing.md,
+  },
+
+  actionTitle: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.textPrimary,
   },
 
-  accountDescription: {
-    fontSize: 13,
+  actionDescription: {
+    fontSize: 12,
     color: colors.textSecondary,
     marginTop: spacing.xs,
+  },
+
+  wardCard: {
     marginBottom: spacing.lg,
+  },
+
+  wardRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+
+  wardName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+
+  wardPercentage: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+
+  wardTrack: {
+    height: 8,
+    backgroundColor: colors.border,
+    borderRadius: radius.full,
+    overflow: 'hidden',
+    marginTop: spacing.md,
+  },
+
+  wardFill: {
+    width: '75%',
+    height: '100%',
+    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+  },
+
+  wardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.md,
+  },
+
+  wardFooterText: {
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+
+  wardStatus: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.success,
   },
 });

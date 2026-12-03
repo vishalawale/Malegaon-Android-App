@@ -1,58 +1,62 @@
 import React from 'react';
+import {View, StyleSheet} from 'react-native';
 
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 
-import {House, Search, UserRound} from 'lucide-react-native';
+import {
+  House,
+  Search,
+  UserRound,
+  UserPlus,
+} from 'lucide-react-native';
 
-import {MainTabParamList} from './types';
+import type {MainTabParamList} from './types';
 
 import {HomeScreen} from '@features/home/screens/HomeScreen';
-import { SearchCitizenScreen } from '@features/citizens/screens/SearchCitizenScreen';
+import {SearchCitizenScreen} from '@features/citizens/screens/SearchCitizenScreen';
+import {AddCitizenScreen} from '@features/citizens/screens/AddCitizenScreen';
 import {ProfileScreen} from '@features/profile/screens/ProfileScreen';
-
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export const MainTabNavigator = () => {
   return (
     <Tab.Navigator
-      initialRouteName="Home"
+      initialRouteName="Dashboard"
       screenOptions={{
         headerShown: false,
 
-        tabBarActiveTintColor: '#5A0F0F',
-        tabBarInactiveTintColor: '#999999',
+        tabBarActiveTintColor: '#2563EB',
+        tabBarInactiveTintColor: '#94A3B8',
 
-        tabBarStyle: {
-          height: 65,
-          paddingTop: 8,
-          paddingBottom: 8,
+        tabBarStyle: styles.tabBar,
 
-          backgroundColor: '#FFFFFF',
+        tabBarLabelStyle: styles.tabBarLabel,
 
-          borderTopWidth: 1,
-          borderTopColor: '#E7D5B7',
-
-          elevation: 8,
-        },
-
-        tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: '600',
-        },
+        tabBarItemStyle: styles.tabBarItem,
       }}>
 
-      {/* Home Tab */}
+      {/* Dashboard Tab */}
       <Tab.Screen
-        name="Home"
+        name="Dashboard"
         component={HomeScreen}
         options={{
-          tabBarLabel: 'Home',
+          tabBarLabel: 'Dashboard',
 
-         tabBarIcon: ({color, size}: {color: string; size: number}) => (
-  <House color={color} size={size} />
-),
-        }}
+          tabBarIcon: ({color, size, focused}) => (
+            <View
+              style={[
+                styles.iconContainer,
+                focused && styles.activeIconContainer,
+              ]}>
+              <House
+                size={size}
+                color={color}
+                strokeWidth={focused ? 2.5 : 2}
+              />
+            </View>
+          ),
+          }}
       />
 
       {/* Search Citizen Tab */}
@@ -62,25 +66,114 @@ export const MainTabNavigator = () => {
         options={{
           tabBarLabel: 'Search',
 
-          tabBarIcon: ({color, size}: {color: string; size: number}) => (
-  <Search color={color} size={size} />
-),
-        }}
+          tabBarIcon: ({color, size, focused}) => (
+            <View
+              style={[
+                styles.iconContainer,
+                focused && styles.activeIconContainer,
+              ]}>
+              <Search
+                size={size}
+                color={color}
+                strokeWidth={focused ? 2.5 : 2}
+              />
+            </View>
+          ),
+          }}
       />
 
-      {/* Profile Tab */}
+      {/* New Survey Tab */}
+     <Tab.Screen
+  name="NewSurvey"
+  component={AddCitizenScreen}
+  options={{
+    tabBarLabel: 'New Survey',
+    tabBarIcon: ({color, size, focused}) => (
+      <View
+        style={[
+          styles.iconContainer,
+          focused && styles.activeIconContainer,
+        ]}>
+        <UserPlus
+          size={size}
+          color={color}
+          strokeWidth={focused ? 2.5 : 2}
+        />
+      </View>
+    ),
+  }}
+/>
+
+      {/* Surveyor Profile Tab */}
       <Tab.Screen
-        name="Profile"
+        name="Surveyor"
         component={ProfileScreen}
         options={{
-          tabBarLabel: 'Profile',
+          tabBarLabel: 'Surveyor',
 
-         tabBarIcon: ({color, size}: {color: string; size: number}) => (
-  <UserRound color={color} size={size} />
-),
-        }}
+          tabBarIcon: ({color, size, focused}) => (
+            <View
+              style={[
+                styles.iconContainer,
+                focused && styles.activeIconContainer,
+              ]}>
+              <UserRound
+                size={size}
+                color={color}
+                strokeWidth={focused ? 2.5 : 2}
+              />
+            </View>
+          ),
+          }}
       />
 
     </Tab.Navigator>
   );
 };
+
+const styles = StyleSheet.create({
+  tabBar: {
+    height: 72,
+    paddingTop: 6,
+    paddingBottom: 8,
+
+    backgroundColor: '#FFFFFF',
+
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+
+    elevation: 10,
+
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: {
+      width: 0,
+      height: -3,
+    },
+  },
+
+  tabBarItem: {
+    paddingHorizontal: 2,
+  },
+
+  tabBarLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+
+  iconContainer: {
+    width: 54,
+    height: 30,
+
+    alignItems: 'center',
+    justifyContent: 'center',
+
+    borderRadius: 16,
+  },
+
+  activeIconContainer: {
+    backgroundColor: '#EFF6FF',
+  },
+});
