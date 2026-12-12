@@ -1,0 +1,41 @@
+
+{
+  "common": {
+    "save": "जतन करा",
+    "cancel": "रद्द करा",
+    "submit": "सबमिट करा",
+    "search": "शोधा",
+    "add": "जोडा",
+    "update": "अपडेट करा",
+    "delete": "हटवा",
+    "back": "मागे जा",
+    "loading": "लोड होत आहे..."
+  },
+  "auth": {
+    "login": "लॉगिन",
+    "email": "ईमेल",
+    "password": "पासवर्ड"
+  },
+  "citizen": {
+    "title": "नागरिक व्यवस्थापन",
+    "name": "नागरिकाचे नाव",
+    "mobile": "मोबाईल नंबर",
+    "address": "पत्ता",
+    "addCitizen": "नागरिक जोडा"
+  },
+  "property": {
+    "title": "मालमत्ता माहिती",
+    "propertyNumber": "मालमत्ता क्रमांक"
+  },
+  "water": {
+    "title": "पाणी ग्राहक",
+    "consumerNumber": "ग्राहक क्रमांक",
+    "addConnection": "नवीन कनेक्शन जोडा"
+  },
+  "profile": {
+    "title": "प्रोफाइल",
+    "language": "भाषा निवडा",
+    "marathi": "मराठी",
+    "english": "इंग्रजी"
+  }
+}

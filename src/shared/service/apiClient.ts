@@ -2,43 +2,56 @@
 import axios from 'axios';
 import * as Keychain from 'react-native-keychain';
 
-export const BASE_URL = 'https://botmasters.digital';
+// Local Android Emulator API
+export const BASE_URL = 'http://10.0.2.2:5123';
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
-  timeout: 15000,
+  timeout: 20000,
   headers: {
-    'Content-Type': 'application/json',
     Accept: 'application/json',
+    'Content-Type': 'application/json',
   },
 });
 
-// Automatically attach token to API requests
+// Attach token only when available
 apiClient.interceptors.request.use(
   async config => {
-    const credentials = await Keychain.getGenericPassword({
-      service: 'citizen-services-auth',
-    });
+    try {
+      if (!config.headers.Authorization) {
+        const credentials =
+          await Keychain.getGenericPassword({
+            service: 'citizen-services-auth',
+          });
 
-    if (credentials) {
-      config.headers.Authorization =
-        `Bearer ${credentials.password}`;
+        if (credentials) {
+          config.headers.Authorization =
+            `Bearer ${credentials.password}`;
+        }
+      }
+
+      console.log('API REQUEST:', config.method, config.url);
+
+      return config;
+    } catch (error) {
+      console.log('TOKEN READ ERROR');
+      return Promise.reject(error);
     }
-
-    return config;
   },
-  error => {
-    return Promise.reject(error);
-  },
+  error => Promise.reject(error),
 );
 
-// Handle API errors
+// API Response Handling
 apiClient.interceptors.response.use(
-  response => response,
+  response => {
+    console.log('API SUCCESS:', response.status, response.config.url);
+    return response;
+  },
   error => {
-    if (error.response?.status === 401) {
-      console.log('Unauthorized: Please login again.');
-    }
+    console.log('API ERROR MESSAGE:', error.message);
+    console.log('API ERROR DATA:', error.response?.data);
+    console.log('API STATUS:', error.response?.status);
+    console.log('API URL:', error.config?.url);
 
     return Promise.reject(error);
   },

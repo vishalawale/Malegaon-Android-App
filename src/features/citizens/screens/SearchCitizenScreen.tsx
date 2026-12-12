@@ -1,67 +1,215 @@
-
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 
 import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  StatusBar,
   ActivityIndicator,
+  FlatList,
+  Image,
+  RefreshControl,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 import {useNavigation} from '@react-navigation/native';
-import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-
-import {
-  Search,
-  UserRound,
-  Phone,
-  MapPin,
-  ChevronRight,
-} from 'lucide-react-native';
+import {Phone, Plus, Search} from 'lucide-react-native';
 
 import {citizenApi} from '../service/citizenApi';
 import type {Citizen} from '../types/citizenTypes';
 
-import {RootStackParamList} from '@app/navigation/types';
-
 import {ScreenContainer} from '@shared/components/ScreenContainer';
-import {MnpAppHeader} from '@shared/components/MnpAppHeader';
 import {MnpCard} from '@shared/components/MnpCard';
-import {MnpTextInput} from '@shared/components/MnpTextInput';
 import {MnpDropdown} from '@shared/components/MnpDropdown';
-import {MnpButton} from '@shared/components/MnpButton';
 
-type NavigationProp = NativeStackNavigationProp<
-  RootStackParamList,
-  'MainTabs'
->;
-
-type CitizenRecord = Citizen & {
+type CitizenRecord = Omit<Citizen, 'profilePhoto'> & {
+  profilePhoto?: string | null;
+  profilePhotoUrl?: string;
   status?: string;
   propertyNumber?: string;
   plotNo?: string;
+  aadhaarLast4?: string;
 };
 
 type FilterType = 'all' | 'verified' | 'pending';
 
+type DropdownOption = {
+  id: number | string;
+  label: string;
+};
+
+const API_BASE_URL = 'http://10.0.2.2:5123';
+
+const extractList = (response: unknown): any[] => {
+  if (Array.isArray(response)) {
+    return response;
+  }
+
+  if (!response || typeof response !== 'object') {
+    return [];
+  }
+
+  const data = response as Record<string, unknown>;
+  const keys = ['data', 'items', 'result', 'results', 'records', 'citizens'];
+
+  for (const key of keys) {
+    if (data[key] !== undefined) {
+      const result = extractList(data[key]);
+      if (result.length > 0) {
+        return result;
+      }
+    }
+  }
+
+  return [];
+};
+
+const resolveProfilePhotoUrl = (photo: unknown): string => {
+  if (!photo) {
+    return '';
+  }
+
+  let value = '';
+
+  if (typeof photo === 'string') {
+    value = photo.trim();
+  } else if (typeof photo === 'object') {
+    const photoData = photo as Record<string, unknown>;
+    const path =
+      photoData.url ??
+      photoData.Url ??
+      photoData.path ??
+      photoData.Path ??
+      photoData.filePath ??
+      photoData.FilePath ??
+      photoData.profilePhoto ??
+      photoData.ProfilePhoto;
+
+    value = typeof path === 'string' ? path.trim() : '';
+  }
+
+  if (!value) {
+    return '';
+  }
+
+  if (/^https?:\/\//i.test(value)) {
+    return value;
+  }
+
+  if (value.startsWith('//')) {
+    return `https:${value}`;
+  }
+
+  return `${API_BASE_URL}/${value.replace(/^\/+/, '')}`;
+};
+
+const normalizeCitizen = (raw: any): CitizenRecord => {
+  const citizenId = Number(
+    raw.citizenId ??
+      raw.CitizenId ??
+      raw.citizenID ??
+      raw.CitizenID ??
+      raw.id ??
+      raw.Id ??
+      0,
+  );
+
+  const statusValue =
+    raw.status ??
+    raw.Status ??
+    raw.verificationStatus ??
+    raw.VerificationStatus;
+
+  let status = statusValue ? String(statusValue) : '';
+
+  if (!status && typeof raw.isVerified === 'boolean') {
+    status = raw.isVerified ? 'Verified' : 'Pending';
+  }
+
+  if (!status && typeof raw.IsVerified === 'boolean') {
+    status = raw.IsVerified ? 'Verified' : 'Pending';
+  }
+
+  if (!status && typeof raw.isActive === 'boolean') {
+    status = raw.isActive ? 'Active' : 'Pending';
+  }
+
+  if (!status && typeof raw.IsActive === 'boolean') {
+    status = raw.IsActive ? 'Active' : 'Pending';
+  }
+
+  const profilePhoto =
+    raw.profilePhoto ??
+    raw.ProfilePhoto ??
+    raw.profilePhotoUrl ??
+    raw.ProfilePhotoUrl ??
+    raw.photoUrl ??
+    raw.PhotoUrl ??
+    raw.photo ??
+    raw.Photo ??
+    raw.imageUrl ??
+    raw.ImageUrl ??
+    raw.image ??
+    raw.Image ??
+    raw.profileImage ??
+    raw.ProfileImage ??
+    null;
+
+  return {
+    citizenId,
+    userId: String(raw.userId ?? raw.UserId ?? ''),
+    cityId: Number(raw.cityId ?? raw.CityId ?? 0),
+    nameMr: String(raw.nameMr ?? raw.NameMr ?? ''),
+    name: String(raw.name ?? raw.Name ?? ''),
+    mobile: String(raw.mobile ?? raw.Mobile ?? ''),
+    email: raw.email ?? raw.Email ?? null,
+    addressId:
+      raw.addressId != null || raw.AddressId != null
+        ? Number(raw.addressId ?? raw.AddressId)
+        : null,
+    wardId:
+      raw.wardId != null || raw.WardId != null
+        ? Number(raw.wardId ?? raw.WardId)
+        : null,
+    cityName: raw.cityName ?? raw.CityName ?? null,
+    wardName: raw.wardName ?? raw.WardName ?? null,
+    profilePhoto,
+    profilePhotoUrl: resolveProfilePhotoUrl(profilePhoto),
+    preferredLanguage:
+      raw.preferredLanguage ?? raw.PreferredLanguage ?? '',
+    isActive: Boolean(raw.isActive ?? raw.IsActive ?? false),
+    isDeleted: Boolean(raw.isDeleted ?? raw.IsDeleted ?? false),
+    status,
+    propertyNumber:
+      raw.propertyNumber ??
+      raw.PropertyNumber ??
+      raw.propertyNo ??
+      raw.PropertyNo ??
+      '',
+    plotNo:
+      raw.plotNo ??
+      raw.PlotNo ??
+      raw.houseNo ??
+      raw.HouseNo ??
+      '',
+    aadhaarLast4: raw.aadhaarLast4 ?? raw.AadhaarLast4 ?? '',
+  } as CitizenRecord;
+};
+
 export const SearchCitizenScreen = () => {
-  const navigation = useNavigation<NavigationProp>();
+  const navigation = useNavigation<any>();
 
   const [searchText, setSearchText] = useState('');
   const [citizens, setCitizens] = useState<CitizenRecord[]>([]);
+  const [failedProfilePhotos, setFailedProfilePhotos] = useState<Set<number>>(
+    new Set(),
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [activeFilter, setActiveFilter] = useState<FilterType>('all');
+  const [selectedWard, setSelectedWard] = useState<number | string>('all');
 
-  const [activeFilter, setActiveFilter] =
-    useState<FilterType>('all');
-
-  const [selectedWard, setSelectedWard] =
-    useState<number | string>('all');
-
-  // 1. Load Citizens from API
   const fetchCitizens = useCallback(async () => {
     try {
       setIsLoading(true);
@@ -72,197 +220,193 @@ export const SearchCitizenScreen = () => {
         pageSize: 100,
       });
 
-      console.log(
-        'Citizen API Response:',
-        JSON.stringify(response, null, 2),
-      );
+      console.log('Citizen API Response:', JSON.stringify(response, null, 2));
 
-      const result = Array.isArray(response)
-        ? response
-        : Array.isArray(response?.data)
-        ? response.data
-        : Array.isArray(response?.items)
-        ? response.items
-        : Array.isArray(response?.data?.items)
-        ? response.data.items
-        : Array.isArray(response?.data?.records)
-        ? response.data.records
-        : [];
+      const normalized = extractList(response)
+        .map(normalizeCitizen)
+        .filter(item => item.citizenId > 0 && !item.isDeleted);
 
-      setCitizens(result);
-      
-      if (result.length === 0) {
+      console.log('Normalized Citizens:', JSON.stringify(normalized, null, 2));
+
+      setCitizens(normalized);
+      setFailedProfilePhotos(new Set());
+
+      if (normalized.length === 0) {
         setErrorMessage('No citizens available');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.log('Citizen List Error:', error);
       setCitizens([]);
-      setErrorMessage('Unable to load citizens. Please try again.');
+      setErrorMessage(
+        error?.response?.data?.message ??
+          'Unable to load citizens. Please try again.',
+      );
     } finally {
       setIsLoading(false);
     }
   }, []);
 
-  // 2. Automatically load list when page opens
   useEffect(() => {
     fetchCitizens();
   }, [fetchCitizens]);
 
-  // 3. Dynamic Ward Options
-  const wardOptions = useMemo(() => {
+  const wardOptions = useMemo<DropdownOption[]>(() => {
     const uniqueWards = Array.from(
-      new Set(citizens.map(item => item.wardId)),
-    );
+      new Set(
+        citizens
+          .map(item => item.wardId)
+          .filter(
+            (id): id is number =>
+              typeof id === 'number' &&
+              Number.isFinite(id) &&
+              id > 0,
+          ),
+      ),
+    ).sort((a, b) => a - b);
 
     return [
       {id: 'all', label: 'All Wards'},
       ...uniqueWards.map(ward => ({
         id: ward,
-        label: `Ward ${ward}`,
+        label: `Ward ${String(ward).padStart(2, '0')}`,
       })),
     ];
   }, [citizens]);
 
-  // 4. Search Ranking + Ward + Status Filtering
-  const sortedCitizens = useMemo(() => {
+  const filteredCitizens = useMemo(() => {
     const search = searchText.trim().toLowerCase();
 
-    const filtered = citizens.filter(citizen => {
+    return citizens.filter(citizen => {
       const wardMatch =
         selectedWard === 'all' ||
         String(citizen.wardId) === String(selectedWard);
 
-      const status = String(citizen.status ?? '')
-        .toLowerCase()
-        .trim();
+      const status = String(citizen.status ?? '').toLowerCase().trim();
+      const isVerified = ['verified', 'active'].includes(status);
+      const isPending = ['pending', 'unverified'].includes(status);
 
       const statusMatch =
         activeFilter === 'all' ||
-        (activeFilter === 'verified' &&
-          ['verified', 'active'].includes(status)) ||
-        (activeFilter === 'pending' &&
-          ['pending', 'unverified'].includes(status));
+        (activeFilter === 'verified' && isVerified) ||
+        (activeFilter === 'pending' && isPending);
 
-      return wardMatch && statusMatch;
+      const searchMatch =
+        !search ||
+        [
+          citizen.name,
+          citizen.nameMr,
+          citizen.mobile,
+          citizen.userId,
+          citizen.citizenId,
+          citizen.aadhaarLast4,
+          citizen.propertyNumber,
+          citizen.plotNo,
+        ].some(value =>
+          String(value ?? '').toLowerCase().includes(search),
+        );
+
+      return wardMatch && statusMatch && searchMatch;
     });
+  }, [citizens, searchText, activeFilter, selectedWard]);
 
-    if (!search) {
-      return filtered;
-    }
-
-    const getMatchScore = (citizen: CitizenRecord) => {
-      const name = String(citizen.name ?? '').toLowerCase();
-      const nameMr = String(citizen.nameMr ?? '').toLowerCase();
-      const mobile = String(citizen.mobile ?? '');
-      const userId = String(citizen.userId ?? '').toLowerCase();
-
-      // Exact match
-      if (
-        name === search ||
-        nameMr === search ||
-        mobile === search ||
-        userId === search
-      ) {
-        return 0;
-      }
-
-      // Name starts with searched text
-      if (
-        name.startsWith(search) ||
-        nameMr.startsWith(search)
-      ) {
-        return 1;
-      }
-
-      // Name contains searched text
-      if (
-        name.includes(search) ||
-        nameMr.includes(search)
-      ) {
-        return 2;
-      }
-
-      // Mobile or User ID match
-      if (
-        mobile.includes(search) ||
-        userId.includes(search)
-      ) {
-        return 3;
-      }
-
-      // Other citizens remain in the list
-      return 4;
-    };
-
-    return [...filtered].sort(
-      (a, b) => getMatchScore(a) - getMatchScore(b),
-    );
-  }, [citizens, searchText, selectedWard, activeFilter]);
-
-  // 5. Citizen Initials
-  const getInitials = (name: string) => {
-    return name
+  const getInitials = (name: string) =>
+    name
       .trim()
-      .split(' ')
+      .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
       .map(word => word.charAt(0).toUpperCase())
-      .join('');
+      .join('') || 'C';
+
+  const renderFilter = (title: string, value: FilterType) => {
+    const selected = activeFilter === value;
+
+    return (
+      <TouchableOpacity
+        key={value}
+        activeOpacity={0.8}
+        onPress={() => setActiveFilter(value)}
+        style={[styles.filterChip, selected && styles.activeFilterChip]}>
+        <Text style={[styles.filterText, selected && styles.activeFilterText]}>
+          {title}
+        </Text>
+      </TouchableOpacity>
+    );
   };
 
-  // 6. Citizen Card
   const renderCitizen = ({item}: {item: CitizenRecord}) => {
     const status = String(item.status ?? '').toLowerCase();
-
     const isVerified = ['verified', 'active'].includes(status);
     const hasStatus = status.length > 0;
+    const propertyNumber = item.propertyNumber || item.plotNo;
+    const wardLabel =
+      item.wardName ||
+      (item.wardId
+        ? `Ward ${String(item.wardId).padStart(2, '0')}`
+        : 'Ward unavailable');
 
     return (
       <TouchableOpacity
         activeOpacity={0.85}
-        onPress={() =>
+        onPress={() => {
           navigation.navigate('CitizenDetail', {
             citizen: item,
-          })
-        }>
+            citizenId: item.citizenId,
+          });
+        }}>
         <MnpCard style={styles.citizenCard}>
           <View style={styles.cardTop}>
             <View style={styles.avatar}>
-              {item.profilePhotoUrl ? (
-                <UserRound size={25} color="#244B91" />
+              {item.profilePhotoUrl &&
+              !failedProfilePhotos.has(item.citizenId) ? (
+                <Image
+                  source={{uri: item.profilePhotoUrl, cache: 'reload'}}
+                  style={styles.avatarImage}
+                  resizeMode="cover"
+                  onLoad={() =>
+                    console.log('Profile Photo Loaded:', item.profilePhotoUrl)
+                  }
+                  onError={error => {
+                    console.log('Profile Photo Failed:', {
+                      citizenId: item.citizenId,
+                      url: item.profilePhotoUrl,
+                      error: error.nativeEvent,
+                    });
+                    setFailedProfilePhotos(previous => {
+                      const updated = new Set(previous);
+                      updated.add(item.citizenId);
+                      return updated;
+                    });
+                  }}
+                />
               ) : (
-                <Text style={styles.initials}>
-                  {getInitials(item.name || 'C')}
-                </Text>
+                <Text style={styles.initials}>{getInitials(item.name)}</Text>
               )}
             </View>
 
             <View style={styles.citizenInfo}>
-              <Text style={styles.citizenName}>
-                {item.name}
+              <Text numberOfLines={1} style={styles.citizenName}>
+                {item.name || 'Name unavailable'}
               </Text>
-
-              <Text style={styles.marathiName}>
-                {item.nameMr}
-              </Text>
+              {!!item.nameMr && (
+                <Text numberOfLines={1} style={styles.marathiName}>
+                  {item.nameMr}
+                </Text>
+              )}
             </View>
 
             {hasStatus && (
               <View
                 style={[
                   styles.statusBadge,
-                  isVerified
-                    ? styles.verifiedBadge
-                    : styles.pendingBadge,
+                  isVerified ? styles.verifiedBadge : styles.pendingBadge,
                 ]}>
                 <Text
                   style={[
                     styles.statusText,
-                    isVerified
-                      ? styles.verifiedText
-                      : styles.pendingText,
+                    isVerified ? styles.verifiedText : styles.pendingText,
                   ]}>
-                  {item.status}
+                  {isVerified ? 'Verified' : item.status}
                 </Text>
               </View>
             )}
@@ -271,196 +415,142 @@ export const SearchCitizenScreen = () => {
           <View style={styles.cardDivider} />
 
           <View style={styles.detailsRow}>
-            <View style={styles.detailItem}>
-              <Phone size={15} color="#64748B" />
-              <Text style={styles.detailText}>
-                {item.mobile}
+            <View style={styles.phoneContainer}>
+              <Phone size={14} color="#3159A5" />
+              <Text style={styles.phoneText}>
+                {item.mobile || 'No mobile'}
               </Text>
             </View>
 
-            <View style={styles.detailItem}>
-              <MapPin size={15} color="#64748B" />
-              <Text style={styles.detailText}>
-                Ward {item.wardId}
+            <View style={styles.propertyBadge}>
+              <Text numberOfLines={1} style={styles.propertyText}>
+                {wardLabel}
+                {propertyNumber ? ` • ${propertyNumber}` : ''}
               </Text>
             </View>
-          </View>
-
-          <View style={styles.cardBottom}>
-            <Text style={styles.propertyText}>
-              Property No: {item.propertyNumber || item.plotNo || '—'}
-            </Text>
-
-            <ChevronRight size={19} color="#64748B" />
           </View>
         </MnpCard>
       </TouchableOpacity>
     );
   };
 
-  // 7. Filter Chips
-  const renderFilter = (
-    title: string,
-    value: FilterType,
-  ) => {
-    const selected = activeFilter === value;
+  const listHeader = (
+    <View>
+      <View style={styles.topHeader}>
+        <View style={styles.headerTopRow}>
+          <View style={styles.headerTextContainer}>
+            <Text style={styles.headerTitle}>Search Citizen</Text>
+            <Text style={styles.headerSubtitle}>
+              Find & verify Nagar Panchayat records
+            </Text>
+          </View>
 
-    return (
-      <TouchableOpacity
-        key={value}
-        activeOpacity={0.8}
-        onPress={() => setActiveFilter(value)}
-        style={[
-          styles.filterChip,
-          selected && styles.activeFilterChip,
-        ]}>
-        <Text
-          style={[
-            styles.filterText,
-            selected && styles.activeFilterText,
-          ]}>
-          {title}
-        </Text>
-      </TouchableOpacity>
-    );
-  };
+          <View style={styles.emptyBadge}>
+            <Text style={styles.emptyBadgeText}>Citizen Search</Text>
+          </View>
+        </View>
+
+        <View style={styles.searchContainer}>
+          <Search size={19} color="#244B91" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Name, Marathi, mobile, MNP ID, Aadhaar..."
+            placeholderTextColor="#94A3B8"
+            value={searchText}
+            onChangeText={setSearchText}
+            returnKeyType="search"
+            autoCapitalize="none"
+          />
+        </View>
+      </View>
+
+      <View style={styles.content}>
+        <View style={styles.filterRow}>
+          {renderFilter('All Records', 'all')}
+          {renderFilter('Verified', 'verified')}
+          {renderFilter('Pending', 'pending')}
+
+          <View style={styles.wardContainer}>
+            <MnpDropdown
+              label=""
+              options={wardOptions}
+              selectedValue={selectedWard}
+              onSelect={setSelectedWard}
+              placeholder="All Wards"
+            />
+          </View>
+        </View>
+
+        <View style={styles.listHeader}>
+          <Text style={styles.sectionTitle}>Citizen Directory</Text>
+          <Text style={styles.countText}>
+            {filteredCitizens.length} Citizens
+          </Text>
+        </View>
+
+        {isLoading && citizens.length === 0 && (
+          <ActivityIndicator
+            size="large"
+            color="#244B91"
+            style={styles.loader}
+          />
+        )}
+
+        {!!errorMessage && !isLoading && (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{errorMessage}</Text>
+            <TouchableOpacity
+              onPress={fetchCitizens}
+              style={styles.retryButton}>
+              <Text style={styles.retryText}>Try Again</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+    </View>
+  );
 
   return (
-    <ScreenContainer>
-      <StatusBar
-  // backgroundColor="#203F91"
-  barStyle="light-content"
-  // translucent={false}
-/>
+    <ScreenContainer backgroundColor="#203F91">
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.container}>
         <FlatList
-          data={sortedCitizens}
-          keyExtractor={item =>
-            String(item.id ?? item.userId)
+          data={filteredCitizens}
+          keyExtractor={(item, index) =>
+            String(item.citizenId || item.userId || index)
           }
           renderItem={renderCitizen}
+          ListHeaderComponent={listHeader}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.listContent}
-
-          ListHeaderComponent={
-            <View>
-              {/* Header */}
-              <MnpAppHeader
-                title="Search Citizen"
-                subtitle="Find & verify Nagar Panchayat records"
-              />
-
-              <View style={styles.content}>
-
-                {/* Search Bar */}
-                <View style={styles.searchContainer}>
-                  <Search size={21} color="#64748B" />
-
-                  <View style={styles.searchInputContainer}>
-                    <MnpTextInput
-                      label=""
-                      placeholder="Name, Marathi, mobile, MNP ID, Aadhaar..."
-                      value={searchText}
-                      onChangeText={setSearchText}
-                      returnKeyType="search"
-                      autoCapitalize="none"
-                      style={styles.searchInput}
-                    />
-                  </View>
-                </View>
-
-                {/* Search Result Message */}
-                {searchText.trim().length > 0 && (
-                  <Text style={styles.searchResultText}>
-                    Search results for "{searchText}"
-                  </Text>
-                )}
-
-                {/* Filter Tabs */}
-                <View style={styles.filterContainer}>
-                  {renderFilter('All Records', 'all')}
-                  {renderFilter('Verified', 'verified')}
-                  {renderFilter('Pending', 'pending')}
-                </View>
-
-                {/* Ward Dropdown */}
-                <View style={styles.wardContainer}>
-                  <MnpDropdown
-                    label=""
-                    options={wardOptions}
-                    selectedValue={selectedWard}
-                    onSelect={setSelectedWard}
-                    placeholder="All Wards"
-                  />
-                </View>
-
-                {/* Directory Heading */}
-                <View style={styles.listHeader}>
-                  <View>
-                    <Text style={styles.sectionTitle}>
-                      Citizen Directory
-                    </Text>
-                    <Text style={styles.sectionSubtitle}>
-                      Search and manage citizen records
-                    </Text>
-                  </View>
-
-                  <View style={styles.countBadge}>
-                    <Text style={styles.countText}>
-                      {sortedCitizens.length} Citizens
-                    </Text>
-                  </View>
-                </View>
-
-                {isLoading && (
-                  <ActivityIndicator
-                    size="large"
-                    color="#244B91"
-                    style={styles.loader}
-                  />
-                )}
-
-                {!!errorMessage && !isLoading && (
-                  <Text style={styles.errorText}>
-                    {errorMessage}
-                  </Text>
-                )}
-              </View>
-            </View>
+          refreshControl={
+            <RefreshControl
+              refreshing={isLoading}
+              onRefresh={fetchCitizens}
+              colors={['#244B91']}
+            />
           }
-
           ListEmptyComponent={
-            !isLoading ? (
-              <View style={styles.emptyContainer}>
-                <View style={styles.emptyIcon}>
-                  <Search size={32} color="#244B91" />
-                </View>
-
-                <Text style={styles.emptyTitle}>
-                  No Citizen Found
-                </Text>
-
-                <Text style={styles.emptySubtitle}>
-                  No matching citizen records available
-                </Text>
-              </View>
-            ) : undefined
-          }
-
-          ListFooterComponent={<View style={{height: 90}} />}
+  !isLoading ? (
+    <View style={styles.emptyContainer}>
+      <Text style={styles.emptyMessage}>
+        No citizens found
+      </Text>
+    </View>
+  ) : undefined
+}
+          ListFooterComponent={<View style={styles.listFooter} />}
         />
 
-        {/* Add Citizen Button */}
-        <View style={styles.addButtonContainer}>
-          <MnpButton
-            title="Add New Citizen"
-            onPress={() =>
-              navigation.navigate('AddCitizenScreen')
-            }
-          />
-        </View>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          style={styles.addButton}
+          onPress={() => navigation.navigate('NewSurvey')}>
+          <Plus size={19} color="#FFFFFF" />
+          <Text style={styles.addButtonText}>Add Citizen</Text>
+        </TouchableOpacity>
       </View>
     </ScreenContainer>
   );
@@ -469,274 +559,292 @@ export const SearchCitizenScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F7FC',
+    backgroundColor: '#F8FAFC',
   },
-
   listContent: {
+    paddingBottom: 12,
+  },
+  topHeader: {
+    backgroundColor: '#203F91',
+    paddingHorizontal: 16,
+    paddingTop: 12,
     paddingBottom: 15,
   },
-
-  content: {
-    paddingHorizontal: 16,
-    paddingTop: 20,
-  },
-
-  searchContainer: {
+  headerTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#DCE4F0',
-    borderRadius: 14,
-    paddingHorizontal: 13,
-    minHeight: 58,
-    marginBottom: 17,
+    justifyContent: 'space-between',
+    marginBottom: 13,
   },
-
-  searchInputContainer: {
+  headerTextContainer: {
     flex: 1,
-    marginLeft: 10,
-    justifyContent: 'center',
   },
-
-  searchInput: {
-    minHeight: 48,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    paddingHorizontal: 0,
-    fontSize: 13,
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
-
-  searchResultText: {
-    fontSize: 12,
-    color: '#244B91',
+  headerSubtitle: {
+    fontSize: 11,
+    color: '#DCE6FF',
+    marginTop: 4,
+  },
+  emptyBadge: {
+    backgroundColor: 'rgba(255,255,255,0.13)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    marginLeft: 8,
+  },
+  emptyBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
     fontWeight: '600',
-    marginBottom: 12,
   },
-
-  filterContainer: {
+  searchContainer: {
+    height: 40,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    paddingHorizontal: 13,
     flexDirection: 'row',
-    gap: 9,
-    marginBottom: 14,
+    alignItems: 'center',
   },
-
+  searchInput: {
+    flex: 1,
+    height: 40,
+    marginLeft: 9,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+    fontSize: 12,
+    color: '#0F172A',
+  },
+  content: {
+    paddingHorizontal: 15,
+    paddingTop: 10,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 13,
+  },
   filterChip: {
     flex: 1,
-    minHeight: 40,
-    paddingHorizontal: 5,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: '#DCE4F0',
+    minHeight: 31,
+    paddingHorizontal: 4,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
   },
-
   activeFilterChip: {
     backgroundColor: '#244B91',
     borderColor: '#244B91',
   },
-
   filterText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '700',
     color: '#475569',
   },
-
   activeFilterText: {
     color: '#FFFFFF',
   },
-
   wardContainer: {
-    marginBottom: 9,
+    width: 94,
   },
-
   listHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    marginBottom: 10,
   },
-
   sectionTitle: {
-    fontSize: 19,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '800',
     color: '#172B4D',
   },
-
-  sectionSubtitle: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 4,
-  },
-
-  countBadge: {
-    backgroundColor: '#E8EFFB',
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-
   countText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#244B91',
+    color: '#3159A5',
   },
-
   citizenCard: {
-    marginHorizontal: 16,
-    padding: 14,
-    borderRadius: 15,
-    borderColor: '#E1E8F2',
-    marginBottom: 11,
+    marginHorizontal: 15,
+    marginBottom: 10,
+    padding: 13,
+    borderRadius: 17,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
   },
-
   cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-
   avatar: {
-    width: 47,
-    height: 47,
+    width: 40,
+    height: 40,
     borderRadius: 14,
-    backgroundColor: '#E8EFFB',
+    backgroundColor: '#244B91',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
   initials: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#244B91',
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
-
   citizenInfo: {
     flex: 1,
-    marginLeft: 11,
+    marginLeft: 10,
+    marginRight: 5,
   },
-
   citizenName: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
     color: '#172B4D',
   },
-
   marathiName: {
-    fontSize: 12,
+    fontSize: 10,
     color: '#64748B',
-    marginTop: 4,
+    marginTop: 3,
   },
-
   statusBadge: {
     paddingHorizontal: 9,
-    paddingVertical: 6,
-    borderRadius: 20,
+    paddingVertical: 5,
+    borderRadius: 15,
   },
-
   verifiedBadge: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#E4F8EF',
+    borderWidth: 1,
+    borderColor: '#B6EBD1',
   },
-
   pendingBadge: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#FFF8E5',
+    borderWidth: 1,
+    borderColor: '#F5E5A8',
   },
-
   statusText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '700',
   },
-
   verifiedText: {
     color: '#15803D',
   },
-
   pendingText: {
     color: '#B45309',
   },
-
   cardDivider: {
     height: 1,
-    backgroundColor: '#E9EEF5',
-    marginVertical: 13,
+    backgroundColor: '#EDF1F5',
+    marginVertical: 10,
   },
-
   detailsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 18,
-  },
-
-  detailItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  detailText: {
-    fontSize: 12,
-    color: '#475569',
-    marginLeft: 6,
-  },
-
-  cardBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 12,
+    gap: 5,
   },
-
-  propertyText: {
-    fontSize: 12,
-    fontWeight: '600',
+  phoneContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  phoneText: {
+    fontSize: 11,
     color: '#475569',
+    marginLeft: 5,
   },
-
+  propertyBadge: {
+    maxWidth: '58%',
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 7,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  propertyText: {
+    fontSize: 9,
+    color: '#64748B',
+    fontWeight: '600',
+  },
   emptyContainer: {
-    alignItems: 'center',
-    paddingHorizontal: 25,
-    paddingTop: 35,
-    paddingBottom: 30,
-  },
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+  paddingVertical: 30,
+},
 
-  emptyIcon: {
-    width: 65,
-    height: 65,
-    borderRadius: 22,
-    backgroundColor: '#E8EFFB',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  emptyTitle: {
-    fontSize: 17,
+emptyMessage: {
+  fontSize: 15,
+  color: '#6B7280',
+  textAlign: 'center',
+},
+  noDataTitle: {
+    fontSize: 15,
     fontWeight: '700',
     color: '#172B4D',
-    marginTop: 13,
+    marginTop: 12,
   },
-
-  emptySubtitle: {
-    fontSize: 12,
+  noDataSubtitle: {
+    fontSize: 11,
     color: '#64748B',
-    textAlign: 'center',
-    marginTop: 7,
+    marginTop: 5,
   },
-
+  errorContainer: {
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
   errorText: {
-    fontSize: 13,
     color: '#DC2626',
-    marginBottom: 10,
+    fontSize: 12,
+    textAlign: 'center',
   },
-
+  retryButton: {
+    padding: 10,
+  },
+  retryText: {
+    color: '#244B91',
+    fontSize: 12,
+    fontWeight: '700',
+  },
   loader: {
-    marginVertical: 20,
+    marginVertical: 15,
   },
-
-  addButtonContainer: {
+  listFooter: {
+    height: 85,
+  },
+  addButton: {
     position: 'absolute',
-    bottom: 12,
-    left: 16,
     right: 16,
+    bottom: 12,
+    minHeight: 43,
+    backgroundColor: '#C65312',
+    borderRadius: 24,
+    paddingHorizontal: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
     elevation: 6,
+    shadowColor: '#000000',
+    shadowOpacity: 0.18,
+    shadowRadius: 5,
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+  },
+  addButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
   },
 });

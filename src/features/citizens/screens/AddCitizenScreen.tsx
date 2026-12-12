@@ -1,639 +1,1121 @@
-import React, {useState} from 'react';
+
+import React, {useEffect, useState} from 'react';
+
 import {
-  View,
-  Text,
+  Image,
+  KeyboardAvoidingView,
+  PermissionsAndroid,
+  Platform,
+  Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
-  TouchableOpacity,
+  Switch,
+  Text,
+  View,
 } from 'react-native';
 
 import {
-  ChevronLeft,
-  Check,
-  MapPin,
-  RefreshCw,
+  launchCamera,
+  launchImageLibrary,
+  ImagePickerResponse,
+} from 'react-native-image-picker';
+
+import {
+  Camera,
+  ImagePlus,
+  Trash2,
+  UserPlus,
 } from 'lucide-react-native';
 
-import {useNavigation} from '@react-navigation/native';
+import {useNavigation, useRoute} from '@react-navigation/native';
+import {
+  ScreenContainer,
+  MnpAppHeader,
+  MnpCard,
+  MnpSectionTitle,
+  MnpTextInput,
+  MnpSelectModal,
+  MnpButton,
+} from '@shared/components';
 
-import {ScreenContainer} from '@shared/components/ScreenContainer';
-import {MnpCard} from '@shared/components/MnpCard';
-import{MnpAppHeader} from '@shared/components/MnpAppHeader';
+import {citizenApi} from '../service/citizenApi';
 
+import {
+  AddCitizenForm,
+  WardResponse,
+  AddressTypeOption,
+} from '../types/citizenTypes';
 
-import {MnpSurveyField,MnpSurveySelect} from '@shared/components/MnpSurveyField';
-import {colors, spacing, radius} from '@shared/theme';
+/**
+ * Backend CitizenCreateDto requires CityId.
+ * City field is hidden from the UI.
+ * Confirm this ID with your backend configuration.
+ */
+const CITY_ID = 1;
 
-type SurveyForm = {
-  name: string;
-  nameMr: string;
-  mobile: string;
-  aadhaarLast4: string;
-  ward: string;
-  plotNo: string;
-  propertyCategory: string;
-  address: string;
-  propertyType: string;
-  builtUpArea: string;
-  propertyTax: string;
-  waterConnection: string;
-  latitude: string;
-  longitude: string;
+const initialForm: AddCitizenForm = {
+  NameMr: '',
+  Name: '',
+  Mobile: '',
+  Email: '',
+  WardId: null,
+  PreferredLanguage: 'mr',
+  AddressLine1: '',
+  AddressLine2: '',
+  AddressType: null,
+  Pincode: '',
+  IsDefault: true,
+  AddressStatus: true,
+  CitizenStatus: true,
+  ProfilePhoto: null,
 };
 
-const initialForm: SurveyForm = {
-  name: '',
-  nameMr: '',
-  mobile: '',
-  aadhaarLast4: '',
-  ward: '',
-  plotNo: '',
-  propertyCategory: '',
-  address: '',
-  propertyType: '',
-  builtUpArea: '',
-  propertyTax: '',
-  waterConnection: '',
-  latitude: '',
-  longitude: '',
+type Errors = {
+  Name?: string;
+  NameMr?: string;
+  Mobile?: string;
+  Email?: string;
+  WardId?: string;
+  AddressLine1?: string;
+  Pincode?: string;
+  AddressType?: string;
 };
-
-const wardOptions = [
-  'Ward 01',
-  'Ward 02',
-  'Ward 03',
-  'Ward 04',
-  'Ward 05',
-];
-
-const propertyCategoryOptions = [
-  'Residential (RCC)',
-  'Residential (Non-RCC)',
-  'Commercial',
-  'Industrial',
-  'Other',
-];
-
-const propertyTypeOptions = [
-  'Residential',
-  'Commercial',
-  'Industrial',
-  'Mixed Use',
-];
-
-const waterOptions = [
-  'Available',
-  'Not Available',
-];
 
 export const AddCitizenScreen = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
 
-  const [step, setStep] = useState(1);
-  const [form, setForm] = useState<SurveyForm>(initialForm);
+  const editCitizen = route.params?.citizen;
+  const isEditMode = route.params?.mode === 'edit';
+  // =====================================
+  // FORM STATES
+  // =====================================
 
-  const updateField = (
-    key: keyof SurveyForm,
-    value: string,
+  const [form, setForm] = useState<AddCitizenForm>(initialForm);
+
+  const [wards, setWards] = useState<WardResponse[]>([]);
+  const [addressTypes, setAddressTypes] =
+    useState<AddressTypeOption[]>([]);
+
+  const [loadingWards, setLoadingWards] = useState(false);
+  const [loadingAddressTypes, setLoadingAddressTypes] =
+    useState(false);
+
+  const [saving, setSaving] = useState(false);
+
+  const [errors, setErrors] = useState<Errors>({});
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] =
+    useState<'success' | 'error' | ''>('');
+
+  // =====================================
+  // UPDATE FORM FIELD
+  // =====================================
+
+  const updateField = <K extends keyof AddCitizenForm>(
+    key: K,
+    value: AddCitizenForm[K],
   ) => {
-    setForm(prev => ({
-      ...prev,
+    setForm(previous => ({
+      ...previous,
       [key]: value,
     }));
+
+    setErrors(previous => ({
+      ...previous,
+      [key]: undefined,
+    }));
+
+    setMessage('');
+    setMessageType('');
   };
 
-  const handleNext = () => {
-    setStep(2);
+    // =====================================
+  // LOAD CITIZEN DATA FOR EDIT
+  // =====================================
+
+  const getField = (obj: any, ...keys: string[]) => {
+    if (!obj) {
+      return null;
+    }
+
+    for (const key of keys) {
+      const actualKey = Object.keys(obj).find(
+        item => item.toLowerCase() === key.toLowerCase(),
+      );
+
+      if (
+        actualKey &&
+        obj[actualKey] !== undefined &&
+        obj[actualKey] !== null
+      ) {
+        return obj[actualKey];
+      }
+    }
+
+    return null;
   };
 
-  const handleBack = () => {
-    if (step === 2) {
-      setStep(1);
-    } else {
-      navigation.goBack();
+  const loadCitizenForEdit = async () => {
+    if (!isEditMode || !editCitizen) {
+      return;
+    }
+
+    try {
+      const addressId = getField(
+        editCitizen,
+        'addressId',
+        'AddressId',
+      );
+
+      const response: any = await citizenApi.getAddresses();
+
+      const addressList = Array.isArray(response)
+        ? response
+        : response?.data?.data ??
+          response?.data ??
+          response?.items ??
+          [];
+
+      const selectedAddress = addressList.find(
+        (item: any) =>
+          String(
+            getField(item, 'addressId', 'AddressId', 'id', 'Id'),
+          ) === String(addressId),
+      );
+
+      setForm({
+        Name: getField(editCitizen, 'name', 'fullName') ?? '',
+        NameMr: getField(editCitizen, 'nameMr', 'marathiName') ?? '',
+        Mobile: String(
+          getField(editCitizen, 'mobile', 'mobileNumber') ?? '',
+        ),
+        Email: getField(editCitizen, 'email') ?? '',
+        WardId: getField(editCitizen, 'wardId', 'WardId') ?? null,
+        PreferredLanguage:
+          getField(editCitizen, 'preferredLanguage') ?? 'mr',
+
+        AddressLine1:
+          getField(selectedAddress, 'addressLine1') ?? '',
+        AddressLine2:
+          getField(selectedAddress, 'addressLine2') ?? '',
+        AddressType:
+          getField(
+            selectedAddress,
+            'addressTypeId',
+            'addressType',
+          ) ?? null,
+        Pincode: String(
+          getField(selectedAddress, 'pincode') ?? '',
+        ),
+
+        IsDefault:
+          getField(selectedAddress, 'isDefault') ?? true,
+        AddressStatus:
+          getField(selectedAddress, 'isActive') ?? true,
+        CitizenStatus:
+          getField(editCitizen, 'isActive') ?? true,
+
+        ProfilePhoto: null,
+      });
+    } catch (error: any) {
+      console.log(
+        'Load Citizen Edit Error:',
+        error?.response?.data ?? error,
+      );
+
+      setMessage('Unable to load citizen details.');
+      setMessageType('error');
     }
   };
 
-  const handleSubmit = () => {
-    // इथे तुझी Citizen Register API connect कर.
-    // API ला पाठवण्यासाठी form object तयार आहे.
-    // console.log(form);
+  // =====================================
+  // PROFILE PHOTO PICKER
+  // =====================================
+
+  const handleImageResponse = (response: ImagePickerResponse) => {
+    if (response.didCancel) {
+      return;
+    }
+
+    if (response.errorCode) {
+      setMessage(
+        response.errorMessage || 'Unable to select photo.',
+      );
+      setMessageType('error');
+      return;
+    }
+
+    const asset = response.assets?.[0];
+
+    if (!asset?.uri) {
+      return;
+    }
+
+    // Maximum file size: 5 MB
+    if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+      setMessage('Photo size must be less than 5 MB.');
+      setMessageType('error');
+      return;
+    }
+
+    // Allowed formats
+    const allowedTypes = [
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+    ];
+
+    const imageType = asset.type || 'image/jpeg';
+
+    if (!allowedTypes.includes(imageType.toLowerCase())) {
+      setMessage('Only JPG, PNG and WEBP images are allowed.');
+      setMessageType('error');
+      return;
+    }
+
+    updateField('ProfilePhoto', {
+      uri: asset.uri,
+      name: asset.fileName || 'profile.jpg',
+      type: imageType,
+    });
+
+    setMessage('');
   };
 
+  const handleChooseGallery = () => {
+    launchImageLibrary(
+      {
+        mediaType: 'photo',
+        selectionLimit: 1,
+      },
+      handleImageResponse,
+    );
+  };
+
+  const handleOpenCamera = async () => {
+    try {
+      if (Platform.OS === 'android') {
+        const permission = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.CAMERA,
+        );
+
+        if (permission !== PermissionsAndroid.RESULTS.GRANTED) {
+          setMessage('Camera permission is required.');
+          setMessageType('error');
+          return;
+        }
+      }
+
+      launchCamera(
+        {
+          mediaType: 'photo',
+          cameraType: 'back',
+          saveToPhotos: false,
+        },
+        handleImageResponse,
+      );
+    } catch (error) {
+      setMessage('Unable to open camera.');
+      setMessageType('error');
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    updateField('ProfilePhoto', null);
+  };
+
+  // =====================================
+  // LOAD WARDS
+  // =====================================
+
+  const loadWards = async () => {
+    try {
+      setLoadingWards(true);
+
+      const result = await citizenApi.getWards();
+
+      const activeWards = result.filter(
+        item =>
+          item.isActive === true &&
+          item.isDeleted !== true &&
+          item.cityId === CITY_ID,
+      );
+
+      setWards(activeWards);
+    } catch (error: any) {
+      console.log(
+        'Ward API Error:',
+        error?.response?.data || error,
+      );
+
+      setMessage('Unable to load wards. Please try again.');
+      setMessageType('error');
+    } finally {
+      setLoadingWards(false);
+    }
+  };
+
+  // =====================================
+  // LOAD ADDRESS TYPES
+  // =====================================
+
+  const loadAddressTypes = async () => {
+    try {
+      setLoadingAddressTypes(true);
+
+      const result = await citizenApi.getAddressTypes();
+
+      setAddressTypes(result);
+    } catch (error: any) {
+      console.log(
+        'Address Type API Error:',
+        error?.response?.data || error,
+      );
+
+      setMessage(
+        'Unable to load address types. Please try again.',
+      );
+      setMessageType('error');
+    } finally {
+      setLoadingAddressTypes(false);
+    }
+  };
+
+  useEffect(() => {
+  loadWards();
+  loadAddressTypes();
+
+  if (isEditMode) {
+    loadCitizenForEdit();
+  }
+  }, []);
+  // =====================================
+  // DROPDOWN OPTIONS
+  // =====================================
+
+  const wardOptions = wards.map(item => ({
+    id: item.wardId,
+    label: item.name,
+  }));
+
+  const addressTypeOptions = addressTypes.map(item => ({
+    id: item.addressTypeId,
+    label: item.typeName,
+  }));
+
+  // =====================================
+  // VALIDATION
+  // =====================================
+
+  const validateForm = (): boolean => {
+    const newErrors: Errors = {};
+
+    if (!form.Name.trim()) {
+      newErrors.Name = 'Please enter citizen name.';
+    }
+
+    if (!form.Mobile.trim()) {
+      newErrors.Mobile = 'Please enter mobile number.';
+    } else if (!/^[6-9]\d{9}$/.test(form.Mobile.trim())) {
+      newErrors.Mobile =
+        'Enter a valid 10-digit mobile number.';
+    }
+
+    if (
+      form.Email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.Email.trim())
+    ) {
+      newErrors.Email = 'Enter a valid email address.';
+    }
+
+    // Ward selection is optional.
+    // Uncomment this validation if Ward becomes mandatory.
+    // if (!form.WardId) {
+    //   newErrors.WardId = 'Please select a ward.';
+    // }
+
+    if (!form.AddressLine1.trim()) {
+      newErrors.AddressLine1 = 'Address Line 1 is required.';
+    }
+
+    if (
+      form.Pincode.trim() &&
+      !/^\d{6}$/.test(form.Pincode.trim())
+    ) {
+      newErrors.Pincode = 'Pincode must contain 6 digits.';
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // =====================================
+  // SUBMIT CITIZEN
+  // =====================================
+
+    const handleSubmit = async () => {
+    setMessage('');
+    setMessageType('');
+
+    if (!validateForm()) {
+      setMessage('Please correct the highlighted fields.');
+      setMessageType('error');
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      if (isEditMode) {
+        const citizenId = getField(
+          editCitizen,
+          'citizenId',
+          'CitizenId',
+          'id',
+          'Id',
+        );
+
+        const addressId = getField(
+          editCitizen,
+          'addressId',
+          'AddressId',
+        );
+
+        const formData = new FormData();
+
+        formData.append('Name', form.Name);
+        formData.append('NameMr', form.NameMr);
+        formData.append('Mobile', form.Mobile);
+        formData.append('Email', form.Email);
+        formData.append('WardId', String(form.WardId ?? ''));
+        formData.append(
+          'PreferredLanguage',
+          form.PreferredLanguage,
+        );
+        formData.append('CityId', String(CITY_ID));
+        formData.append('AddressId', String(addressId ?? ''));
+
+        formData.append('AddressLine1', form.AddressLine1);
+        formData.append('AddressLine2', form.AddressLine2);
+        formData.append(
+          'AddressType',
+          String(form.AddressType ?? ''),
+        );
+        formData.append('Pincode', form.Pincode);
+        formData.append('IsDefault', String(form.IsDefault));
+        formData.append(
+          'AddressStatus',
+          String(form.AddressStatus),
+        );
+
+        if (form.ProfilePhoto?.uri) {
+          formData.append('ProfilePhoto', {
+            uri: form.ProfilePhoto.uri,
+            name: form.ProfilePhoto.name || 'profile.jpg',
+            type: form.ProfilePhoto.type || 'image/jpeg',
+          } as any);
+        }
+
+        await citizenApi.updateCitizen(
+          Number(citizenId),
+          formData,
+        );
+
+        setMessage('Citizen updated successfully.');
+        setMessageType('success');
+
+        setTimeout(() => {
+          navigation.goBack();
+        }, 800);
+      } else {
+        const result = await citizenApi.createCitizenWithAddress(
+          form,
+          CITY_ID,
+        );
+
+        console.log('Citizen Created:', result);
+
+        setMessage('Citizen registered successfully.');
+        setMessageType('success');
+
+        setForm(initialForm);
+        setErrors({});
+      }
+    } 
+    
+    catch (error: any) {
+  console.log('========== UPDATE CITIZEN ERROR ==========');
+  console.log('Error Message:', error?.message);
+  console.log('Status Code:', error?.response?.status);
+  console.log(
+    'API Error Response:',
+    JSON.stringify(error?.response?.data, null, 2),
+  );
+  console.log('Request URL:', error?.config?.url);
+  console.log('Request Method:', error?.config?.method);
+  console.log('==========================================');
+
+  const errorData = error?.response?.data;
+
+  const errorMessage =
+    errorData?.message ||
+    errorData?.title ||
+    (typeof errorData === 'string' ? errorData : null) ||
+    error?.message ||
+    'Unable to update citizen.';
+
+  setMessage(errorMessage);
+  setMessageType('error');
+}
+    finally {
+      setSaving(false);
+    }
+  };
+
+  // =====================================
+  // SCREEN UI
+  // =====================================
+
   return (
-    <ScreenContainer>
-      <View style={styles.screen}>
-        {/* Header */}
-      <MnpAppHeader
+    <ScreenContainer backgroundColor="#F5F7FC">
+      <StatusBar barStyle="light-content" />
 
-  title="नवीन नागरिक नोंदणी"
-  subtitle="Add Citizen"
-/>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={handleBack}>
-            <ChevronLeft size={24} color="#FFFFFF" />
-          </TouchableOpacity>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
 
-          <View style={styles.headerTextContainer}>
-            <Text style={styles.headerTitle}>
-              Add New Citizen
-            </Text>
-
-            <Text style={styles.headerSubtitle}>
-              Nagar Panchayat Malegaon Bk. • Field Entry
-            </Text>
-          </View>
-
-          <View style={styles.stepBadge}>
-            <Text style={styles.stepBadgeText}>
-              Step {step} of 2
-            </Text>
-          </View>
-        </View>
+        <MnpAppHeader
+          title={isEditMode ? 'Edit Citizen' : 'Add New Citizen'}
+          subtitle={
+            isEditMode
+              ? 'Update Citizen Information'
+              : 'Citizen Registration'
+          }
+          showBackButton
+          onBackPress={() => navigation.goBack()}
+        />
 
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled">
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scrollContent}>
 
-          {/* Step Tabs */}
-          <View style={styles.stepTabs}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => setStep(1)}
-              style={[
-                styles.stepTab,
-                step === 1 && styles.activeStepTab,
-              ]}>
-              <Text
-                style={[
-                  styles.stepTabTitle,
-                  step === 1 && styles.activeStepTabText,
-                ]}>
-                1. CITIZEN INFO
-              </Text>
+          {/* CITIZEN INFORMATION */}
 
-              <Text
-                style={[
-                  styles.stepTabSubtitle,
-                  step === 1 && styles.activeStepTabText,
-                ]}>
-                Name, Mobile & Ward
-              </Text>
-            </TouchableOpacity>
+          <MnpCard>
+            <MnpSectionTitle
+              title="Citizen Information"
+              subtitle="नागरिकांची वैयक्तिक माहिती"
+            />
 
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => setStep(2)}
-              style={[
-                styles.stepTab,
-                step === 2 && styles.activeStepTab,
-              ]}>
-              <Text
-                style={[
-                  styles.stepTabTitle,
-                  step === 2 && styles.activeStepTabText,
-                ]}>
-                2. PROPERTY & GIS
-              </Text>
+            {/* PROFILE PHOTO */}
 
-              <Text
-                style={[
-                  styles.stepTabSubtitle,
-                  step === 2 && styles.activeStepTabText,
-                ]}>
-                Plot, Tax & GPS Tag
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Form Card */}
-          <MnpCard style={styles.formCard}>
-            {step === 1 ? (
-              <>
-                <MnpSurveyField
-                  label="Full Name (English) *"
-                  value={form.name}
-                  placeholder="e.g. Santosh Ramchandra Mane"
-                  onChangeText={value =>
-                    updateField('name', value)
-                  }
+            <View style={styles.photoContainer}>
+              {form.ProfilePhoto?.uri ? (
+                <Image
+                  source={{uri: form.ProfilePhoto.uri}}
+                  style={styles.photoImage}
+                  resizeMode="cover"
                 />
-
-                <MnpSurveyField
-                  label="पूर्ण नाव (मराठी)"
-                  value={form.nameMr}
-                  placeholder="उदा. संतोष रामचंद्र माने"
-                  onChangeText={value =>
-                    updateField('nameMr', value)
-                  }
-                />
-
-                <View style={styles.row}>
-                  <MnpSurveyField
-                    label="Mobile Number *"
-                    value={form.mobile}
-                    placeholder="98230 XXXXX"
-                    keyboardType="phone-pad"
-                    onChangeText={value =>
-                      updateField('mobile', value)
-                    }
-                  />
-
-                  <MnpSurveyField
-                    label="Aadhaar Last 4"
-                    value={form.aadhaarLast4}
-                    placeholder="Last 4 digits"
-                    keyboardType="numeric"
-                    onChangeText={value =>
-                      updateField('aadhaarLast4', value)
-                    }
-                  />
+              ) : (
+                <View style={styles.photoPlaceholder}>
+                  <UserPlus size={30} color="#203F91" />
                 </View>
+              )}
 
-                <View style={styles.row}>
-                  <MnpSurveySelect
-                    label="Assigned Ward"
-                    value={form.ward}
-                    placeholder="Select Ward"
-                    options={wardOptions}
-                    onSelect={value =>
-                      updateField('ward', value)
-                    }
-                  />
+              <View style={styles.photoTextContainer}>
+                <Text style={styles.photoTitle}>
+                  Profile Photo
+                </Text>
 
-                  <MnpSurveyField
-                    label="Plot / House No."
-                    value={form.plotNo}
-                    placeholder="P-452/A"
-                    onChangeText={value =>
-                      updateField('plotNo', value)
-                    }
-                  />
-                </View>
+                <Text style={styles.photoSubtitle}>
+                  {form.ProfilePhoto
+                    ? form.ProfilePhoto.name
+                    : 'Optional profile photo'}
+                </Text>
 
-                <MnpSurveySelect
-                  label="Property Category"
-                  value={form.propertyCategory}
-                  placeholder="Select Property Category"
-                  options={propertyCategoryOptions}
-                  onSelect={value =>
-                    updateField('propertyCategory', value)
-                  }
-                />
-
-                <MnpSurveyField
-                  label="Landmark / Street Address"
-                  value={form.address}
-                  placeholder="Near Fort Gate, Malegaon Bk."
-                  onChangeText={value =>
-                    updateField('address', value)
-                  }
-                />
-              </>
-            ) : (
-              <>
-                <MnpSurveyField
-                  label="Plot / House No. *"
-                  value={form.plotNo}
-                  placeholder="P-452/A"
-                  onChangeText={value =>
-                    updateField('plotNo', value)
-                  }
-                />
-
-                <MnpSurveySelect
-                  label="Property Category"
-                  value={form.propertyCategory}
-                  placeholder="Select Property Category"
-                  options={propertyCategoryOptions}
-                  onSelect={value =>
-                    updateField('propertyCategory', value)
-                  }
-                />
-
-                <MnpSurveySelect
-                  label="Property Type"
-                  value={form.propertyType}
-                  placeholder="Select Property Type"
-                  options={propertyTypeOptions}
-                  onSelect={value =>
-                    updateField('propertyType', value)
-                  }
-                />
-
-                <View style={styles.row}>
-                  <MnpSurveyField
-                    label="Built-up Area"
-                    value={form.builtUpArea}
-                    placeholder="Area in sq. ft."
-                    keyboardType="numeric"
-                    onChangeText={value =>
-                      updateField('builtUpArea', value)
-                    }
-                  />
-
-                  <MnpSurveyField
-                    label="Property Tax"
-                    value={form.propertyTax}
-                    placeholder="Tax amount"
-                    keyboardType="numeric"
-                    onChangeText={value =>
-                      updateField('propertyTax', value)
-                    }
-                  />
-                </View>
-
-                <MnpSurveySelect
-                  label="Water Connection"
-                  value={form.waterConnection}
-                  placeholder="Select Connection Status"
-                  options={waterOptions}
-                  onSelect={value =>
-                    updateField('waterConnection', value)
-                  }
-                />
-
-                <MnpSurveyField
-                  label="Landmark / Street Address"
-                  value={form.address}
-                  placeholder="Enter property address"
-                  onChangeText={value =>
-                    updateField('address', value)
-                  }
-                />
-
-                {/* GPS Section */}
-                <View style={styles.gpsCard}>
-                  <View style={styles.gpsInfo}>
-                    <View style={styles.gpsTitleRow}>
-                      <MapPin
-                        size={16}
-                        color="#047857"
-                      />
-
-                      <Text style={styles.gpsTitle}>
-                        GPS COORDINATES
-                      </Text>
-                    </View>
-
-                    <Text style={styles.gpsCoordinates}>
-                      {form.latitude && form.longitude
-                        ? `${form.latitude}° N, ${form.longitude}° E`
-                        : 'GPS coordinates not captured'}
+                <View style={styles.photoActionRow}>
+                  <Pressable
+                    style={styles.photoActionButton}
+                    onPress={handleChooseGallery}>
+                    <ImagePlus size={16} color="#203F91" />
+                    <Text style={styles.photoActionText}>
+                      Gallery
                     </Text>
-                  </View>
+                  </Pressable>
 
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    style={styles.refreshGpsButton}
-                    onPress={() => {
-                      // GPS location functionality इथे connect कर.
-                    }}>
-                    <RefreshCw
-                      size={14}
-                      color="#FFFFFF"
-                    />
-
-                    <Text style={styles.refreshGpsText}>
-                      Refresh GPS
+                  <Pressable
+                    style={styles.photoActionButton}
+                    onPress={handleOpenCamera}>
+                    <Camera size={16} color="#203F91" />
+                    <Text style={styles.photoActionText}>
+                      Camera
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
+
+                  {form.ProfilePhoto && (
+                    <Pressable
+                      style={styles.photoRemoveButton}
+                      onPress={handleRemovePhoto}>
+                      <Trash2 size={16} color="#DC2626" />
+                    </Pressable>
+                  )}
                 </View>
-              </>
-            )}
+
+                <Text style={styles.photoNote}>
+                  JPG, PNG, WEBP • Maximum 5 MB
+                </Text>
+              </View>
+            </View>
+
+            {/* PERSONAL DETAILS */}
+
+            <MnpTextInput
+              label="Full Name (English)"
+              required
+              value={form.Name}
+              onChangeText={value => updateField('Name', value)}
+              placeholder="Enter full name"
+              error={errors.Name}
+              autoCapitalize="words"
+            />
+
+            <MnpTextInput
+              label="पूर्ण नाव (मराठी)"
+              value={form.NameMr}
+              onChangeText={value => updateField('NameMr', value)}
+              placeholder="पूर्ण नाव लिहा"
+              error={errors.NameMr}
+            />
+
+            <MnpTextInput
+              label="Mobile Number"
+              required
+              value={form.Mobile}
+              onChangeText={value => updateField('Mobile', value)}
+              placeholder="Enter 10-digit mobile number"
+              keyboardType="phone-pad"
+              maxLength={10}
+              error={errors.Mobile}
+            />
+
+            <MnpTextInput
+              label="Email Address"
+              value={form.Email}
+              onChangeText={value => updateField('Email', value)}
+              placeholder="Enter email address"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              error={errors.Email}
+            />
+
+            {/* WARD DROPDOWN */}
+
+            <MnpSelectModal
+              label="Ward (Optional)"
+              options={wardOptions}
+              selectedValue={form.WardId}
+              onSelect={value =>
+                updateField('WardId', Number(value))
+              }
+              placeholder="Select Ward"
+              loading={loadingWards}
+            />
+
+            {/* PREFERRED LANGUAGE */}
+
+            <View style={styles.fieldContainer}>
+              <Text style={styles.label}>
+                Preferred Language
+              </Text>
+
+              <View style={styles.languageRow}>
+                <Pressable
+                  onPress={() =>
+                    updateField('PreferredLanguage', 'mr')
+                  }
+                  style={[
+                    styles.languageButton,
+                    form.PreferredLanguage === 'mr' &&
+                      styles.selectedLanguage,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.languageText,
+                      form.PreferredLanguage === 'mr' &&
+                        styles.selectedLanguageText,
+                    ]}>
+                    मराठी
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() =>
+                    updateField('PreferredLanguage', 'en')
+                  }
+                  style={[
+                    styles.languageButton,
+                    form.PreferredLanguage === 'en' &&
+                      styles.selectedLanguage,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.languageText,
+                      form.PreferredLanguage === 'en' &&
+                        styles.selectedLanguageText,
+                    ]}>
+                    English
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
           </MnpCard>
 
-          {/* Bottom Button */}
-          {step === 1 ? (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              style={styles.primaryButton}
-              onPress={handleNext}>
-              <Text style={styles.primaryButtonText}>
-                Continue to Property & GIS
+          {/* ADDRESS INFORMATION */}
+
+          <MnpCard>
+            <MnpSectionTitle
+              title="Address Information"
+              subtitle="पत्त्याची माहिती"
+            />
+
+            <MnpTextInput
+              label="Address Line 1"
+              required
+              value={form.AddressLine1}
+              onChangeText={value =>
+                updateField('AddressLine1', value)
+              }
+              placeholder="House number, street name"
+              error={errors.AddressLine1}
+            />
+
+            <MnpTextInput
+              label="Address Line 2"
+              value={form.AddressLine2}
+              onChangeText={value =>
+                updateField('AddressLine2', value)
+              }
+              placeholder="Area, landmark (optional)"
+              multiline
+            />
+
+            {/* ADDRESS TYPE DROPDOWN */}
+
+            <MnpSelectModal
+              label="Address Type"
+              options={addressTypeOptions}
+              selectedValue={form.AddressType}
+              onSelect={value =>
+                updateField('AddressType', Number(value))
+              }
+              placeholder="Select Address Type"
+              loading={loadingAddressTypes}
+              error={errors.AddressType}
+            />
+
+            <MnpTextInput
+              label="Pincode"
+              value={form.Pincode}
+              onChangeText={value =>
+                updateField('Pincode', value)
+              }
+              placeholder="Enter 6-digit pincode"
+              keyboardType="numeric"
+              maxLength={6}
+              error={errors.Pincode}
+            />
+
+            {/* DEFAULT ADDRESS */}
+
+            <View style={styles.switchRow}>
+              <View style={styles.switchTextContainer}>
+                <Text style={styles.switchTitle}>
+                  Default Address
+                </Text>
+
+                <Text style={styles.switchSubtitle}>
+                  Set as citizen's default address
+                </Text>
+              </View>
+
+              <Switch
+                value={form.IsDefault}
+                onValueChange={value =>
+                  updateField('IsDefault', value)
+                }
+                trackColor={{
+                  false: '#CBD5E1',
+                  true: '#93C5FD',
+                }}
+                thumbColor={
+                  form.IsDefault ? '#203F91' : '#F8FAFC'
+                }
+              />
+            </View>
+
+            {/* ADDRESS STATUS */}
+
+            <View style={styles.switchRow}>
+              <View style={styles.switchTextContainer}>
+                <Text style={styles.switchTitle}>
+                  Address Status
+                </Text>
+
+                <Text style={styles.switchSubtitle}>
+                  Active / Inactive
+                </Text>
+              </View>
+
+              <Switch
+                value={form.AddressStatus}
+                onValueChange={value =>
+                  updateField('AddressStatus', value)
+                }
+                trackColor={{
+                  false: '#CBD5E1',
+                  true: '#93C5FD',
+                }}
+                thumbColor={
+                  form.AddressStatus ? '#203F91' : '#F8FAFC'
+                }
+              />
+            </View>
+          </MnpCard>
+
+          {/* API MESSAGE */}
+
+          {!!message && (
+            <View
+              style={[
+                styles.messageBox,
+                messageType === 'success'
+                  ? styles.successMessage
+                  : styles.errorMessage,
+              ]}>
+              <Text
+                style={[
+                  styles.messageText,
+                  messageType === 'success'
+                    ? styles.successText
+                    : styles.errorMessageText,
+                ]}>
+                {message}
               </Text>
-            </TouchableOpacity>
-          ) : (
-            <View>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={styles.primaryButton}
-                onPress={handleSubmit}>
-                <Check
-                  size={19}
-                  color="#FFFFFF"
-                />
-
-                <Text style={styles.primaryButtonText}>
-                  Save & Register Citizen Record
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setStep(1)}>
-                <Text style={styles.backStepText}>
-                  Back to Citizen Info
-                </Text>
-              </TouchableOpacity>
             </View>
           )}
+
+          {/* SAVE BUTTON */}
+
+          <MnpButton
+            title={isEditMode ? 'Update Citizen' : 'Save & Register Citizen'}
+            onPress={handleSubmit}
+            loading={saving}
+            disabled={saving}
+          />
+
+          <View style={styles.bottomSpace} />
         </ScrollView>
-      
+      </KeyboardAvoidingView>
     </ScreenContainer>
   );
 };
 
+// =========================================
+// STYLES
+// =========================================
+
 const styles = StyleSheet.create({
-  screen: {
+  flex: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-
-  header: {
-    backgroundColor: '#203F91',
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-
-  headerTextContainer: {
-    flex: 1,
-  },
-
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-
-  headerSubtitle: {
-    fontSize: 11,
-    color: '#DCE6FF',
-    marginTop: 4,
-  },
-
-  stepBadge: {
-    backgroundColor: 'rgba(212,175,55,0.18)',
-    borderColor: '#D4AF37',
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-
-  stepBadgeText: {
-    color: '#FDE68A',
-    fontSize: 11,
-    fontWeight: '700',
   },
 
   scrollContent: {
-    paddingHorizontal: 12,
-    paddingTop: 14,
-    paddingBottom: 30,
+    padding: 14,
+    paddingBottom: 25,
   },
 
-  stepTabs: {
+  photoContainer: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 14,
-  },
-
-  stepTab: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 15,
-    padding: 11,
-  },
-
-  activeStepTab: {
-    borderColor: '#203F91',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 13,
     backgroundColor: '#F1F5FF',
+    marginBottom: 18,
   },
 
-  stepTabTitle: {
+  photoPlaceholder: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: '#DBEAFE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  photoImage: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: '#DBEAFE',
+  },
+
+  photoTextContainer: {
+    marginLeft: 12,
+    flex: 1,
+  },
+
+  photoTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+
+  photoSubtitle: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 3,
+  },
+
+  photoActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 7,
+    marginTop: 8,
+  },
+
+  photoActionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+
+  photoActionText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#64748B',
-  },
-
-  stepTabSubtitle: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 5,
-  },
-
-  activeStepTabText: {
     color: '#203F91',
   },
 
-  formCard: {
-    padding: 17,
-    borderRadius: 22,
-    marginBottom: 14,
+  photoRemoveButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#FEE2E2',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
-  row: {
+  photoNote: {
+    fontSize: 10,
+    color: '#B45309',
+    marginTop: 4,
+  },
+
+  fieldContainer: {
+    marginBottom: 15,
+  },
+
+  label: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+    marginBottom: 7,
+  },
+
+  languageRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 10,
   },
 
-  gpsCard: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+  languageButton: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderRadius: 10,
     borderWidth: 1,
-    borderRadius: 17,
-    padding: 13,
+    borderColor: '#DCE3EF',
+    backgroundColor: '#FFFFFF',
+  },
+
+  selectedLanguage: {
+    borderColor: '#203F91',
+    backgroundColor: '#EEF2FF',
+  },
+
+  languageText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+
+  selectedLanguageText: {
+    color: '#203F91',
+  },
+
+  switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 2,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
   },
 
-  gpsInfo: {
+  switchTextContainer: {
     flex: 1,
   },
 
-  gpsTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-
-  gpsTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#047857',
-  },
-
-  gpsCoordinates: {
+  switchTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#064E3B',
-    marginTop: 7,
+    color: '#334155',
   },
 
-  refreshGpsButton: {
-    backgroundColor: '#047857',
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginLeft: 8,
-  },
-
-  refreshGpsText: {
+  switchSubtitle: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#64748B',
+    marginTop: 3,
   },
 
-  primaryButton: {
-    minHeight: 54,
-    backgroundColor: '#244FD1',
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 9,
-    paddingHorizontal: 15,
-    elevation: 3,
+  messageBox: {
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 13,
   },
 
-  primaryButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    textAlign: 'center',
+  successMessage: {
+    backgroundColor: '#DCFCE7',
   },
 
-  backStepButton: {
-    alignItems: 'center',
-    paddingVertical: 15,
+  errorMessage: {
+    backgroundColor: '#FEE2E2',
   },
 
-  backStepText: {
-    fontSize: 13,
+  messageText: {
+    fontSize: 12,
     fontWeight: '600',
-    color: '#203F91',
+  },
+
+  successText: {
+    color: '#166534',
+  },
+
+  errorMessageText: {
+    color: '#B91C1C',
+  },
+
+  bottomSpace: {
+    height: 20,
   },
 });

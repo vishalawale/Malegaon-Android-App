@@ -1,37 +1,22 @@
-// import React from 'react';
-// import { NavigationContainer } from '@react-navigation/native';
-// import { createNativeStackNavigator } from '@react-navigation/native-stack';
-// import { RootStackParamList } from './types';
-// import { SplashScreen } from '@features/auth/screens/SplashScreen';
-// import { WelcomeScreen } from '@features/auth/screens/WelcomeScreen';
 
-// const Stack = createNativeStackNavigator<RootStackParamList>();
-
-// export const RootNavigator = () => {
-//   return (
-//     <NavigationContainer>
-//       <Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false }}>
-//         <Stack.Screen name="Splash" component={SplashScreen} />
-//         <Stack.Screen name="Welcome" component={WelcomeScreen}/>
-//       </Stack.Navigator>
-//     </NavigationContainer>
-//   );
-// };
-
-import React from 'react';
+import React, {useEffect} from 'react';
 
 import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 
 import {RootStackParamList} from './types';
+import {MainTabNavigator} from './MainTabNavigator';
 
 import {SplashScreen} from '@features/auth/screens/SplashScreen';
-import {WelcomeScreen} from '@features/auth/screens/WelcomeScreen';
 import {LoginScreen} from '@features/auth/screens/LoginScreen';
-import {HomeScreen} from '@features/home/screens/HomeScreen';
-import { MainTabNavigator } from './MainTabNavigator';
-import { AddCitizenScreen } from '@features/citizens/screens/AddCitizenScreen';
+
+import {AddCitizenScreen} from '@features/citizens/screens/AddCitizenScreen';
 import {CitizenDetailScreen} from '@features/citizens/screens/CitizenDetailScreen';
+
+import {CreatePropertyScreen} from '@features/property/screens/CreatePropertyScreen';
+
+import {AddWaterConsumerScreen} from '@features/water/screens/AddWaterConsumerScreen';
+import {AddWaterConnectionScreen} from '@features/water/screens/AddWaterConnectionScreen';
 
 import {useAuthStore} from '@features/auth/store/useAuthStore';
 
@@ -42,69 +27,76 @@ export const RootNavigator = () => {
     state => state.isAuthenticated,
   );
 
+  const isInitializing = useAuthStore(
+    state => state.isInitializing,
+  );
+
+  const initializeAuth = useAuthStore(
+    state => state.initializeAuth,
+  );
+
+  useEffect(() => {
+    initializeAuth();
+  }, [initializeAuth]);
+
   return (
     <NavigationContainer>
       <Stack.Navigator
+        key={isAuthenticated ? 'authenticated' : 'unauthenticated'}
         screenOptions={{
           headerShown: false,
+          animation: 'fade',
+          gestureEnabled: false,
         }}>
 
-        {isAuthenticated ? (
-        <>
-          <Stack.Screen
-            name="MainTabs"
-            component={MainTabNavigator}
-          />
-
-          <Stack.Screen
-            name="AddCitizenScreen"
-            component={AddCitizenScreen}
-          />
-          <Stack.Screen
-  name="CitizenDetail"
-  component={CitizenDetailScreen}
-/>
-        </>
-      ) : (
-        <>
+        {isInitializing ? (
+          // App startup: Check secure token
           <Stack.Screen
             name="Splash"
             component={SplashScreen}
           />
+        ) : isAuthenticated ? (
+          // Authenticated Screens
+          <>
+            <Stack.Screen
+              name="MainTabs"
+              component={MainTabNavigator}
+            />
 
-          <Stack.Screen
-            name="Welcome"
-            component={WelcomeScreen}
-          />
+            <Stack.Screen
+              name="AddCitizenScreen"
+              component={AddCitizenScreen}
+            />
 
+            <Stack.Screen
+              name="CitizenDetail"
+              component={CitizenDetailScreen}
+            />
+
+            <Stack.Screen
+              name="CreateProperty"
+              component={CreatePropertyScreen}
+            />
+
+            <Stack.Screen
+              name="AddWaterConsumer"
+              component={AddWaterConsumerScreen}
+            />
+
+            <Stack.Screen
+              name="AddWaterConnection"
+              component={AddWaterConnectionScreen}
+            />
+          </>
+        ) : (
+          // Unauthenticated: Login only
           <Stack.Screen
             name="Login"
             component={LoginScreen}
           />
-        </>
-      )}
+        )}
 
       </Stack.Navigator>
     </NavigationContainer>
-
-    //To skill Login
-
-  //    <NavigationContainer>
-  //     <Stack.Navigator
-  //       initialRouteName="MainTabs"
-  //       screenOptions={{
-  //         headerShown: false,
-  //       }}>
-  //       <Stack.Screen
-  //         name="MainTabs"
-  //         component={MainTabNavigator}
-  //       />
-
-  //        <Stack.Screen
-  //   name="AddCitizenScreen"
-  //   component={AddCitizenScreen}
-  // />
-  //     </Stack.Navigator>
-  //   </NavigationContainer>
   );
 };

@@ -1,162 +1,1293 @@
+import React, {useEffect, useMemo, useState, useCallback} from 'react';
 
-import React, {useEffect, useState} from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  StatusBar,
+  Image,
+  ActivityIndicator,
+  Pressable,
+  Alert,
 } from 'react-native';
 
-import {useRoute, RouteProp} from '@react-navigation/native';
+import {
+  Pencil,
+  Trash2,
+  UserPlus,
+} from 'lucide-react-native';
+
+import {
+  useRoute,
+  useNavigation,
+  RouteProp,
+} from '@react-navigation/native';
+
 import {RootStackParamList} from '@app/navigation/types';
 
-import {ScreenContainer} from '@shared/components/ScreenContainer';
-import {MnpAppHeader} from '../../../shared/components/MnpAppHeader';
+import {
+  ScreenContainer,
+  MnpAppHeader,
+  MnpCard,
+  MnpSectionTitle,
+} from '@shared/components';
+
+import {MnpButton} from '@shared/components/MnpButton';
+
+import {AddWaterConsumerScreen} from
+  '@features/water/screens/AddWaterConsumerScreen';
+
+import {AddWaterConnectionScreen} from
+  '@features/water/screens/AddWaterConnectionScreen';
+
+import {waterConsumerApi} from
+  '@features/water/services/waterConsumerApi';
+
+import {waterConnectionApi} from
+  '@features/water/services/waterConnectionApi';
+
 import {citizenApi} from '../service/citizenApi';
+import {CitizenPropertySection} from
+  '@features/property/screens/CitizenPropertySection';
+
+
+
+// --------------------------------------------------
+// TYPES
+// --------------------------------------------------
+
 type CitizenDetailRouteProp = RouteProp<
   RootStackParamList,
   'CitizenDetail'
 >;
 
+type DetailTab =
+  | 'overview'
+  | 'property'
+  | 'water'
+  | 'electricity';
+
+type TabItem = {
+  key: DetailTab;
+  label: string;
+};
+
+type ApiRecord = Record<string, any>;
+
+const TABS: TabItem[] = [
+  {key: 'overview', label: 'Overview'},
+  {key: 'property', label: 'Property'},
+  {key: 'water', label: 'Water Services'},
+  {key: 'electricity', label: 'Electricity'},
+];
+
+// --------------------------------------------------
+// COMMON HELPERS
+// --------------------------------------------------
+
+const getValue = (
+  source: any,
+  keys: string[],
+  fallback: any = '-',
+) => {
+  if (!source || typeof source !== 'object') {
+    return fallback;
+  }
+
+  for (const key of keys) {
+    const actualKey = Object.keys(source).find(
+      item => item.toLowerCase() === key.toLowerCase(),
+    );
+
+    const value = actualKey
+      ? source[actualKey]
+      : undefined;
+
+    if (
+      value !== null &&
+      value !== undefined &&
+      String(value).trim() !== ''
+    ) {
+      return value;
+    }
+  }
+
+  return fallback;
+};
+
+const extractArray = (response: any): any[] => {
+  if (Array.isArray(response)) {
+    return response;
+  }
+
+  if (!response || typeof response !== 'object') {
+    return [];
+  }
+
+  const candidates = [
+    response.data,
+    response.items,
+    response.result,
+    response.results,
+    response.records,
+    response.data?.items,
+    response.data?.results,
+    response.data?.records,
+    response.data?.data,
+    response.result?.items,
+  ];
+
+  return candidates.find(Array.isArray) ?? [];
+};
+
+const getNumericId = (value: any): number | null => {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ''
+  ) {
+    return null;
+  }
+
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed) && parsed > 0
+    ? parsed
+    : null;
+};
+
+const getConsumerId = (
+  consumer: any,
+): number | null => {
+  return getNumericId(
+    getValue(
+      consumer,
+      [
+        'waterConsumerId',
+        'WaterConsumerId',
+        'consumerId',
+        'ConsumerId',
+        'id',
+        'Id',
+      ],
+      null,
+    ),
+  );
+};
+
+const getConsumerCitizenId = (
+  consumer: any,
+): number | null => {
+  return getNumericId(
+    getValue(
+      consumer,
+      ['citizenId', 'CitizenId', 'citizenID'],
+      null,
+    ),
+  );
+};
+
+// --------------------------------------------------
+// SCREEN
+// --------------------------------------------------
+
 export const CitizenDetailScreen = () => {
   const route = useRoute<CitizenDetailRouteProp>();
+  const navigation = useNavigation<any>();
 
-  // Search list madhun select kelela citizen
-  const citizen = route.params.citizen as any;
+  const citizen = route.params?.citizen as any;
 
-  const name =
-    citizen.name ?? citizen.Name ?? citizen.fullName ?? '-';
+  // =====================================
+  // EDIT CITIZEN
+  // =====================================
 
-  const mobile =
-    citizen.mobile ??
-    citizen.Mobile ??
-    citizen.mobileNumber ??
-    '-';
+  const handleEditCitizen = () => {
+    navigation.navigate('AddCitizenScreen', {
+      mode: 'edit',
+      citizen: citizen,
+    });
+  };
 
-  const email =
-    citizen.email ?? citizen.Email ?? '-';
+  // =====================================
+  // DELETE CITIZEN
+  // =====================================
 
-//   const address =
-//     citizen.address ?? citizen.Address ?? '-';
-const [address, setAddress] = useState('-');
+  const handleDeleteCitizen = () => {
+    const selectedCitizenId = getNumericId(
+      getValue(
+        citizen,
+        [
+          'citizenId',
+          'CitizenId',
+          'citizenID',
+          'id',
+          'Id',
+        ],
+        null,
+      ),
+    );
 
-useEffect(() => {
-  const fetchAddress = async () => {
-    try {
-      const addresses = await citizenApi.getAddresses();
+    if (!selectedCitizenId) {
+      Alert.alert('Error', 'Citizen ID not found.');
+      return;
+    }
 
-      console.log('Addresses:', addresses);
+    Alert.alert(
+      'Delete Citizen',
+      'Are you sure you want to delete this citizen?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await citizenApi.deleteCitizen(selectedCitizenId);
 
-      const matchedAddress = addresses.find((item: any) => {
-        const id =
-          item.id ??
-          item.Id ??
-          item.addressId ??
-          item.AddressId;
+              Alert.alert(
+                'Success',
+                'Citizen deleted successfully.',
+                [
+                  {
+                    text: 'OK',
+                    onPress: () => navigation.goBack(),
+                  },
+                ],
+              );
+            } catch (error: any) {
+              console.log(
+                'Delete Citizen Error:',
+                error?.response?.data ?? error,
+              );
 
-        return Number(id) === Number(citizen.addressId);
-      });
+              Alert.alert(
+                'Error',
+                error?.response?.data?.message ||
+                  'Unable to delete citizen.',
+              );
+            }
+          },
+        },
+      ],
+    );
+  };
 
-      console.log('Matched Address:', matchedAddress);
+  const [activeTab, setActiveTab] =
+    useState<DetailTab>('overview');
 
-      if (matchedAddress) {
-        const name =
-          matchedAddress.addressName ??
-          matchedAddress.AddressName ??
-          matchedAddress.name ??
-          matchedAddress.Name ??
-          matchedAddress.address ??
-          matchedAddress.Address ??
-          '-';
+  const [profilePhotoFailed, setProfilePhotoFailed] =
+    useState(false);
 
-        setAddress(String(name));
+  const [address, setAddress] = useState('-');
+
+  const [addressLoading, setAddressLoading] =
+    useState(false);
+
+  // Water Services state
+  const [waterConsumer, setWaterConsumer] =
+    useState<ApiRecord | null>(null);
+
+  const [waterConnections, setWaterConnections] =
+    useState<ApiRecord[]>([]);
+
+  const [waterLoading, setWaterLoading] =
+    useState(false);
+
+  const [connectionLoading, setConnectionLoading] =
+    useState(false);
+
+  const [showAddWaterConsumer, setShowAddWaterConsumer] =
+    useState(false);
+
+  const [showAddWaterConnection, setShowAddWaterConnection] =
+    useState(false);
+
+  // ------------------------------------------------
+  // CITIZEN DETAILS
+  // ------------------------------------------------
+
+  const name = getValue(citizen, [
+    'name',
+    'Name',
+    'fullName',
+    'FullName',
+  ]);
+
+  const marathiName = getValue(citizen, [
+    'marathiName',
+    'MarathiName',
+    'nameInMarathi',
+    'NameInMarathi',
+    'fullNameMarathi',
+    'FullNameMarathi',
+    'fullNameInMarathi',
+    'FullNameInMarathi',
+    'nameMr',
+    'NameMr',
+  ]);
+
+  const mobile = getValue(citizen, [
+    'mobile',
+    'Mobile',
+    'mobileNumber',
+    'MobileNumber',
+    'phoneNumber',
+  ]);
+
+  const email = getValue(citizen, [
+    'email',
+    'Email',
+    'emailAddress',
+  ]);
+
+  const citizenId = getValue(citizen, [
+    'citizenId',
+    'CitizenId',
+    'citizenID',
+    'id',
+    'Id',
+  ]);
+
+  const wardId = getValue(citizen, [
+    'wardId',
+    'WardId',
+  ]);
+
+  const accountStatus = getValue(citizen, [
+    'accountStatus',
+    'AccountStatus',
+    'status',
+    'Status',
+  ]);
+
+  const isDeleted = getValue(
+    citizen,
+    ['isDeleted', 'IsDeleted'],
+    null,
+  );
+
+  const recordStatus = (() => {
+    if (isDeleted === null) {
+      return getValue(citizen, [
+        'recordStatus',
+        'RecordStatus',
+      ]);
+    }
+
+    if (
+      isDeleted === true ||
+      String(isDeleted).toLowerCase() === 'true'
+    ) {
+      return 'Deleted';
+    }
+
+    return 'Available';
+  })();
+
+  const languageValue = getValue(
+    citizen,
+    [
+      'preferredLanguage',
+      'PreferredLanguage',
+      'language',
+      'Language',
+    ],
+    '',
+  );
+
+  const preferredLanguage = (() => {
+    const language = String(languageValue)
+      .trim()
+      .toLowerCase();
+
+    if (['en', 'english'].includes(language)) {
+      return 'English (इंग्रजी)';
+    }
+
+    if (['mr', 'marathi'].includes(language)) {
+      return 'Marathi (मराठी)';
+    }
+
+    return languageValue || '-';
+  })();
+
+  const photoValue = getValue(
+    citizen,
+    ['profilePhotoUrl', 'profilePhoto', 'ProfilePhoto'],
+    null,
+  );
+
+  const profilePhoto =
+    typeof photoValue === 'string'
+      ? photoValue
+      : photoValue?.uri ?? photoValue?.url ?? null;
+
+  const citizenAddressId = getValue(
+    citizen,
+    ['addressId', 'AddressId', 'addressID', 'AddressID'],
+    null,
+  );
+
+  // ------------------------------------------------
+  // FETCH CITIZEN ADDRESS
+  // ------------------------------------------------
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchAddress = async () => {
+      if (
+        citizenAddressId === null ||
+        citizenAddressId === undefined ||
+        citizenAddressId === ''
+      ) {
+        setAddress('-');
+        setAddressLoading(false);
+        return;
       }
-    } catch (error) {
-      console.log('Address Error:', error);
+
+      try {
+        setAddressLoading(true);
+
+        const response: any =
+          await citizenApi.getAddresses();
+
+        const addressList = extractArray(response);
+
+        const matchedAddress = addressList.find(
+          (item: any) => {
+            const currentAddressId = getValue(
+              item,
+              ['addressId', 'AddressId', 'id', 'Id'],
+              null,
+            );
+
+            return (
+              currentAddressId !== null &&
+              String(currentAddressId) ===
+                String(citizenAddressId)
+            );
+          },
+        );
+
+        if (!isMounted) {
+          return;
+        }
+
+        if (matchedAddress) {
+          const line1 = getValue(
+            matchedAddress,
+            ['addressLine1', 'AddressLine1'],
+            '',
+          );
+
+          const line2 = getValue(
+            matchedAddress,
+            ['addressLine2', 'AddressLine2'],
+            '',
+          );
+
+          const fullAddress = [line1, line2]
+            .filter(
+              (part: any) =>
+                part !== null &&
+                part !== undefined &&
+                String(part).trim() !== '' &&
+                String(part) !== '-',
+            )
+            .join(', ');
+
+          setAddress(fullAddress || '-');
+        } else {
+          setAddress('-');
+        }
+      } catch (error: any) {
+        console.log(
+          'Citizen address fetch error:',
+          error?.response?.data ?? error,
+        );
+
+        if (isMounted) {
+          setAddress('-');
+        }
+      } finally {
+        if (isMounted) {
+          setAddressLoading(false);
+        }
+      }
+    };
+
+    fetchAddress();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [citizenAddressId]);
+
+  // ------------------------------------------------
+  // FETCH WATER CONSUMER AND CONNECTIONS
+  // ------------------------------------------------
+
+  const loadWaterConsumer = useCallback(async () => {
+    const selectedCitizenId =
+      getNumericId(citizenId);
+
+    if (!selectedCitizenId) {
+      setWaterConsumer(null);
+      setWaterConnections([]);
+      setWaterLoading(false);
+      return;
+    }
+
+    try {
+      setWaterLoading(true);
+
+      const consumerResponse =
+        await waterConsumerApi.getAll();
+
+      console.log(
+        'WATER CONSUMER RESPONSE:',
+        JSON.stringify(consumerResponse, null, 2),
+      );
+
+      const consumerList =
+        extractArray(consumerResponse);
+
+      const matchedConsumer = consumerList.find(
+        (item: any) =>
+          getConsumerCitizenId(item) ===
+          selectedCitizenId,
+      );
+
+      console.log(
+        'MATCHED WATER CONSUMER:',
+        matchedConsumer,
+      );
+
+      setWaterConsumer(matchedConsumer ?? null);
+      setWaterConnections([]);
+
+      if (!matchedConsumer) {
+        setShowAddWaterConnection(false);
+        return;
+      }
+
+      const selectedConsumerId =
+        getConsumerId(matchedConsumer);
+
+      if (!selectedConsumerId) {
+        console.log(
+          'Water Consumer ID not found:',
+          matchedConsumer,
+        );
+        return;
+      }
+
+      setConnectionLoading(true);
+
+      const connectionResponse =
+        await waterConnectionApi.getAll();
+
+      console.log(
+        'WATER CONNECTION RESPONSE:',
+        JSON.stringify(connectionResponse, null, 2),
+      );
+
+      const connectionList =
+        extractArray(connectionResponse);
+
+      const matchedConnections =
+        connectionList.filter((item: any) => {
+          const connectionConsumerId =
+            getNumericId(
+              getValue(
+                item,
+                [
+                  'waterConsumerId',
+                  'WaterConsumerId',
+                  'consumerId',
+                  'ConsumerId',
+                ],
+                null,
+              ),
+            );
+
+          return (
+            connectionConsumerId ===
+            selectedConsumerId
+          );
+        });
+
+      console.log(
+        'MATCHED WATER CONNECTIONS:',
+        matchedConnections,
+      );
+
+      setWaterConnections(matchedConnections);
+    } catch (error: any) {
+      console.log(
+        'WATER SERVICES FETCH ERROR:',
+        error?.response?.data ?? error,
+      );
+
+      Alert.alert(
+        'Error',
+        'Unable to load Water Services.',
+      );
+
+      setWaterConnections([]);
+    } finally {
+      setWaterLoading(false);
+      setConnectionLoading(false);
+    }
+  }, [citizenId]);
+
+  useEffect(() => {
+    if (activeTab === 'water') {
+      loadWaterConsumer();
+    }
+  }, [activeTab, loadWaterConsumer]);
+
+  // ------------------------------------------------
+  // WATER CONSUMER CREATED CALLBACK
+  // ------------------------------------------------
+
+  const handleConsumerCreated = async (
+    consumer: any,
+  ) => {
+    console.log(
+      'NEW WATER CONSUMER CREATED:',
+      consumer,
+    );
+
+    setShowAddWaterConsumer(false);
+    setShowAddWaterConnection(false);
+
+    // Fetch saved consumer from API to get its actual ID.
+    await loadWaterConsumer();
+  };
+
+  // ------------------------------------------------
+  // WATER CONNECTION CREATED CALLBACK
+  // ------------------------------------------------
+
+  const handleConnectionCreated = async () => {
+    setShowAddWaterConnection(false);
+
+    await loadWaterConsumer();
+  };
+
+  // ------------------------------------------------
+  // INITIALS
+  // ------------------------------------------------
+
+  const initials = useMemo(() => {
+    const words = String(name)
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    return words.length > 1
+      ? `${words[0][0]}${words[1][0]}`.toUpperCase()
+      : String(name).charAt(0).toUpperCase();
+  }, [name]);
+
+  // ------------------------------------------------
+  // WATER CONSUMER CARD + CONNECTION CARDS
+  // ------------------------------------------------
+
+  const renderWaterConsumerCard = () => {
+    if (!waterConsumer) {
+      return null;
+    }
+
+    const consumerNumber = getValue(
+      waterConsumer,
+      ['consumerNumber', 'ConsumerNumber'],
+    );
+
+    const consumerStatus = getValue(
+      waterConsumer,
+      ['accountStatus', 'AccountStatus'],
+    );
+
+    return (
+      <MnpCard>
+        <MnpSectionTitle
+          title="Water Consumer Details"
+          subtitle="पाणी ग्राहकाची माहिती"
+        />
+
+        <View style={styles.consumerHeader}>
+          <View style={styles.consumerIcon}>
+            <Text style={styles.consumerIconText}>
+              WC
+            </Text>
+          </View>
+
+          <View style={styles.consumerHeaderDetails}>
+            <Text style={styles.consumerNumber}>
+              {String(consumerNumber)}
+            </Text>
+
+            <Text style={styles.consumerAccountStatus}>
+              Account Status: {String(consumerStatus)}
+            </Text>
+          </View>
+
+          <View style={styles.statusBadge}>
+            <Text style={styles.statusText}>
+              {String(consumerStatus)}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.consumerDivider} />
+
+        <Text style={styles.connectionCount}>
+          Water Connections: {waterConnections.length}
+        </Text>
+
+        {connectionLoading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator
+              size="small"
+              color="#203F91"
+            />
+            <Text style={styles.loadingText}>
+              Loading connections...
+            </Text>
+          </View>
+        ) : (
+          waterConnections.map((connection, index) => {
+            const connectionId = getValue(
+              connection,
+              [
+                'waterConnectionId',
+                'WaterConnectionId',
+                'id',
+                'Id',
+              ],
+              index,
+            );
+
+            const connectionNumber = getValue(
+              connection,
+              [
+                'connectionNumber',
+                'ConnectionNumber',
+              ],
+            );
+
+            const connectionAddress = getValue(
+              connection,
+              [
+                'connectionAddress',
+                'ConnectionAddress',
+              ],
+            );
+
+            const connectionType = getValue(
+              connection,
+              [
+                'connectionType',
+                'ConnectionType',
+              ],
+            );
+
+            const meterNumber = getValue(
+              connection,
+              [
+                'meterNumber',
+                'MeterNumber',
+              ],
+            );
+
+            const connectionStatus = getValue(
+              connection,
+              [
+                'connectionStatus',
+                'ConnectionStatus',
+              ],
+            );
+
+            return (
+              <View
+                key={String(connectionId)}
+                style={styles.connectionCard}>
+
+                <Text style={styles.connectionNumber}>
+                  {String(connectionNumber)}
+                </Text>
+
+                <InfoItem
+                  label="Connection Address"
+                  value={connectionAddress}
+                />
+
+                <InfoItem
+                  label="Connection Type"
+                  value={connectionType}
+                />
+
+                <InfoItem
+                  label="Meter Number"
+                  value={meterNumber}
+                />
+
+                <InfoItem
+                  label="Connection Status"
+                  value={connectionStatus}
+                />
+              </View>
+            );
+          })
+        )}
+
+        <View style={styles.connectionButton}>
+          <MnpButton
+            title="Add Water Connection"
+            variant="primary"
+            onPress={() => {
+              setShowAddWaterConnection(true);
+            }}
+          />
+        </View>
+      </MnpCard>
+    );
+  };
+
+  // ------------------------------------------------
+  // WATER SERVICES TAB
+  // ------------------------------------------------
+
+  const renderWaterServices = () => {
+    if (waterLoading) {
+      return (
+        <MnpCard>
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator
+              size="large"
+              color="#203F91"
+            />
+
+            <Text style={styles.loadingText}>
+              Loading Water Services...
+            </Text>
+          </View>
+        </MnpCard>
+      );
+    }
+
+    // Consumer already exists.
+    if (waterConsumer) {
+      if (showAddWaterConnection) {
+        return (
+          <AddWaterConnectionScreen
+            consumer={waterConsumer as any}
+            embedded
+            onCancel={() => {
+              setShowAddWaterConnection(false);
+            }}
+            onCreated={handleConnectionCreated}
+          />
+        );
+      }
+
+      return renderWaterConsumerCard();
+    }
+
+    // Consumer does not exist.
+    if (showAddWaterConsumer) {
+      return (
+        <AddWaterConsumerScreen
+          citizen={citizen}
+          embedded
+          onConsumerCreated={handleConsumerCreated}
+          onCancel={() => {
+            setShowAddWaterConsumer(false);
+          }}
+        />
+      );
+    }
+
+    return (
+      <MnpCard>
+        <MnpSectionTitle
+          title="Water Services"
+          subtitle="पाणी सेवा"
+        />
+
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyStateTitle}>
+            Water Consumer Not Found
+          </Text>
+
+          <Text style={styles.emptyStateMessage}>
+            या नागरिकासाठी अद्याप Water Consumer
+            नोंदणी केलेली नाही. नवीन Water Consumer
+            तयार करण्यासाठी खालील बटणावर क्लिक करा.
+          </Text>
+
+          <View style={styles.connectionButton}>
+            <MnpButton
+              title="Add Water Consumer"
+              variant="primary"
+              onPress={() => {
+                setShowAddWaterConsumer(true);
+              }}
+            />
+          </View>
+        </View>
+      </MnpCard>
+    );
+  };
+
+  // ------------------------------------------------
+  // TAB CONTENT
+  // ------------------------------------------------
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'overview':
+        return (
+          <>
+            <MnpCard>
+              <MnpSectionTitle
+                title="Personal Information"
+                subtitle="वैयक्तिक माहिती"
+              />
+
+              <View style={styles.infoGrid}>
+                <InfoItem
+                  label="Full Name (Marathi)"
+                  value={marathiName}
+                />
+
+                <InfoItem
+                  label="Full Name (English)"
+                  value={name}
+                />
+
+                <InfoItem
+                  label="Citizen ID"
+                  value={citizenId}
+                />
+
+                <InfoItem
+                  label="Mobile Number"
+                  value={mobile}
+                />
+
+                <InfoItem
+                  label="Email Address"
+                  value={email}
+                />
+
+                <InfoItem
+                  label="Account Status"
+                  value={accountStatus}
+                />
+
+                <InfoItem
+                  label="Record Status"
+                  value={recordStatus}
+                />
+
+                <InfoItem
+                  label="Preferred Language"
+                  value={preferredLanguage}
+                />
+              </View>
+            </MnpCard>
+
+            <MnpCard>
+              <MnpSectionTitle
+                title="Address Information"
+                subtitle="पत्त्याची माहिती"
+              />
+
+              {addressLoading ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator
+                    size="small"
+                    color="#203F91"
+                  />
+
+                  <Text style={styles.loadingText}>
+                    Loading address...
+                  </Text>
+                </View>
+              ) : (
+                <DetailRow
+                  label="Address"
+                  value={address}
+                  multiline
+                />
+              )}
+
+              <DetailRow
+                label="Ward ID"
+                value={wardId}
+                isLast
+              />
+            </MnpCard>
+          </>
+        );
+
+     case 'property':
+  return (
+    <CitizenPropertySection
+      citizen={citizen}
+    />
+  );
+
+      case 'water':
+        return renderWaterServices();
+
+      case 'electricity':
+        return (
+          <ServiceEmptyState
+            title="Electricity Information"
+            subtitle="वीज सेवा माहिती"
+            message="Electricity consumer and connection details will appear here when the relevant records are available from the backend."
+          />
+        );
+
+      default:
+        return null;
     }
   };
 
-  fetchAddress();
-}, [citizen.addressId]);
-  const wardId =
-    citizen.wardId ?? citizen.WardId ?? '-';
-
-  const citizenId =
-    citizen.id ?? citizen.userId ?? citizen.Id ?? '-';
+  // ------------------------------------------------
+  // MAIN UI
+  // ------------------------------------------------
 
   return (
-    <ScreenContainer>
-      <StatusBar barStyle="light-content" />
+    <ScreenContainer backgroundColor="#F5F7FC">
+      <MnpAppHeader
+        title="Citizen Details"
+        subtitle="Citizen profile information"
+        showBackButton
+        onBackPress={() => navigation.goBack()}
+        rightIcon={
+          <UserPlus
+            size={23}
+            color="#FFFFFF"
+          />
+        }
+      />
 
-      
-
-        <MnpAppHeader
-          title="Citizen Details"
-          subtitle="Citizen profile information"
-          
-        />
-        <ScrollView
+      <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
+
         <View style={styles.content}>
-          {/* Profile Header */}
-          <View style={styles.profileCard}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {String(name).charAt(0).toUpperCase()}
-              </Text>
+          <MnpCard style={styles.profileCard}>
+            <View style={styles.profileContent}>
+              <View style={styles.avatar}>
+                {profilePhoto && !profilePhotoFailed ? (
+                  <Image
+                    source={{uri: profilePhoto}}
+                    style={styles.avatarImage}
+                    resizeMode="cover"
+                    onError={error => {
+                      console.log(
+                        'Citizen profile photo failed:',
+                        error.nativeEvent,
+                      );
+
+                      setProfilePhotoFailed(true);
+                    }}
+                  />
+                ) : (
+                  <Text style={styles.avatarText}>
+                    {initials || 'C'}
+                  </Text>
+                )}
+              </View>
+
+              <View style={styles.profileDetails}>
+                <Text style={styles.name}>
+                  {String(name)}
+                </Text>
+
+                <Text style={styles.accountStatus}>
+                  {String(accountStatus)}
+                </Text>
+
+                <Text style={styles.profileCitizenId}>
+                  Citizen ID: #{String(citizenId)}
+                </Text>
+
+                <Text style={styles.profileContact}>
+                  {String(mobile)} · {String(email)}
+                </Text>
+              </View>
             </View>
 
-            <Text style={styles.name}>{name}</Text>
+            {/* EDIT AND DELETE ACTIONS */}
 
-            <Text style={styles.mobile}>{mobile}</Text>
-          </View>
+            <View style={styles.citizenActionRow}>
+              <Pressable
+                style={styles.editCitizenButton}
+                onPress={handleEditCitizen}>
+                <Pencil size={16} color="#203F91" />
 
-          {/* Personal Information */}
-          <Text style={styles.sectionTitle}>
-            Personal Information
-          </Text>
+                <Text style={styles.editCitizenText}>
+                  Edit Citizen
+                </Text>
+              </Pressable>
 
-          <View style={styles.detailsCard}>
-            <DetailRow label="Citizen ID" value={citizenId} />
-            <DetailRow label="Full Name" value={name} />
-            <DetailRow label="Mobile Number" value={mobile} />
-            <DetailRow label="Email" value={email} />
-          </View>
+              <Pressable
+                style={styles.deleteCitizenButton}
+                onPress={handleDeleteCitizen}>
+                <Trash2 size={16} color="#DC2626" />
 
-          {/* Address Information */}
-          <Text style={styles.sectionTitle}>
-            Address Information
-          </Text>
+                <Text style={styles.deleteCitizenText}>
+                  Delete
+                </Text>
+              </Pressable>
+            </View>
 
-          <View style={styles.detailsCard}>
-            <DetailRow label="Address" value={address} />
-            <DetailRow label="Ward ID" value={wardId} />
-          </View>
+            <View style={styles.profileDivider} />
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.tabsContent}>
+
+              {TABS.map(tab => {
+                const selected = activeTab === tab.key;
+
+                return (
+                  <Pressable
+                    key={tab.key}
+                    onPress={() => {
+                      setActiveTab(tab.key);
+                    }}
+                    style={[
+                      styles.tabButton,
+                      selected && styles.activeTabButton,
+                    ]}>
+
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.tabText,
+                        selected && styles.activeTabText,
+                      ]}>
+                      {tab.label}
+                    </Text>
+
+                  </Pressable>
+                );
+              })}
+
+            </ScrollView>
+          </MnpCard>
+
+          {renderTabContent()}
         </View>
       </ScrollView>
     </ScreenContainer>
   );
 };
 
-const DetailRow = ({
+// --------------------------------------------------
+// COMMON INFO ITEM
+// --------------------------------------------------
+
+const InfoItem = ({
   label,
   value,
 }: {
   label: string;
   value: any;
-}) => {
-  return (
-    <View style={styles.detailRow}>
-      <Text style={styles.label}>{label}</Text>
+}) => (
+  <View style={styles.infoItem}>
+    <Text style={styles.infoLabel}>
+      {label}
+    </Text>
 
-      <Text style={styles.value}>
-        {String(value ?? '-')}
+    <Text style={styles.infoValue}>
+      {String(value ?? '-')}
+    </Text>
+  </View>
+);
+
+// --------------------------------------------------
+// DETAIL ROW
+// --------------------------------------------------
+
+const DetailRow = ({
+  label,
+  value,
+  isLast = false,
+  multiline = false,
+}: {
+  label: string;
+  value: any;
+  isLast?: boolean;
+  multiline?: boolean;
+}) => (
+  <View
+    style={[
+      styles.detailRow,
+      isLast && styles.lastDetailRow,
+    ]}>
+
+    <Text style={styles.label}>
+      {label}
+    </Text>
+
+    <Text
+      style={[
+        styles.value,
+        multiline && styles.multilineValue,
+      ]}>
+      {String(value ?? '-')}
+    </Text>
+  </View>
+);
+
+// --------------------------------------------------
+// EMPTY STATE
+// --------------------------------------------------
+
+const ServiceEmptyState = ({
+  title,
+  subtitle,
+  message,
+}: {
+  title: string;
+  subtitle: string;
+  message: string;
+}) => (
+  <MnpCard>
+    <MnpSectionTitle
+      title={title}
+      subtitle={subtitle}
+    />
+
+    <View style={styles.emptyState}>
+      <Text style={styles.emptyStateTitle}>
+        Information not available
+      </Text>
+
+      <Text style={styles.emptyStateMessage}>
+        {message}
       </Text>
     </View>
-  );
-};
+  </MnpCard>
+);
+
+// --------------------------------------------------
+// STYLES
+// --------------------------------------------------
 
 const styles = StyleSheet.create({
   scrollContent: {
@@ -164,80 +1295,334 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingHorizontal: 14,
+    paddingTop: 14,
   },
 
   profileCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#E7D5B7',
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 10,
+  },
+
+  profileContent: {
+    flexDirection: 'row',
     alignItems: 'center',
-    padding: 24,
-    marginBottom: 25,
+    paddingVertical: 8,
+  },
+
+  citizenActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 14,
+  },
+
+  editCitizenButton: {
+    flex: 1,
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    backgroundColor: '#EFF6FF',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+
+  editCitizenText: {
+    color: '#203F91',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  deleteCitizenButton: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    backgroundColor: '#FEF2F2',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+
+  deleteCitizenText: {
+    color: '#DC2626',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  profileDetails: {
+    flex: 1,
+    marginLeft: 16,
+    justifyContent: 'center',
+  },
+
+  accountStatus: {
+    fontSize: 13,
+    color: '#16A34A',
+    fontWeight: '600',
+    marginTop: 5,
+  },
+
+  profileCitizenId: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 5,
+  },
+
+  profileContact: {
+    fontSize: 12,
+    color: '#475569',
+    marginTop: 7,
+  },
+
+  profileDivider: {
+    height: 1,
+    backgroundColor: '#E8EDF5',
+    marginTop: 14,
+    marginBottom: 10,
   },
 
   avatar: {
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: '#F3E8D8',
+    backgroundColor: '#DBEAFE',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
+    marginBottom: 0,
+    flexShrink: 0,
+    overflow: 'hidden',
+  },
+
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 38,
   },
 
   avatarText: {
-    fontSize: 30,
-    fontWeight: '700',
-    color: '#5A0F0F',
+    fontSize: 27,
+    fontWeight: '800',
+    color: '#203F91',
   },
 
   name: {
-    fontSize: 21,
-    fontWeight: '700',
-    color: '#3B1A12',
-    textAlign: 'center',
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#172554',
+    textAlign: 'left',
   },
 
   mobile: {
-    fontSize: 14,
-    color: '#8B7568',
+    fontSize: 13,
+    color: '#64748B',
     marginTop: 7,
   },
 
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#3B1A12',
-    marginBottom: 12,
+  tabsContent: {
+    alignItems: 'center',
+    gap: 7,
+    paddingVertical: 2,
   },
 
-  detailsCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#E7D5B7',
-    paddingHorizontal: 16,
-    marginBottom: 25,
+  tabButton: {
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    marginRight: 2,
+  },
+
+  activeTabButton: {
+    backgroundColor: '#203F91',
+  },
+
+  tabText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#475569',
+  },
+
+  activeTabText: {
+    color: '#FFFFFF',
+  },
+
+  infoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+
+  infoItem: {
+    width: '48%',
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+
+  infoLabel: {
+    fontSize: 11,
+    color: '#64748B',
+    fontWeight: '600',
+    marginBottom: 7,
+  },
+
+  infoValue: {
+    fontSize: 13,
+    color: '#1E293B',
+    fontWeight: '700',
   },
 
   detailRow: {
-    paddingVertical: 15,
+    paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1E8DC',
+    borderBottomColor: '#F1F5F9',
+  },
+
+  lastDetailRow: {
+    borderBottomWidth: 0,
   },
 
   label: {
     fontSize: 12,
-    color: '#8B7568',
+    color: '#64748B',
     marginBottom: 6,
+    fontWeight: '600',
   },
 
   value: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+
+  multilineValue: {
+    lineHeight: 21,
+  },
+
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 22,
+    gap: 10,
+  },
+
+  loadingText: {
+    fontSize: 12,
+    color: '#64748B',
+  },
+
+  emptyState: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+
+  emptyStateTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#334155',
+    marginBottom: 7,
+  },
+
+  emptyStateMessage: {
+    fontSize: 12,
+    lineHeight: 19,
+    color: '#64748B',
+  },
+
+  consumerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+
+  consumerIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: '#E0EAFE',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  consumerIconText: {
+    color: '#203F91',
+    fontWeight: '800',
     fontSize: 15,
-    fontWeight: '600',
-    color: '#3B1A12',
+  },
+
+  consumerHeaderDetails: {
+    flex: 1,
+  },
+
+  consumerNumber: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#172554',
+  },
+
+  consumerAccountStatus: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 6,
+  },
+
+  statusBadge: {
+    backgroundColor: '#DCFCE7',
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+
+  statusText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#15803D',
+  },
+
+  consumerDivider: {
+    height: 1,
+    backgroundColor: '#E8EDF5',
+    marginVertical: 15,
+  },
+
+  connectionCount: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#334155',
+    marginBottom: 12,
+  },
+
+  connectionCard: {
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 12,
+    backgroundColor: '#FFFFFF',
+  },
+
+  connectionNumber: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#1E293B',
+    marginBottom: 12,
+  },
+
+  connectionButton: {
+    marginTop: 18,
   },
 });

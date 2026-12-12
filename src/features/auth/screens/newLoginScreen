@@ -1,0 +1,447 @@
+
+import React, {useState} from 'react';
+
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+} from 'react-native';
+
+import {UserRound} from 'lucide-react-native';
+
+import {MnpAppHeader} from '@shared/components/MnpAppHeader';
+import {MnpCard} from '@shared/components/MnpCard';
+import {MnpButton} from '@shared/components/MnpButton';
+import {MnpTextInput} from '@shared/components/MnpTextInput';
+import {colors} from '@shared/theme';
+
+export const SurveyScreen = () => {
+  const [mode, setMode] = useState<'otp' | 'mpin'>('otp');
+
+  const [mobile, setMobile] = useState('9850421900');
+  const [staffId, setStaffId] = useState('');
+
+  const [otp, setOtp] = useState([
+    '4', '8', '2', '9', '1', '6',
+  ]);
+
+  const [mpin, setMpin] = useState(['', '', '', '']);
+
+  const updateDigit = (
+    value: string,
+    index: number,
+    type: 'otp' | 'mpin',
+  ) => {
+    const updated = type === 'otp' ? [...otp] : [...mpin];
+
+    updated[index] = value.replace(/\D/g, '').slice(-1);
+
+    if (type === 'otp') {
+      setOtp(updated);
+    } else {
+      setMpin(updated);
+    }
+  };
+
+  const renderDigitBoxes = (
+    values: string[],
+    type: 'otp' | 'mpin',
+  ) => (
+    <View style={styles.digitRow}>
+      {values.map((value, index) => (
+        <TextInput
+          key={index}
+          value={value}
+          onChangeText={text => updateDigit(text, index, type)}
+          keyboardType="number-pad"
+          maxLength={1}
+          selectTextOnFocus
+          style={styles.digitBox}
+          textAlign="center"
+        />
+      ))}
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled">
+
+        {/* Government Header */}
+        <MnpAppHeader
+          logoSource={require('../../../assets/img/malegaon-logo.jpeg')}
+          title="नगरपंचायत माळेगाव बु."
+          subtitle="Nagar Panchayat Field Survey & Property Tax App"
+        />
+
+        <View style={styles.content}>
+
+          {/* Login Mode Tabs */}
+          <View style={styles.tabContainer}>
+
+            <TouchableOpacity
+              style={[
+                styles.tab,
+                mode === 'otp' && styles.activeTab,
+              ]}
+              onPress={() => setMode('otp')}>
+
+              <Text
+                style={[
+                  styles.tabText,
+                  mode === 'otp' && styles.activeTabText,
+                ]}>
+                Mobile OTP Login
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.tab,
+                mode === 'mpin' && styles.activeTab,
+              ]}
+              onPress={() => setMode('mpin')}>
+
+              <Text
+                style={[
+                  styles.tabText,
+                  mode === 'mpin' && styles.activeTabText,
+                ]}>
+                4-Digit Staff MPIN
+              </Text>
+            </TouchableOpacity>
+
+          </View>
+
+          {/* Survey Staff Card */}
+          <MnpCard style={styles.mainCard}>
+
+            <Text style={styles.label}>
+              {mode === 'otp'
+                ? 'REGISTERED MOBILE / STAFF ID'
+                : 'STAFF ID'}
+            </Text>
+
+            {mode === 'otp' ? (
+              <View style={styles.mobileInput}>
+
+                <View style={styles.countryCode}>
+                  <Text style={styles.countryText}>+91</Text>
+                </View>
+
+                <TextInput
+                  value={mobile}
+                  onChangeText={value =>
+                    setMobile(value.replace(/\D/g, '').slice(0, 10))
+                  }
+                  keyboardType="phone-pad"
+                  maxLength={10}
+                  style={styles.phoneText}
+                  placeholder="Enter mobile number"
+                  placeholderTextColor={colors.textSecondary}
+                />
+
+              </View>
+            ) : (
+              <MnpTextInput
+                value={staffId}
+                onChangeText={setStaffId}
+                placeholder="Enter Staff ID"
+                autoCapitalize="characters"
+              />
+            )}
+
+            {/* OTP / MPIN */}
+            <View style={styles.otpHeader}>
+
+              <Text style={styles.label}>
+                {mode === 'otp'
+                  ? '6-DIGIT SMS OTP'
+                  : '4-DIGIT STAFF MPIN'}
+              </Text>
+
+              {mode === 'otp' && (
+                <TouchableOpacity>
+                  <Text style={styles.resendText}>
+                    Resend OTP
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+            </View>
+
+            {mode === 'otp'
+              ? renderDigitBoxes(otp, 'otp')
+              : renderDigitBoxes(mpin, 'mpin')}
+
+            {/* Staff Details */}
+            <View style={styles.staffCard}>
+
+              <View style={styles.avatar}>
+                <UserRound
+                  size={21}
+                  color={colors.white}
+                />
+              </View>
+
+              <View style={styles.staffInfo}>
+                <Text style={styles.staffName}>
+                  R. K. Deshmukh
+                </Text>
+
+                <Text style={styles.staffDetails}>
+                  Ward 04 Surveyor • EMP-409
+                </Text>
+              </View>
+
+              <View style={styles.activeBadge}>
+                <Text style={styles.activeText}>
+                  Active
+                </Text>
+              </View>
+
+            </View>
+
+          </MnpCard>
+
+          {/* Survey Dashboard Button */}
+          <MnpButton
+            title="Sign In to Survey Dashboard  →"
+            onPress={() => {}}
+          />
+
+          {/* Offline Footer */}
+          <View style={styles.footer}>
+
+            <View style={styles.footerLeft}>
+              <View style={styles.statusDot} />
+
+              <Text style={styles.footerText}>
+                Offline Survey Mode Ready
+              </Text>
+            </View>
+
+            <Text style={styles.version}>
+              v2.4.1 • MNP
+            </Text>
+
+          </View>
+
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+
+  scrollContent: {
+    flexGrow: 1,
+  },
+
+  content: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingTop: 20,
+    paddingBottom: 12,
+  },
+
+  tabContainer: {
+    flexDirection: 'row',
+    backgroundColor: colors.cardMuted,
+    padding: 4,
+    borderRadius: 18,
+    marginBottom: 18,
+  },
+
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+
+  activeTab: {
+    backgroundColor: colors.white,
+    elevation: 2,
+  },
+
+  tabText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+
+  activeTabText: {
+    color: colors.primary,
+  },
+
+  mainCard: {
+    padding: 16,
+    borderRadius: 22,
+    marginBottom: 16,
+  },
+
+  label: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textSecondary,
+    marginBottom: 10,
+  },
+
+  mobileInput: {
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 13,
+    backgroundColor: colors.background,
+    paddingHorizontal: 12,
+    marginBottom: 18,
+  },
+
+  countryCode: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 7,
+  },
+
+  countryText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+
+  phoneText: {
+    flex: 1,
+    marginLeft: 8,
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+
+  otpHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+
+  resendText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
+
+  digitRow: {
+    flexDirection: 'row',
+    gap: 7,
+    marginBottom: 16,
+  },
+
+  digitBox: {
+    flex: 1,
+    height: 46,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+    color: colors.primary,
+    fontSize: 17,
+    fontWeight: '700',
+    padding: 0,
+  },
+
+  staffCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    borderRadius: 14,
+    padding: 10,
+  },
+
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 20,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  staffInfo: {
+    flex: 1,
+    marginLeft: 10,
+  },
+
+  staffName: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+
+  staffDetails: {
+    fontSize: 10,
+    color: colors.textSecondary,
+    marginTop: 3,
+  },
+
+  activeBadge: {
+    backgroundColor: colors.badgeTeal,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+
+  activeText: {
+    color: colors.success,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+
+  footer: {
+    marginTop: 24,
+    paddingTop: 18,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  footerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 5,
+    backgroundColor: colors.success,
+  },
+
+  footerText: {
+    fontSize: 10,
+    color: colors.success,
+    fontWeight: '600',
+  },
+
+  version: {
+    fontSize: 9,
+    color: colors.textSecondary,
+  },
+});

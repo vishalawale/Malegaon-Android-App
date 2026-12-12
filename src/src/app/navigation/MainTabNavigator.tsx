@@ -15,7 +15,7 @@ import type {MainTabParamList} from './types';
 import {HomeScreen} from '@features/home/screens/HomeScreen';
 import {SearchCitizenScreen} from '@features/citizens/screens/SearchCitizenScreen';
 import {AddCitizenScreen} from '@features/citizens/screens/AddCitizenScreen';
-import {ProfileScreen} from '@features/profile/screens/ProfileScreen';
+import {ProfileScreen} from '@features/profile/screens/surveyorProfileScreen';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 

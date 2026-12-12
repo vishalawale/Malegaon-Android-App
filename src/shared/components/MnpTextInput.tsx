@@ -6,6 +6,8 @@ import {
   TextInput,
   StyleSheet,
   TextInputProps,
+  TextStyle,
+  ViewStyle,
 } from 'react-native';
 import {colors, spacing, radius} from '../theme';
 
@@ -13,35 +15,43 @@ type Props = TextInputProps & {
   label?: string;
   error?: string;
   required?: boolean;
+   containerStyle?: ViewStyle;
+  labelStyle?: TextStyle;
+  inputStyle?: TextStyle;
 };
-
-
 
 export function MnpTextInput({
   label,
   error,
   required = false,
+  multiline,
+  style,
   ...inputProps
 }: Props) {
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>
-        {label}
-        {required ? ' *' : ''}
-      </Text>
+      {!!label && (
+        <Text style={styles.label}>
+          {label}{required ? ' *' : ''}
+        </Text>
+      )}
 
       <TextInput
         {...inputProps}
+        multiline={multiline}
+        placeholderTextColor={colors.textSecondary}
+        textAlignVertical={multiline ? 'top' : 'center'}
         style={[
           styles.input,
-          error ? styles.errorBorder : null,
+          multiline && styles.multiline,
+          error && styles.errorBorder,
+          style,
         ]}
-        placeholderTextColor={colors.textSecondary}
       />
 
-      {error ? (
+      {!!error && (
         <Text style={styles.errorText}>{error}</Text>
-      ) : null}
+      )}
     </View>
   );
 }
@@ -50,32 +60,32 @@ const styles = StyleSheet.create({
   container: {
     marginBottom: spacing.md,
   },
-
   label: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
     color: colors.textPrimary,
-    marginBottom: spacing.sm,
+    marginBottom: 7,
   },
-
   input: {
-    minHeight: 50,
+    minHeight: 48,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: 11,
     backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    fontSize: 16,
+    paddingHorizontal: 13,
+    fontSize: 13,
     color: colors.textPrimary,
   },
-
+  multiline: {
+    minHeight: 78,
+    paddingTop: 12,
+  },
   errorBorder: {
     borderColor: colors.error,
   },
-
   errorText: {
     color: colors.error,
-    fontSize: 12,
-    marginTop: spacing.xs,
+    fontSize: 11,
+    marginTop: 5,
   },
 });

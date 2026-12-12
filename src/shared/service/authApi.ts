@@ -1,5 +1,5 @@
 
-import { apiClient } from './apiClient';
+import {apiClient} from './apiClient';
 
 export type LoginRequest = {
   email: string;
@@ -7,7 +7,9 @@ export type LoginRequest = {
 };
 
 export type LoginResponse = {
-  token: string;
+  token?: string;
+  accessToken?: string;
+  refreshToken?: string;
   userId: string;
   email: string;
   fullName: string;

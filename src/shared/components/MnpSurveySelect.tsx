@@ -1,5 +1,5 @@
-import React, {useState} from 'react';
 
+import React, {useState} from 'react';
 import {
   View,
   Text,
@@ -9,9 +9,7 @@ import {
   FlatList,
 } from 'react-native';
 
-import {ChevronDown, Check} from 'lucide-react-native';
-
-type MnpSurveySelectProps = {
+type Props = {
   label: string;
   value: string;
   placeholder?: string;
@@ -25,34 +23,20 @@ export const MnpSurveySelect = ({
   placeholder = 'Select',
   options,
   onSelect,
-}: MnpSurveySelectProps) => {
+}: Props) => {
   const [visible, setVisible] = useState(false);
-
-  const handleSelect = (item: string) => {
-    onSelect(item);
-    setVisible(false);
-  };
 
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
 
       <TouchableOpacity
-        activeOpacity={0.8}
-        style={styles.dropdown}
+        style={styles.select}
         onPress={() => setVisible(true)}>
-        <Text
-          style={[
-            styles.dropdownText,
-            !value && styles.placeholder,
-          ]}>
+        <Text style={!value ? styles.placeholder : styles.value}>
           {value || placeholder}
         </Text>
-
-        <ChevronDown
-          size={20}
-          color="#475569"
-        />
+        <Text style={styles.arrow}>⌄</Text>
       </TouchableOpacity>
 
       <Modal
@@ -60,54 +44,32 @@ export const MnpSurveySelect = ({
         transparent
         animationType="slide"
         onRequestClose={() => setVisible(false)}>
-        <TouchableOpacity
-          activeOpacity={1}
-          style={styles.overlay}
-          onPress={() => setVisible(false)}>
-          <View style={styles.modalContainer}>
-            <Text style={styles.modalTitle}>
-              {label}
-            </Text>
+        <View style={styles.overlay}>
+          <View style={styles.modal}>
+            <Text style={styles.title}>{label}</Text>
 
             <FlatList
               data={options}
               keyExtractor={item => item}
-              renderItem={({item}) => {
-                const selected = item === value;
-
-                return (
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    style={styles.option}
-                    onPress={() => handleSelect(item)}>
-                    <Text
-                      style={[
-                        styles.optionText,
-                        selected && styles.selectedText,
-                      ]}>
-                      {item}
-                    </Text>
-
-                    {selected && (
-                      <Check
-                        size={18}
-                        color="#203F91"
-                      />
-                    )}
-                  </TouchableOpacity>
-                );
-              }}
+              renderItem={({item}) => (
+                <TouchableOpacity
+                  style={styles.option}
+                  onPress={() => {
+                    onSelect(item);
+                    setVisible(false);
+                  }}>
+                  <Text style={styles.optionText}>{item}</Text>
+                </TouchableOpacity>
+              )}
             />
 
             <TouchableOpacity
-              style={styles.cancelButton}
+              style={styles.cancel}
               onPress={() => setVisible(false)}>
-              <Text style={styles.cancelText}>
-                Cancel
-              </Text>
+              <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
           </View>
-        </TouchableOpacity>
+        </View>
       </Modal>
     </View>
   );
@@ -115,89 +77,71 @@ export const MnpSurveySelect = ({
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    marginBottom: 14,
+    marginBottom: 12,
   },
-
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#475569',
+    color: '#334155',
     marginBottom: 7,
   },
-
-  dropdown: {
+  select: {
     height: 48,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 14,
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 15,
+    borderColor: '#DCE3EF',
+    borderRadius: 11,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 13,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-
-  dropdownText: {
+  value: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#0F172A',
+    color: '#1E293B',
   },
-
   placeholder: {
-    color: '#9CA3AF',
-    fontWeight: '400',
+    fontSize: 14,
+    color: '#94A3B8',
   },
-
+  arrow: {
+    fontSize: 20,
+    color: '#64748B',
+  },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: 'rgba(15,23,42,0.5)',
     justifyContent: 'flex-end',
   },
-
-  modalContainer: {
+  modal: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
     padding: 20,
-    maxHeight: '75%',
+    maxHeight: '70%',
   },
-
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+  title: {
+    fontSize: 17,
+    fontWeight: '800',
     color: '#203F91',
     marginBottom: 15,
   },
-
   option: {
-    minHeight: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    paddingVertical: 15,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
-    paddingVertical: 12,
   },
-
   optionText: {
     fontSize: 14,
     color: '#1E293B',
   },
-
-  selectedText: {
-    color: '#203F91',
-    fontWeight: '700',
-  },
-
-  cancelButton: {
-    alignItems: 'center',
+  cancel: {
     paddingVertical: 15,
+    alignItems: 'center',
   },
-
   cancelText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#203F91',
   },
 });

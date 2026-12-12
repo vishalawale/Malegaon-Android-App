@@ -38,17 +38,21 @@ export const LoginScreen = () => {
   } = useAuthStore();
 
   const handleLogin = async () => {
-    const trimmedEmail = email.trim();
+  const trimmedEmail = email.trim();
 
-    if (!trimmedEmail || !password) {
-      return;
-    }
+  if (!trimmedEmail || !password) {
+    return;
+  }
 
-    await login({
-      email: trimmedEmail,
-      password,
-    });
-  };
+  if (isLoading) {
+    return;
+  }
+
+  await login({
+    email: trimmedEmail,
+    password,
+  });
+};
 
   const isEmailFocused = focusedField === 'email';
   const isPasswordFocused = focusedField === 'password';
@@ -94,7 +98,7 @@ export const LoginScreen = () => {
               >
                 <Mail
                   size={20}
-                  color={isEmailFocused ? '#5A0F0F' : '#9B8B82'}
+                  color={isEmailFocused ? '#1E3A8A' : '#9B8B82'}
                 />
 
                 <TextInput
@@ -131,7 +135,7 @@ export const LoginScreen = () => {
               >
                 <Lock
                   size={20}
-                  color={isPasswordFocused ? '#5A0F0F' : '#9B8B82'}
+                  color={isPasswordFocused ? '#1E3A8A' : '#9B8B82'}
                 />
 
                 <TextInput
@@ -162,12 +166,12 @@ export const LoginScreen = () => {
                   {showPassword ? (
                     <EyeOff
                       size={20}
-                      color="#8B4513"
+                      color="#1E3A8A"
                     />
                   ) : (
                     <Eye
                       size={20}
-                      color="#8B4513"
+                      color="#1E3A8A"
                     />
                   )}
                 </TouchableOpacity>
@@ -215,7 +219,7 @@ export const LoginScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAF5E6',
+    backgroundColor: '#F4F7FC',
   },
 
   scrollContent: {
@@ -236,7 +240,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 32,
     fontWeight: '800',
-    color: '#5A0F0F',
+    color: '#1E3A8A',
     letterSpacing: 0.3,
   },
 
@@ -251,7 +255,7 @@ const styles = StyleSheet.create({
 
   subtitle: {
     fontSize: 14,
-    color: '#8B7568',
+    color: '#1E3A8A',
   },
 
   loginCard: {
@@ -294,14 +298,14 @@ const styles = StyleSheet.create({
   },
 
   inputFocused: {
-    borderColor: '#5A0F0F',
+    borderColor: '#1E3A8A',
   },
 
   input: {
     flex: 1,
     height: 58,
     fontSize: 15,
-    color: '#3B1A12',
+    color: '#1E3A8A',
     marginLeft: 12,
     paddingVertical: 0,
     includeFontPadding: false,
@@ -320,7 +324,7 @@ const styles = StyleSheet.create({
 
   loginButton: {
     height: 58,
-    backgroundColor: '#5A0F0F',
+    backgroundColor: '#1E3A8A',
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
@@ -342,7 +346,7 @@ const styles = StyleSheet.create({
 
   securityText: {
     textAlign: 'center',
-    color: '#8B7568',
+    color: '#1E3A8A',
     fontSize: 12,
     marginTop: 22,
     letterSpacing: 0.5,

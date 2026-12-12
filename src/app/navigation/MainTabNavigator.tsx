@@ -15,8 +15,7 @@ import type {MainTabParamList} from './types';
 import {HomeScreen} from '@features/home/screens/HomeScreen';
 import {SearchCitizenScreen} from '@features/citizens/screens/SearchCitizenScreen';
 import {AddCitizenScreen} from '@features/citizens/screens/AddCitizenScreen';
-import {ProfileScreen} from '@features/profile/screens/ProfileScreen';
-
+import {ProfileScreen} from '@features/profile/screens/surveyorProfileScreen';
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export const MainTabNavigator = () => {
@@ -109,7 +108,7 @@ export const MainTabNavigator = () => {
         name="Surveyor"
         component={ProfileScreen}
         options={{
-          tabBarLabel: 'Surveyor',
+          tabBarLabel: 'Profile',
 
           tabBarIcon: ({color, size, focused}) => (
             <View
@@ -124,7 +123,7 @@ export const MainTabNavigator = () => {
               />
             </View>
           ),
-          }}
+        }}
       />
 
     </Tab.Navigator>

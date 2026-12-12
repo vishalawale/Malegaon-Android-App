@@ -1,0 +1,41 @@
+
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "search": "Search",
+    "add": "Add",
+    "update": "Update",
+    "delete": "Delete",
+    "back": "Back",
+    "loading": "Loading..."
+  },
+  "auth": {
+    "login": "Login",
+    "email": "Email",
+    "password": "Password"
+  },
+  "citizen": {
+    "title": "Citizen Management",
+    "name": "Citizen Name",
+    "mobile": "Mobile Number",
+    "address": "Address",
+    "addCitizen": "Add Citizen"
+  },
+  "property": {
+    "title": "Property Details",
+    "propertyNumber": "Property Number"
+  },
+  "water": {
+    "title": "Water Consumer",
+    "consumerNumber": "Consumer Number",
+    "addConnection": "Add Connection"
+  },
+  "profile": {
+    "title": "Profile",
+    "language": "Select Language",
+    "marathi": "Marathi",
+    "english": "English"
+  }
+}
