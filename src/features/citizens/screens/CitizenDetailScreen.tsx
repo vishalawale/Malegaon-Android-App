@@ -5,13 +5,14 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  Image,
   ActivityIndicator,
   Pressable,
   Alert,
 } from 'react-native';
 
 import {
+  BadgeCheck,
+  Clock3,
   Pencil,
   Trash2,
   UserPlus,
@@ -24,12 +25,14 @@ import {
 } from '@react-navigation/native';
 
 import {RootStackParamList} from '@app/navigation/types';
+import {colors, controlSize, radius, spacing, typography} from '@shared/theme';
 
 import {
   ScreenContainer,
   MnpAppHeader,
   MnpCard,
   MnpSectionTitle,
+  MnpAvatar,
 } from '@shared/components';
 
 import {MnpButton} from '@shared/components/MnpButton';
@@ -278,9 +281,6 @@ export const CitizenDetailScreen = () => {
   const [activeTab, setActiveTab] =
     useState<DetailTab>('overview');
 
-  const [profilePhotoFailed, setProfilePhotoFailed] =
-    useState(false);
-
   const [address, setAddress] = useState('-');
 
   const [addressLoading, setAddressLoading] =
@@ -362,6 +362,9 @@ export const CitizenDetailScreen = () => {
     'status',
     'Status',
   ]);
+  const isAccountActive = ['active', 'verified'].includes(
+    String(accountStatus).toLowerCase(),
+  );
 
   const isDeleted = getValue(
     citizen,
@@ -755,7 +758,7 @@ export const CitizenDetailScreen = () => {
           <View style={styles.loadingContainer}>
             <ActivityIndicator
               size="small"
-              color="#203F91"
+              color={colors.primary}
             />
             <Text style={styles.loadingText}>
               Loading connections...
@@ -871,7 +874,7 @@ export const CitizenDetailScreen = () => {
           <View style={styles.loadingContainer}>
             <ActivityIndicator
               size="large"
-              color="#203F91"
+              color={colors.primary}
             />
 
             <Text style={styles.loadingText}>
@@ -1014,7 +1017,7 @@ export const CitizenDetailScreen = () => {
                 <View style={styles.loadingContainer}>
                   <ActivityIndicator
                     size="small"
-                    color="#203F91"
+                    color={colors.primary}
                   />
 
                   <Text style={styles.loadingText}>
@@ -1067,7 +1070,7 @@ export const CitizenDetailScreen = () => {
   // ------------------------------------------------
 
   return (
-    <ScreenContainer backgroundColor="#F5F7FC">
+    <ScreenContainer>
       <MnpAppHeader
         title="Citizen Details"
         subtitle="Citizen profile information"
@@ -1076,7 +1079,7 @@ export const CitizenDetailScreen = () => {
         rightIcon={
           <UserPlus
             size={23}
-            color="#FFFFFF"
+            color={colors.onPrimary}
           />
         }
       />
@@ -1088,36 +1091,33 @@ export const CitizenDetailScreen = () => {
         <View style={styles.content}>
           <MnpCard style={styles.profileCard}>
             <View style={styles.profileContent}>
-              <View style={styles.avatar}>
-                {profilePhoto && !profilePhotoFailed ? (
-                  <Image
-                    source={{uri: profilePhoto}}
-                    style={styles.avatarImage}
-                    resizeMode="cover"
-                    onError={error => {
-                      console.log(
-                        'Citizen profile photo failed:',
-                        error.nativeEvent,
-                      );
-
-                      setProfilePhotoFailed(true);
-                    }}
-                  />
-                ) : (
-                  <Text style={styles.avatarText}>
-                    {initials || 'C'}
-                  </Text>
-                )}
-              </View>
+              <MnpAvatar
+                uri={profilePhoto}
+                initials={initials || 'C'}
+                size={88}
+              />
 
               <View style={styles.profileDetails}>
                 <Text style={styles.name}>
                   {String(name)}
                 </Text>
 
-                <Text style={styles.accountStatus}>
-                  {String(accountStatus)}
-                </Text>
+                <View style={styles.accountStatusRow}>
+                  {isAccountActive ? (
+                    <BadgeCheck size={16} color={colors.successText} />
+                  ) : (
+                    <Clock3 size={16} color={colors.warning} />
+                  )}
+                  <Text
+                    style={[
+                      styles.accountStatus,
+                      isAccountActive
+                        ? styles.accountActive
+                        : styles.accountPending,
+                    ]}>
+                    {String(accountStatus)}
+                  </Text>
+                </View>
 
                 <Text style={styles.profileCitizenId}>
                   Citizen ID: #{String(citizenId)}
@@ -1135,7 +1135,7 @@ export const CitizenDetailScreen = () => {
               <Pressable
                 style={styles.editCitizenButton}
                 onPress={handleEditCitizen}>
-                <Pencil size={16} color="#203F91" />
+                <Pencil size={16} color={colors.primary} />
 
                 <Text style={styles.editCitizenText}>
                   Edit Citizen
@@ -1145,7 +1145,7 @@ export const CitizenDetailScreen = () => {
               <Pressable
                 style={styles.deleteCitizenButton}
                 onPress={handleDeleteCitizen}>
-                <Trash2 size={16} color="#DC2626" />
+                <Trash2 size={16} color={colors.error} />
 
                 <Text style={styles.deleteCitizenText}>
                   Delete
@@ -1320,43 +1320,43 @@ const styles = StyleSheet.create({
 
   editCitizenButton: {
     flex: 1,
-    minHeight: 42,
+    minHeight: controlSize.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
-    backgroundColor: '#EFF6FF',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderColor: colors.primaryLight,
+    backgroundColor: colors.primarySurface,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
 
   editCitizenText: {
-    color: '#203F91',
-    fontSize: 13,
-    fontWeight: '700',
+    color: colors.primary,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
   },
 
   deleteCitizenButton: {
-    minHeight: 42,
+    minHeight: controlSize.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#FECACA',
-    backgroundColor: '#FEF2F2',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    borderColor: colors.errorBorder,
+    backgroundColor: colors.errorSurface,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
 
   deleteCitizenText: {
-    color: '#DC2626',
-    fontSize: 13,
-    fontWeight: '700',
+    color: colors.error,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
   },
 
   profileDetails: {
@@ -1366,27 +1366,37 @@ const styles = StyleSheet.create({
   },
 
   accountStatus: {
-    fontSize: 13,
-    color: '#16A34A',
-    fontWeight: '600',
-    marginTop: 5,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  accountActive: {
+    color: colors.successText,
+  },
+  accountPending: {
+    color: colors.warning,
+  },
+  accountStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
   },
 
   profileCitizenId: {
     fontSize: 12,
-    color: '#64748B',
+    color: colors.textSecondary,
     marginTop: 5,
   },
 
   profileContact: {
     fontSize: 12,
-    color: '#475569',
+    color: colors.slateText,
     marginTop: 7,
   },
 
   profileDivider: {
     height: 1,
-    backgroundColor: '#E8EDF5',
+    backgroundColor: colors.cardBorder,
     marginTop: 14,
     marginBottom: 10,
   },
@@ -1395,7 +1405,7 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: '#DBEAFE',
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 0,
@@ -1412,19 +1422,19 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 27,
     fontWeight: '800',
-    color: '#203F91',
+    color: colors.primary,
   },
 
   name: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#172554',
+    color: colors.navyText,
     textAlign: 'left',
   },
 
   mobile: {
     fontSize: 13,
-    color: '#64748B',
+    color: colors.textSecondary,
     marginTop: 7,
   },
 
@@ -1438,22 +1448,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 11,
     borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.cardMuted,
     marginRight: 2,
   },
 
   activeTabButton: {
-    backgroundColor: '#203F91',
+    backgroundColor: colors.primary,
   },
 
   tabText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#475569',
+    color: colors.slateText,
   },
 
   activeTabText: {
-    color: '#FFFFFF',
+    color: colors.onPrimary,
   },
 
   infoGrid: {
@@ -1466,26 +1476,26 @@ const styles = StyleSheet.create({
     width: '48%',
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: colors.divider,
   },
 
   infoLabel: {
-    fontSize: 11,
-    color: '#64748B',
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
     fontWeight: '600',
     marginBottom: 7,
   },
 
   infoValue: {
     fontSize: 13,
-    color: '#1E293B',
+    color: colors.textPrimary,
     fontWeight: '700',
   },
 
   detailRow: {
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: colors.divider,
   },
 
   lastDetailRow: {
@@ -1494,7 +1504,7 @@ const styles = StyleSheet.create({
 
   label: {
     fontSize: 12,
-    color: '#64748B',
+    color: colors.textSecondary,
     marginBottom: 6,
     fontWeight: '600',
   },
@@ -1502,7 +1512,7 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#1E293B',
+    color: colors.textPrimary,
   },
 
   multilineValue: {
@@ -1519,28 +1529,28 @@ const styles = StyleSheet.create({
 
   loadingText: {
     fontSize: 12,
-    color: '#64748B',
+    color: colors.textSecondary,
   },
 
   emptyState: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
-    padding: 16,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    padding: spacing.md,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
   },
 
   emptyStateTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#334155',
+    color: colors.slateText,
     marginBottom: 7,
   },
 
   emptyStateMessage: {
     fontSize: 12,
     lineHeight: 19,
-    color: '#64748B',
+    color: colors.textSecondary,
   },
 
   consumerHeader: {
@@ -1553,13 +1563,13 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 12,
-    backgroundColor: '#E0EAFE',
+    backgroundColor: colors.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
 
   consumerIconText: {
-    color: '#203F91',
+    color: colors.primary,
     fontWeight: '800',
     fontSize: 15,
   },
@@ -1571,54 +1581,54 @@ const styles = StyleSheet.create({
   consumerNumber: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#172554',
+    color: colors.navyText,
   },
 
   consumerAccountStatus: {
     fontSize: 12,
-    color: '#64748B',
+    color: colors.textSecondary,
     marginTop: 6,
   },
 
   statusBadge: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: colors.successSurface,
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
 
   statusText: {
-    fontSize: 11,
+    fontSize: typography.fontSize.xs,
     fontWeight: '700',
-    color: '#15803D',
+    color: colors.successText,
   },
 
   consumerDivider: {
     height: 1,
-    backgroundColor: '#E8EDF5',
+    backgroundColor: colors.cardBorder,
     marginVertical: 15,
   },
 
   connectionCount: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#334155',
+    color: colors.slateText,
     marginBottom: 12,
   },
 
   connectionCard: {
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 12,
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.sm + spacing.xs,
+    backgroundColor: colors.surface,
   },
 
   connectionNumber: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#1E293B',
+    color: colors.textPrimary,
     marginBottom: 12,
   },
 

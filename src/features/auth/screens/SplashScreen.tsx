@@ -11,6 +11,7 @@ import {
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@app/navigation/types';
+import { colors } from '@shared/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 
@@ -133,7 +134,7 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAF5E6',
+    backgroundColor: colors.creamBackground,
     overflow: 'hidden',
   },
 
@@ -156,16 +157,16 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: 17,
     borderWidth: 3,
-    borderColor: 'rgba(90, 15, 15, 0.18)',
-    borderTopColor: '#5A0F0F',
-    borderRightColor: '#D4AF37',
+    borderColor: colors.maroonOverlay,
+    borderTopColor: colors.maroon,
+    borderRightColor: colors.gold,
   },
 
   loadingDot: {
     width: 5,
     height: 5,
     borderRadius: 3,
-    backgroundColor: '#D4AF37',
+    backgroundColor: colors.gold,
     marginTop: 8,
   },
 });

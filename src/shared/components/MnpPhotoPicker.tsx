@@ -1,8 +1,8 @@
-
-import React from 'react';
+// 	Allows users to select or capture a photo.
+import React, {useEffect, useState} from 'react';
 import {View, Text, Image, Pressable, StyleSheet} from 'react-native';
 import {UserRound, ImagePlus, Camera, Trash2} from 'lucide-react-native';
-import {colors} from '../theme';
+import {colors, controlSize, radius, spacing, typography} from '../theme';
 
 type Props = {
   uri?: string | null;
@@ -19,10 +19,20 @@ export function MnpPhotoPicker({
   onCameraPress,
   onRemovePress,
 }: Props) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [uri]);
+
   return (
     <View style={styles.container}>
-      {uri ? (
-        <Image source={{uri}} style={styles.image} />
+      {uri && !imageFailed ? (
+        <Image
+          source={{uri}}
+          style={styles.image}
+          onError={() => setImageFailed(true)}
+        />
       ) : (
         <View style={styles.placeholder}>
           <UserRound size={28} color={colors.primary} />
@@ -63,72 +73,73 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 13,
+    padding: spacing.md,
+    borderRadius: radius.md,
     backgroundColor: colors.primaryLight,
-    marginBottom: 18,
+    marginBottom: spacing.md,
   },
   image: {
     width: 58,
     height: 58,
-    borderRadius: 29,
+    borderRadius: radius.full,
   },
   placeholder: {
     width: 58,
     height: 58,
-    borderRadius: 29,
-    backgroundColor: '#DBEAFE',
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   details: {
     flex: 1,
-    marginLeft: 12,
+    marginLeft: spacing.md,
   },
   title: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
     color: colors.textPrimary,
   },
   subtitle: {
-    fontSize: 11,
+    fontSize: typography.fontSize.xs,
     color: colors.textSecondary,
-    marginTop: 3,
+    marginTop: spacing.xxs,
   },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 7,
-    marginTop: 8,
+    gap: spacing.xs,
+    marginTop: spacing.sm,
   },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: spacing.xs,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 9,
-    paddingVertical: 7,
-    borderRadius: 8,
+    minHeight: controlSize.touchTarget,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
   },
   actionText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
     color: colors.primary,
   },
   remove: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: '#FEE2E2',
+    width: controlSize.touchTarget,
+    height: controlSize.touchTarget,
+    borderRadius: radius.sm,
+    backgroundColor: colors.errorSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   note: {
-    fontSize: 10,
-    color: '#B45309',
-    marginTop: 4,
+    fontSize: typography.fontSize.xs,
+    color: colors.warning,
+    marginTop: spacing.xs,
   },
 });

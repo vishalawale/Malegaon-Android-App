@@ -1,4 +1,3 @@
-// src/features/property/screens/CreatePropertyScreen.tsx
 
 import {
   useCallback,
@@ -48,6 +47,7 @@ import {
 import type {
   PropertyCreateRequest,
 } from '@features/property/models/propertyTypes';
+import {colors, radius, spacing, typography} from '@shared/theme';
 
 // --------------------------------------------------
 // TYPES
@@ -1264,7 +1264,7 @@ export function CreatePropertyScreen({
   // ------------------------------------------------
 
   return (
-    <ScreenContainer backgroundColor="#FBF5EC">
+    <ScreenContainer>
       <MnpAppHeader
         title={
           isEditing
@@ -1315,29 +1315,29 @@ const styles = StyleSheet.create({
     width: 21,
     height: 21,
     borderWidth: 1.5,
-    borderColor: '#8B7768',
-    borderRadius: 4,
+    borderColor: colors.border,
+    borderRadius: radius.xs,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
 
   checkboxChecked: {
-    backgroundColor: '#501900',
-    borderColor: '#501900',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
 
   checkmark: {
-    color: '#FFFFFF',
-    fontSize: 15,
+    color: colors.onPrimary,
+    fontSize: typography.fontSize.sm,
     fontWeight: 'bold',
   },
 
   checkboxLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1E140E',
-    marginLeft: 10,
+    color: colors.textPrimary,
+    marginLeft: spacing.sm,
   },
 
   actions: {

@@ -1,108 +1,15 @@
-
-// import React from 'react';
-// import {
-//   TouchableOpacity,
-//   Text,
-//   StyleSheet,
-//   ActivityIndicator,
-// } from 'react-native';
-// import {colors, spacing, radius} from '../theme';
-
-// type Props = {
-//   title: string;
-//   onPress: () => void;
-//   variant?: 'primary' | 'outline';
-//   loading?: boolean;
-//   disabled?: boolean;
-// };
-
-// export function MnpButton({
-//   title,
-//   onPress,
-//   variant = 'primary',
-//   loading = false,
-//   disabled = false,
-// }: Props) {
-//   const isPrimary = variant === 'primary';
-
-//   return (
-//     <TouchableOpacity
-//       style={[
-//         styles.button,
-//         isPrimary
-//           ? styles.primaryButton
-//           : styles.outlineButton,
-//         disabled && styles.disabled,
-//       ]}
-//       onPress={onPress}
-//       disabled={disabled || loading}
-//       activeOpacity={0.8}>
-//       {loading ? (
-//         <ActivityIndicator
-//           color={isPrimary ? colors.white : colors.primary}
-//         />
-//       ) : (
-//         <Text
-//           style={[
-//             styles.buttonText,
-//             isPrimary
-//               ? styles.primaryText
-//               : styles.outlineText,
-//           ]}>
-//           {title}
-//         </Text>
-//       )}
-//     </TouchableOpacity>
-//   );
-// }
-
-// const styles = StyleSheet.create({
-//   button: {
-//     minHeight: 50,
-//     borderRadius: radius.md,
-//     alignItems: 'center',
-//     justifyContent: 'center',
-//     paddingHorizontal: spacing.lg,
-//   },
-
-//   primaryButton: {
-//     backgroundColor: colors.primary,
-//   },
-
-//   outlineButton: {
-//     backgroundColor: colors.surface,
-//     borderWidth: 1,
-//     borderColor: colors.primary,
-//   },
-
-//   buttonText: {
-//     fontSize: 16,
-//     fontWeight: '600',
-//   },
-
-//   primaryText: {
-//     color: colors.white,
-//   },
-
-//   outlineText: {
-//     color: colors.primary,
-//   },
-
-//   disabled: {
-//     opacity: 0.5,
-//   },
-// });
-
-
-import React, {ReactNode} from 'react';
+// Reusable button with common styling, loading and disabled states.
+import React from 'react';
 import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
   ActivityIndicator,
+  StyleProp,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
   View,
+  ViewStyle,
 } from 'react-native';
-import {colors, spacing, radius} from '../theme';
+import {colors, controlSize, radius, spacing, typography} from '../theme';
 
 type Props = {
   title: string;
@@ -111,6 +18,8 @@ type Props = {
   loading?: boolean;
   disabled?: boolean;
   icon?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
 };
 
 export function MnpButton({
@@ -120,6 +29,8 @@ export function MnpButton({
   loading = false,
   disabled = false,
   icon,
+  style,
+  accessibilityLabel,
 }: Props) {
   const isPrimary = variant === 'primary';
 
@@ -128,15 +39,17 @@ export function MnpButton({
       style={[
         styles.button,
         isPrimary ? styles.primaryButton : styles.outlineButton,
-        disabled && styles.disabled,
+        (disabled || loading) && styles.disabled,
+        style,
       ]}
       onPress={onPress}
       disabled={disabled || loading}
-      activeOpacity={0.8}>
-
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}>
       {loading ? (
         <ActivityIndicator
-          color={isPrimary ? colors.white : colors.primary}
+          color={isPrimary ? colors.onPrimary : colors.primary}
         />
       ) : (
         <View style={styles.content}>
@@ -156,8 +69,8 @@ export function MnpButton({
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 52,
-    borderRadius: 13,
+    minHeight: controlSize.touchTarget + spacing.xs,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
@@ -174,14 +87,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 9,
+    gap: spacing.sm,
   },
   buttonText: {
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.bold,
   },
   primaryText: {
-    color: colors.white,
+    color: colors.onPrimary,
   },
   outlineText: {
     color: colors.primary,

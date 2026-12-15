@@ -1,4 +1,4 @@
-
+// Reusable text input with label, placeholder, validation and error display.
 import React from 'react';
 import {
   View,
@@ -9,7 +9,7 @@ import {
   TextStyle,
   ViewStyle,
 } from 'react-native';
-import {colors, spacing, radius} from '../theme';
+import {colors, spacing, radius, typography} from '../theme';
 
 type Props = TextInputProps & {
   label?: string;
@@ -26,12 +26,15 @@ export function MnpTextInput({
   required = false,
   multiline,
   style,
+  containerStyle,
+  labelStyle,
+  inputStyle,
   ...inputProps
 }: Props) {
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, containerStyle]}>
       {!!label && (
-        <Text style={styles.label}>
+        <Text style={[styles.label, labelStyle]}>
           {label}{required ? ' *' : ''}
         </Text>
       )}
@@ -45,6 +48,7 @@ export function MnpTextInput({
           styles.input,
           multiline && styles.multiline,
           error && styles.errorBorder,
+          inputStyle,
           style,
         ]}
       />
@@ -61,31 +65,31 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   label: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
     color: colors.textPrimary,
-    marginBottom: 7,
+    marginBottom: spacing.sm - 1,
   },
   input: {
     minHeight: 48,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 11,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    paddingHorizontal: 13,
-    fontSize: 13,
+    paddingHorizontal: spacing.md - 3,
+    fontSize: typography.fontSize.md - 1,
     color: colors.textPrimary,
   },
   multiline: {
     minHeight: 78,
-    paddingTop: 12,
+    paddingTop: spacing.sm + spacing.xs,
   },
   errorBorder: {
     borderColor: colors.error,
   },
   errorText: {
     color: colors.error,
-    fontSize: 11,
-    marginTop: 5,
+    fontSize: typography.fontSize.xs,
+    marginTop: spacing.xs + 1,
   },
 });

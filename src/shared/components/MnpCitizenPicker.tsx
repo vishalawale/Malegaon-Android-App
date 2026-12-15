@@ -1,4 +1,4 @@
-
+// Searches and selects a citizen from the citizen list.
 import React, {useMemo, useState} from 'react';
 import {
   View,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import {Search, ChevronDown, X} from 'lucide-react-native';
+import {colors, controlSize, radius, spacing, typography} from '../theme';
 
 export interface CitizenOption {
   citizenId: number;
@@ -84,7 +85,7 @@ export const MnpCitizenPicker: React.FC<Props> = ({
           {selectedCitizen?.name || 'Select Citizen'}
         </Text>
 
-        <ChevronDown size={19} color="#64748B" />
+        <ChevronDown size={19} color={colors.textSecondary} />
       </TouchableOpacity>
 
       <Modal
@@ -100,18 +101,18 @@ export const MnpCitizenPicker: React.FC<Props> = ({
               <Text style={styles.title}>Select Citizen</Text>
 
               <TouchableOpacity onPress={() => setVisible(false)}>
-                <X size={23} color="#475569" />
+                <X size={23} color={colors.slateText} />
               </TouchableOpacity>
             </View>
 
             <View style={styles.searchBox}>
-              <Search size={18} color="#64748B" />
+              <Search size={18} color={colors.textSecondary} />
 
               <TextInput
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search name or mobile number"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.mutedText}
                 style={styles.searchInput}
               />
             </View>
@@ -167,29 +168,29 @@ export const MnpCitizenPicker: React.FC<Props> = ({
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
-    marginBottom: 7,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.slateText,
+    marginBottom: spacing.xs,
   },
   input: {
-    height: 48,
+    minHeight: controlSize.touchTarget,
     borderWidth: 1,
-    borderColor: '#D9DEE8',
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   inputText: {
     flex: 1,
-    color: '#1E293B',
-    fontSize: 14,
+    color: colors.textPrimary,
+    fontSize: typography.fontSize.xs,
   },
   placeholder: {
-    color: '#94A3B8',
+    color: colors.mutedText,
   },
   overlay: {
     flex: 1,
@@ -198,70 +199,71 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   modal: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.md,
     maxHeight: '75%',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 15,
+    marginBottom: spacing.md,
   },
   title: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#172B4D',
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.extrabold,
+    color: colors.navyText,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#D9DEE8',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    marginBottom: 12,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm,
+    marginBottom: spacing.sm + spacing.xs,
   },
   searchInput: {
     flex: 1,
-    height: 43,
-    marginLeft: 8,
-    color: '#172B4D',
+    minHeight: controlSize.touchTarget,
+    marginLeft: spacing.sm,
+    color: colors.navyText,
   },
   citizenItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    minHeight: controlSize.touchTarget,
+    paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#EDF0F4',
-    gap: 12,
+    borderBottomColor: colors.divider,
+    gap: spacing.sm,
   },
   avatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#F3E7DB',
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
     fontWeight: '800',
-    color: '#501900',
+    color: colors.primary,
   },
   name: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#172B4D',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.navyText,
   },
   details: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 3,
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+    marginTop: spacing.xxs,
   },
   empty: {
     textAlign: 'center',
-    padding: 20,
-    color: '#64748B',
+    padding: spacing.lg,
+    color: colors.textSecondary,
   },
 });

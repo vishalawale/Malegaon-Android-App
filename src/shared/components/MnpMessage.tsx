@@ -1,6 +1,8 @@
-
+// Displays success, error, warning or information messages.
 import React from 'react';
 import {View, Text, StyleSheet} from 'react-native';
+import {CircleCheck, CircleAlert} from 'lucide-react-native';
+import {colors, radius, spacing, typography} from '../theme';
 
 type Props = {
   message?: string;
@@ -13,10 +15,17 @@ export function MnpMessage({message, type}: Props) {
   }
 
   return (
-    <View style={[
-      styles.container,
-      type === 'success' ? styles.success : styles.error,
-    ]}>
+    <View
+      accessibilityRole="alert"
+      style={[
+        styles.container,
+        type === 'success' ? styles.success : styles.error,
+      ]}>
+      {type === 'success' ? (
+        <CircleCheck size={20} color={colors.successText} />
+      ) : (
+        <CircleAlert size={20} color={colors.errorText} />
+      )}
       <Text style={[
         styles.text,
         type === 'success' ? styles.successText : styles.errorText,
@@ -29,24 +38,32 @@ export function MnpMessage({message, type}: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 13,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
   },
   success: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: colors.successSurface,
+    borderColor: colors.success,
   },
   error: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: colors.errorSurface,
+    borderColor: colors.errorBorder,
   },
   text: {
-    fontSize: 12,
-    fontWeight: '600',
+    flex: 1,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
   },
   successText: {
-    color: '#166534',
+    color: colors.successText,
   },
   errorText: {
-    color: '#B91C1C',
+    color: colors.errorText,
   },
 });

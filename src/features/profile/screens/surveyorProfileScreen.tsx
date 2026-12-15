@@ -6,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -28,9 +27,14 @@ import {
 import {useTranslation} from 'react-i18next';
 
 import { useAuthStore } from '@features/auth/store/useAuthStore';
-import {MnpAppHeader} from '@shared/components/MnpAppHeader';
-import {MnpCard} from '@shared/components/MnpCard';
-import {MnpButton} from '@shared/components/MnpButton';
+import {
+  MnpAppHeader,
+  MnpButton,
+  MnpCard,
+  MnpMessage,
+  MnpTextInput,
+  ScreenContainer,
+} from '@shared/components';
 
 import {colors} from '@shared/theme';
 
@@ -69,10 +73,7 @@ export const ProfileScreen = () => {
   const label = (english: string, marathi: string) =>
     isMarathi ? marathi : english;
 
-  const loggedInEmail =
-    user?.email ?? (user as any)?.userName ?? '';
-
-    console.log('FETCH PROFILE FUNCTION CALLED');
+  const loggedInEmail = user?.email ?? '';
 
   const fetchProfile = useCallback(async () => {
   try {
@@ -86,15 +87,9 @@ export const ProfileScreen = () => {
     const response =
       await surveyorProfileApi.getLoggedInEmployee(loggedInEmail);
 
-    console.log('PROFILE SCREEN RESPONSE:', response);
-    console.log('PROFILE WARD NAME:', response.wardName);
-    console.log('PROFILE WARD ID:', response.wardId);
-
     setProfile(response);
     setDraftProfile(response);
   } catch (err: any) {
-    console.log('PROFILE FETCH ERROR:', err);
-
     setError(
       err.response?.data?.message ??
         err.message ??
@@ -224,19 +219,19 @@ export const ProfileScreen = () => {
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
+      <ScreenContainer style={styles.centerContainer}>
         <ActivityIndicator size="large" color={colors.primary} />
 
         <Text style={styles.loadingText}>
           {label('Loading profile...', 'प्रोफाइल लोड होत आहे...')}
         </Text>
-      </View>
+      </ScreenContainer>
     );
   }
 
   if (error || !profile) {
     return (
-      <View style={styles.container}>
+      <ScreenContainer style={styles.container}>
         <MnpAppHeader title={label('My Profile', 'माझे प्रोफाइल')} />
 
         <View style={styles.errorContainer}>
@@ -246,19 +241,19 @@ export const ProfileScreen = () => {
             {label('Profile Not Available', 'प्रोफाइल उपलब्ध नाही')}
           </Text>
 
-          <Text style={styles.errorText}>{error}</Text>
+          <MnpMessage message={error} type="error" />
 
           <MnpButton
             title={label('Retry', 'पुन्हा प्रयत्न करा')}
             onPress={fetchProfile}
           />
         </View>
-      </View>
+      </ScreenContainer>
     );
   }
 
   return (
-   <View style={styles.container}>
+   <ScreenContainer style={styles.container}>
  
     <MnpAppHeader title={label('My Profile', 'माझे प्रोफाइल')} />
 
@@ -281,7 +276,7 @@ export const ProfileScreen = () => {
           </Text>
 
           <View style={styles.statusBadge}>
-            <BadgeCheck size={15} color="#1B6B63" />
+            <BadgeCheck size={15} color={colors.successText} />
 
             <Text style={styles.statusText}>
               {profile.status || '-'}
@@ -434,7 +429,7 @@ export const ProfileScreen = () => {
         <TouchableOpacity
           style={styles.logoutButton}
           onPress={handleLogout}>
-          <LogOut size={19} color="#D32F2F" />
+          <LogOut size={19} color={colors.error} />
 
           <Text style={styles.logoutText}>
             {label('Logout', 'लॉगआउट')}
@@ -448,7 +443,7 @@ export const ProfileScreen = () => {
           )}
         </Text>
       </ScrollView>
-    </View>
+    </ScreenContainer>
   );
 };
 
@@ -474,10 +469,9 @@ const ProfileField = ({
       <View style={styles.fieldIcon}>{icon}</View>
 
       <View style={styles.fieldContent}>
-        <Text style={styles.fieldTitle}>{title}</Text>
-
         {editable ? (
-          <TextInput
+          <MnpTextInput
+            label={title}
             style={styles.input}
             value={value}
             onChangeText={onChangeText}
@@ -486,10 +480,13 @@ const ProfileField = ({
               keyboardType === 'email-address' ? 'none' : 'words'
             }
             placeholder={title}
-            placeholderTextColor={colors.textSecondary}
+            containerStyle={styles.inputContainer}
           />
         ) : (
-          <Text style={styles.fieldValue}>{value || '-'}</Text>
+          <>
+            <Text style={styles.fieldTitle}>{title}</Text>
+            <Text style={styles.fieldValue}>{value || '-'}</Text>
+          </>
         )}
       </View>
     </View>
@@ -554,7 +551,7 @@ const styles = StyleSheet.create({
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E4F3EE',
+    backgroundColor: colors.successSurface,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
@@ -565,7 +562,7 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#1B6B63',
+    color: colors.successText,
   },
 
   employeeCode: {
@@ -626,6 +623,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
+  inputContainer: {
+    flex: 1,
+    marginBottom: 0,
+  },
+
   fieldTitle: {
     fontSize: 12,
     color: colors.textSecondary,
@@ -639,14 +641,7 @@ const styles = StyleSheet.create({
   },
 
   input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
     color: colors.textPrimary,
-    fontSize: 14,
-    backgroundColor: colors.surface,
   },
 
   separator: {
@@ -719,14 +714,14 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#F2CACA',
+    borderColor: colors.errorBorder,
     borderRadius: 10,
-    backgroundColor: '#FFF7F7',
+    backgroundColor: colors.errorSurface,
     marginTop: 8,
   },
 
   logoutText: {
-    color: '#D32F2F',
+    color: colors.error,
     fontWeight: '700',
     fontSize: 14,
   },
@@ -754,7 +749,7 @@ const styles = StyleSheet.create({
 
   errorText: {
     fontSize: 13,
-    color: '#D32F2F',
+    color: colors.error,
     textAlign: 'center',
     marginVertical: 15,
   },

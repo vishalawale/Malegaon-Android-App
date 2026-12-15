@@ -1,6 +1,7 @@
-
+// Displays a label and its corresponding value in a row.
 import React from 'react';
 import {View, Text, StyleSheet} from 'react-native';
+import {colors, spacing, typography} from '../theme';
 
 type MnpDetailRowProps = {
   label: string;
@@ -30,9 +31,9 @@ export const MnpDetailRow = ({
 
 const styles = StyleSheet.create({
   row: {
-    paddingVertical: 15,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1E8DC',
+    borderBottomColor: colors.divider,
   },
 
   lastRow: {
@@ -40,14 +41,14 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 12,
-    color: '#8B7568',
-    marginBottom: 6,
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+    marginBottom: spacing.xs,
   },
 
   value: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#3B1A12',
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
+    color: colors.textPrimary,
   },
 });

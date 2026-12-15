@@ -1,4 +1,4 @@
-
+// Modal popup for selecting options from a list.
 import React, {useState} from 'react';
 import {
   View,
@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import {ChevronDown} from 'lucide-react-native';
+import {colors, controlSize, radius, spacing, typography} from '../theme';
 
 export type SelectOption = {
   id: number | string;
@@ -66,9 +67,9 @@ export function MnpSelectModal({
         </Text>
 
         {loading ? (
-          <ActivityIndicator color="#203F91" />
+          <ActivityIndicator color={colors.primary} />
         ) : (
-          <ChevronDown size={20} color="#64748B" />
+          <ChevronDown size={20} color={colors.textSecondary} />
         )}
       </TouchableOpacity>
 
@@ -134,40 +135,40 @@ export function MnpSelectModal({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 15,
+    marginBottom: spacing.md,
   },
   label: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#334155',
-    marginBottom: 7,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.slateText,
+    marginBottom: spacing.xs + 1,
   },
   select: {
-    minHeight: 48,
+    minHeight: controlSize.touchTarget,
     borderWidth: 1,
-    borderColor: '#DCE3EF',
-    borderRadius: 11,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 13,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   value: {
     flex: 1,
-    fontSize: 13,
-    color: '#1E293B',
+    fontSize: typography.fontSize.xs,
+    color: colors.textPrimary,
   },
   placeholder: {
-    color: '#94A3B8',
+    color: colors.textSecondary,
   },
   errorBorder: {
-    borderColor: '#DC2626',
+    borderColor: colors.error,
   },
   errorText: {
-    color: '#DC2626',
-    fontSize: 11,
-    marginTop: 5,
+    color: colors.error,
+    fontSize: typography.fontSize.xs,
+    marginTop: spacing.xs,
   },
   overlay: {
     flex: 1,
@@ -175,47 +176,49 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modal: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    padding: 20,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    padding: spacing.lg,
     maxHeight: '70%',
   },
   title: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#203F91',
-    marginBottom: 15,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.extrabold,
+    color: colors.primary,
+    marginBottom: spacing.md,
   },
   option: {
-    paddingVertical: 15,
-    paddingHorizontal: 12,
+    minHeight: controlSize.touchTarget,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: colors.divider,
   },
   selectedOption: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: colors.primaryLight,
   },
   optionText: {
-    fontSize: 14,
-    color: '#1E293B',
+    fontSize: typography.fontSize.xs,
+    color: colors.textPrimary,
   },
   selectedText: {
-    color: '#203F91',
-    fontWeight: '700',
+    color: colors.primary,
+    fontWeight: typography.fontWeight.bold,
   },
   empty: {
     textAlign: 'center',
-    padding: 20,
-    color: '#64748B',
+    padding: spacing.lg,
+    color: colors.textSecondary,
   },
   cancel: {
-    paddingVertical: 14,
+    minHeight: controlSize.touchTarget,
+    paddingVertical: spacing.sm,
     alignItems: 'center',
   },
   cancelText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#203F91',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.primary,
   },
 });

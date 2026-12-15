@@ -1,349 +1,35 @@
-
-// import React from 'react';
-
-// import {
-//   View,
-//   Text,
-//   Image,
-//   TouchableOpacity,
-//   StyleSheet,
-//   ImageSourcePropType,
-//   StatusBar,
-// } from 'react-native';
-// import {SafeAreaView} from 'react-native-safe-area-context';
-// import {Bell, MapPin} from 'lucide-react-native';
-
-// export type MnpAppProps = {
-//   logoSource?: ImageSourcePropType;
-
-//   title?: string;
-//   subtitle?: string;
-
-//   fullName?: string;
-//   municipalityName?: string;
-//   assignedZone?: string;
-//   ward?: string;
-//   employeeId?: string;
-
-//   gpsReady?: boolean;
-//   hasNotification?: boolean;
-
-//   onGpsPress?: () => void;
-//   onNotificationPress?: () => void;
-// };
-
-// const HEADER_COLOR = '#1769AA';
-
-// export const MnpAppHeader = ({
-//   logoSource,
-//   title,
-//   subtitle,
-//   fullName,
-//   municipalityName,
-//   assignedZone,
-//   ward,
-//   employeeId,
-//   gpsReady = false,
-//   hasNotification = false,
-//   onGpsPress,
-//   onNotificationPress,
-// }: MnpAppProps) => {
-//   return (
-//     <>
-//       {/* Status Bar */}
-//       <StatusBar barStyle="light-content" />
-
-//       {/* Status Bar Background */}
-//       <View style={styles.statusBarBackground} />
-
-//       {/* Main Header */}
-//       <View style={styles.header}>
-//         <View style={styles.headerContent}>
-
-//           {/* Government Logo */}
-//           {logoSource ? (
-//             <View style={styles.logoContainer}>
-//               <Image
-//                 source={logoSource}
-//                 style={styles.logo}
-//                 resizeMode="contain"
-//               />
-//             </View>
-//           ) : null}
-
-//           {/* Title and Subtitle */}
-//           {(title || subtitle) && (
-//             <View style={styles.titleContainer}>
-//               {title ? (
-//                 <Text style={styles.headerTitle}>
-//                   {title}
-//                 </Text>
-//               ) : null}
-
-//               {subtitle ? (
-//                 <Text style={styles.headerSubtitle}>
-//                   {subtitle}
-//                 </Text>
-//               ) : null}
-//             </View>
-//           )}
-
-//           {/* User and Municipality Info */}
-//           {(fullName ||
-//             municipalityName ||
-//             assignedZone ||
-//             ward ||
-//             employeeId) && (
-//             <View style={styles.userInfo}>
-
-//               {fullName ? (
-//                 <Text style={styles.greeting}>
-//                   नमस्कार, {fullName}
-//                 </Text>
-//               ) : null}
-
-//               {municipalityName ? (
-//                 <Text style={styles.municipalityName}>
-//                   {municipalityName}
-//                 </Text>
-//               ) : null}
-
-//               {assignedZone ? (
-//                 <Text style={styles.userDetails}>
-//                   Assigned Zone: {assignedZone}
-//                 </Text>
-//               ) : null}
-
-//               {ward || employeeId ? (
-//                 <Text style={styles.userDetails}>
-//                   {ward ? `Ward ${ward}` : ''}
-//                   {ward && employeeId ? ' • ' : ''}
-//                   {employeeId ? `ID: ${employeeId}` : ''}
-//                 </Text>
-//               ) : null}
-
-//             </View>
-//           )}
-
-//           {/* GPS and Notification */}
-//           {(onGpsPress || onNotificationPress) && (
-//             <View style={styles.actionsContainer}>
-
-//               {onGpsPress ? (
-//                 <TouchableOpacity
-//                   style={styles.gpsButton}
-//                   onPress={onGpsPress}
-//                   activeOpacity={0.7}>
-
-//                   <MapPin
-//                     size={18}
-//                     color={gpsReady ? '#22C55E' : '#FFFFFF'}
-//                   />
-
-//                   <Text style={styles.gpsText}>
-//                     {gpsReady ? 'GPS Ready' : 'GPS'}
-//                   </Text>
-//                 </TouchableOpacity>
-//               ) : (
-//                 <View />
-//               )}
-
-//               {onNotificationPress ? (
-//                 <TouchableOpacity
-//                   style={styles.notificationButton}
-//                   onPress={onNotificationPress}
-//                   activeOpacity={0.7}>
-
-//                   <Bell size={22} color="#FFFFFF" />
-
-//                   {hasNotification ? (
-//                     <View style={styles.notificationDot} />
-//                   ) : null}
-
-//                 </TouchableOpacity>
-//               ) : null}
-
-//             </View>
-//           )}
-
-//         </View>
-//       </View>
-//     </>
-//   );
-// };
-
-// const styles = StyleSheet.create({
-
-//   // Status Bar Background
-//   statusBarBackground: {
-//     height: StatusBar.currentHeight ?? 0,
-//     backgroundColor: HEADER_COLOR,
-//   },
-
-//   // Main Header
-//   header: {
-//     width: '100%',
-//     backgroundColor: HEADER_COLOR,
-//     paddingHorizontal: 18,
-//     paddingTop: 20,
-//     paddingBottom: 24,
-//   },
-
-//   headerContent: {
-//     flexDirection: 'column',
-//     alignItems: 'center',
-//   },
-
-//   logoContainer: {
-//     width: 82,
-//     height: 82,
-//     backgroundColor: '#FFFFFF',
-//     borderRadius: 18,
-//     padding: 6,
-//     alignItems: 'center',
-//     justifyContent: 'center',
-//     marginBottom: 12,
-//     elevation: 4,
-//     marginTop: 10,
-//   },
-
-//   logo: {
-//     width: '100%',
-//     height: '100%',
-//   },
-
-//   titleContainer: {
-//     width: '100%',
-//     alignItems: 'center',
-//     marginBottom: 12,
-//   },
-
-//   headerTitle: {
-//     fontSize: 21,
-//     fontWeight: '800',
-//     color: '#FFFFFF',
-//     textAlign: 'center',
-//   },
-
-//   headerSubtitle: {
-//     fontSize: 12,
-//     color: '#DCEBFA',
-//     marginTop: 6,
-//     textAlign: 'center',
-//   },
-
-//   userInfo: {
-//     width: '100%',
-//     marginBottom: 16,
-//   },
-
-//   greeting: {
-//     fontSize: 18,
-//     fontWeight: '700',
-//     color: '#FFFFFF',
-//     marginBottom: 4,
-//   },
-
-//   municipalityName: {
-//     fontSize: 15,
-//     fontWeight: '600',
-//     color: '#FFFFFF',
-//     marginBottom: 8,
-//   },
-
-//   userDetails: {
-//     fontSize: 13,
-//     color: '#DCEBFA',
-//     marginTop: 3,
-//   },
-
-//   actionsContainer: {
-//     width: '100%',
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//     justifyContent: 'space-between',
-//   },
-
-//   gpsButton: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//     backgroundColor: 'rgba(255,255,255,0.15)',
-//     paddingHorizontal: 12,
-//     paddingVertical: 8,
-//     borderRadius: 20,
-//   },
-
-//   gpsText: {
-//     fontSize: 13,
-//     color: '#FFFFFF',
-//     marginLeft: 6,
-//     fontWeight: '600',
-//   },
-
-//   notificationButton: {
-//     width: 40,
-//     height: 40,
-//     borderRadius: 20,
-//     backgroundColor: 'rgba(255,255,255,0.15)',
-//     alignItems: 'center',
-//     justifyContent: 'center',
-//   },
-
-//   notificationDot: {
-//     position: 'absolute',
-//     top: 7,
-//     right: 7,
-//     width: 8,
-//     height: 8,
-//     borderRadius: 4,
-//     backgroundColor: '#FACC15',
-//   },
-// });
-
-
+//Displays screen title, logged-in username, profile icon or header actions.
 import React from 'react';
-
 import {
-  View,
-  Text,
   Image,
+  ImageSourcePropType,
   Pressable,
   StyleSheet,
-  ImageSourcePropType,
   StatusBar,
+  Text,
+  View,
 } from 'react-native';
-
-import {
-  Bell,
-  MapPin,
-  ChevronLeft,
-} from 'lucide-react-native';
+import {useNavigation} from '@react-navigation/native';
+import {Bell, ChevronLeft, MapPin} from 'lucide-react-native';
+import {colors, controlSize, radius, spacing, typography} from '../theme';
 
 export type MnpAppProps = {
   logoSource?: ImageSourcePropType;
-
   title?: string;
   subtitle?: string;
-
   fullName?: string;
   municipalityName?: string;
   assignedZone?: string;
   ward?: string;
   employeeId?: string;
-
   gpsReady?: boolean;
   hasNotification?: boolean;
-
   onGpsPress?: () => void;
   onNotificationPress?: () => void;
-
-  // New reusable header props
   showBackButton?: boolean;
   onBackPress?: () => void;
   rightIcon?: React.ReactNode;
 };
-
-const HEADER_COLOR = '#203F91';
 
 export const MnpAppHeader = ({
   logoSource,
@@ -362,315 +48,220 @@ export const MnpAppHeader = ({
   onBackPress,
   rightIcon,
 }: MnpAppProps) => {
+  const navigation = useNavigation();
+
+  if (showBackButton) {
+    return (
+      <>
+        <StatusBar barStyle="light-content" />
+        <View style={[styles.container, styles.featureHeader]}>
+          <Pressable
+            style={styles.actionButton}
+            onPress={onBackPress ?? (() => navigation.goBack())}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            hitSlop={8}>
+            <ChevronLeft size={controlSize.icon} color={colors.onPrimary} />
+          </Pressable>
+          <View style={styles.featureText}>
+            {!!title && <Text style={styles.featureTitle}>{title}</Text>}
+            {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+          </View>
+          <View style={styles.rightIcon}>{rightIcon}</View>
+        </View>
+      </>
+    );
+  }
+
+  const hasUserDetails =
+    !!fullName || !!municipalityName || !!assignedZone || !!ward || !!employeeId;
+
   return (
     <>
-      {/* <StatusBar
-        backgroundColor={HEADER_COLOR}
-        barStyle="light-content"
-      /> */}
-
-      <View
-        style={[
-          styles.header,
-          showBackButton && styles.pageHeader,
-        ]}>
-
-        {showBackButton ? (
-          <>
-            {/* Back Button */}
-            <Pressable
-              style={styles.backButton}
-              onPress={onBackPress}
-              hitSlop={8}>
-              <ChevronLeft size={24} color="#FFFFFF" />
-            </Pressable>
-
-            {/* Title and Subtitle */}
-            <View style={styles.pageTitleContainer}>
-              {!!title && (
-                <Text style={styles.pageTitle}>
-                  {title}
-                </Text>
-              )}
-
-              {!!subtitle && (
-                <Text style={styles.pageSubtitle}>
-                  {subtitle}
-                </Text>
-              )}
+      <StatusBar barStyle="light-content" />
+      <View style={styles.container}>
+        <View style={styles.appHeader}>
+          {logoSource && (
+            <View style={styles.logoContainer}>
+              <Image
+                source={logoSource}
+                style={styles.logo}
+                resizeMode="contain"
+                accessibilityLabel="Municipal council logo"
+              />
             </View>
+          )}
 
-            {/* Right Icon */}
-            <View style={styles.rightIconContainer}>
-              {rightIcon}
-            </View>
-          </>
-        ) : (
-          <>
-            {/* Existing Header Layout */}
-            <View style={styles.headerContent}>
-
-              {logoSource ? (
-                <View style={styles.logoContainer}>
-                  <Image
-                    source={logoSource}
-                    style={styles.logo}
-                    resizeMode="contain"
-                  />
-                </View>
-              ) : null}
-
-              {(title || subtitle) && (
-                <View style={styles.titleContainer}>
-                  {!!title && (
-                    <Text style={styles.headerTitle}>
-                      {title}
-                    </Text>
+          {(title || subtitle || hasUserDetails) && (
+            <View style={styles.headerText}>
+              {!!title && <Text style={styles.appTitle}>{title}</Text>}
+              {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+              {hasUserDetails && (
+                <>
+                  {!!fullName && (
+                    <Text style={styles.greeting}>नमस्कार, {fullName}</Text>
                   )}
-
-                  {!!subtitle && (
-                    <Text style={styles.headerSubtitle}>
-                      {subtitle}
-                    </Text>
+                  {!!municipalityName && (
+                    <Text style={styles.municipality}>{municipalityName}</Text>
                   )}
-                </View>
-              )}
-
-              {(fullName ||
-                municipalityName ||
-                assignedZone ||
-                ward ||
-                employeeId) && (
-                <View style={styles.userInfo}>
-                  {fullName ? (
-                    <Text style={styles.greeting}>
-                      नमस्कार, {fullName}
-                    </Text>
-                  ) : null}
-
-                  {municipalityName ? (
-                    <Text style={styles.municipalityName}>
-                      {municipalityName}
-                    </Text>
-                  ) : null}
-
-                  {assignedZone ? (
+                  {(assignedZone || ward || employeeId) && (
                     <Text style={styles.userDetails}>
-                      Assigned Zone: {assignedZone}
-                    </Text>
-                  ) : null}
-
-                  {ward || employeeId ? (
-                    <Text style={styles.userDetails}>
+                      {assignedZone ? `Assigned Zone: ${assignedZone}` : ''}
+                      {assignedZone && (ward || employeeId) ? ' · ' : ''}
                       {ward ? `Ward ${ward}` : ''}
-                      {ward && employeeId ? ' • ' : ''}
+                      {ward && employeeId ? ' · ' : ''}
                       {employeeId ? `ID: ${employeeId}` : ''}
                     </Text>
-                  ) : null}
-                </View>
-              )}
-
-              {(onGpsPress || onNotificationPress) && (
-                <View style={styles.actionsContainer}>
-                  {onGpsPress ? (
-                    <Pressable
-                      style={styles.gpsButton}
-                      onPress={onGpsPress}>
-                      <MapPin
-                        size={18}
-                        color={gpsReady ? '#22C55E' : '#FFFFFF'}
-                      />
-                      <Text style={styles.gpsText}>
-                        {gpsReady ? 'GPS Ready' : 'GPS'}
-                      </Text>
-                    </Pressable>
-                  ) : <View />}
-
-                  {onNotificationPress ? (
-                    <Pressable
-                      style={styles.notificationButton}
-                      onPress={onNotificationPress}>
-                      <Bell size={22} color="#FFFFFF" />
-                      {hasNotification && (
-                        <View style={styles.notificationDot} />
-                      )}
-                    </Pressable>
-                  ) : null}
-                </View>
+                  )}
+                </>
               )}
             </View>
-          </>
-        )}
+          )}
+
+          {(onGpsPress || onNotificationPress) && (
+            <View style={styles.actions}>
+              {onGpsPress && (
+                <Pressable
+                  style={styles.gpsButton}
+                  onPress={onGpsPress}
+                  accessibilityRole="button"
+                  accessibilityLabel={gpsReady ? 'GPS ready' : 'GPS'}>
+                  <MapPin
+                    size={controlSize.icon}
+                    color={gpsReady ? colors.success : colors.onPrimary}
+                  />
+                  <Text style={styles.actionLabel}>
+                    {gpsReady ? 'GPS Ready' : 'GPS'}
+                  </Text>
+                </Pressable>
+              )}
+              {onNotificationPress && (
+                <Pressable
+                  style={styles.actionButton}
+                  onPress={onNotificationPress}
+                  accessibilityRole="button"
+                  accessibilityLabel="Notifications">
+                  <Bell size={controlSize.icon} color={colors.onPrimary} />
+                  {hasNotification && <View style={styles.notificationDot} />}
+                </Pressable>
+              )}
+            </View>
+          )}
+        </View>
       </View>
     </>
   );
 };
 
 const styles = StyleSheet.create({
-  header: {
+  container: {
     width: '100%',
-    backgroundColor: HEADER_COLOR,
-    paddingHorizontal: 18,
-    paddingVertical: 20,
+    backgroundColor: colors.brand,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
   },
-
-  // New common page header
-  pageHeader: {
-    minHeight: 74,
+  appHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    gap: spacing.md,
   },
-
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+  featureHeader: {
+    minHeight: controlSize.touchTarget + spacing.md,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
+    paddingVertical: spacing.sm,
   },
-
-  pageTitleContainer: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-
-  pageTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-
-  pageSubtitle: {
-    fontSize: 11,
-    color: '#DBEAFE',
-    marginTop: 3,
-  },
-
-  rightIconContainer: {
-    width: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  // Existing header styles
-  headerContent: {
-    flexDirection: 'column',
-    alignItems: 'center',
-  },
-
   logoContainer: {
-    width: 82,
-    height: 82,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 6,
+    width: 56,
+    height: 56,
+    borderRadius: radius.md,
+    padding: spacing.xs,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
-    elevation: 4,
-    marginTop: 10,
   },
-
   logo: {
     width: '100%',
     height: '100%',
   },
-
-  // titleContainer: {
-  //   width: '100%',
-  //   alignItems: 'center',
-  //   marginBottom: 12,
-  // },
-
-  titleContainer: {
-  width: '100%',
-  alignItems: 'center',
-  marginBottom: 12,
-  marginTop: 20,
-},
-
-  headerTitle: {
-    fontSize: 21,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    textAlign: 'center',
+  headerText: {
+    flex: 1,
   },
-
-  headerSubtitle: {
-    fontSize: 12,
-    color: '#DCEBFA',
-    marginTop: 6,
-    textAlign: 'center',
+  appTitle: {
+    color: colors.onPrimary,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.extrabold,
   },
-
-  userInfo: {
-    width: '100%',
-    marginBottom: 16,
+  featureText: {
+    flex: 1,
   },
-
+  featureTitle: {
+    color: colors.onPrimary,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.extrabold,
+  },
+  subtitle: {
+    color: colors.primaryLight,
+    fontSize: typography.fontSize.xs,
+    marginTop: spacing.xxs,
+  },
   greeting: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 4,
+    color: colors.onPrimary,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
   },
-
-  municipalityName: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    marginBottom: 8,
+  municipality: {
+    color: colors.onPrimary,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
+    marginTop: spacing.xxs,
   },
-
   userDetails: {
-    fontSize: 13,
-    color: '#DCEBFA',
-    marginTop: 3,
+    color: colors.primaryLight,
+    fontSize: typography.fontSize.xs,
+    marginTop: spacing.xxs,
   },
-
-  actionsContainer: {
-    width: '100%',
+  actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.xs,
   },
-
   gpsButton: {
+    minHeight: controlSize.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.onPrimaryOverlay,
   },
-
-  gpsText: {
-    fontSize: 13,
-    color: '#FFFFFF',
-    marginLeft: 6,
-    fontWeight: '600',
+  actionButton: {
+    width: controlSize.touchTarget,
+    height: controlSize.touchTarget,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.onPrimaryOverlay,
   },
-
-  notificationButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+  actionLabel: {
+    color: colors.onPrimary,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  rightIcon: {
+    width: controlSize.touchTarget,
+    minHeight: controlSize.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },
-
   notificationDot: {
     position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FACC15',
+    top: spacing.xs,
+    right: spacing.xs,
+    width: spacing.sm,
+    height: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.accentGold,
   },
 });

@@ -7,8 +7,21 @@ import {
   LoginRequest,
   LoginResponse,
 } from '@shared/service/authApi';
+import {setUnauthorizedHandler} from '@shared/service/apiClient';
 
 const TOKEN_SERVICE = 'citizen-services-auth';
+const SESSION_SERVICE = 'citizen-services-session';
+
+type ApiError = {
+  message?: string;
+  code?: string;
+  response?: {
+    status?: number;
+    data?: {
+      message?: string;
+    };
+  };
+};
 
 type AuthState = {
   user: LoginResponse | null;
@@ -38,14 +51,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     try {
       // STEP 1: API LOGIN
-      console.log('========== LOGIN START ==========');
-
       const response = await authApi.login(credentials);
-
-      console.log('STEP 1: LOGIN API SUCCESS');
-
-      // STEP 2: CHECK RESPONSE
-      console.log('LOGIN RESPONSE:', response);
 
       const token =
         response.accessToken ?? response.token;
@@ -59,8 +65,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         ? response.roles
         : [];
 
-      console.log('STEP 3: USER ROLES:', roles);
-
       const isSurveyor = roles.some(
         role =>
           typeof role === 'string' &&
@@ -72,8 +76,6 @@ export const useAuthStore = create<AuthState>((set) => ({
           'Only Surveyors can login to this application.',
         );
       }
-
-      console.log('STEP 3 SUCCESS: SURVEYOR VERIFIED');
 
       // STEP 4: SAVE TOKEN
       const saved = await Keychain.setGenericPassword(
@@ -90,7 +92,26 @@ export const useAuthStore = create<AuthState>((set) => ({
         );
       }
 
-      console.log('STEP 4 SUCCESS: TOKEN SAVED');
+      const savedSession =
+        await Keychain.setGenericPassword(
+          response.email,
+          JSON.stringify({
+            ...response,
+            token,
+          }),
+          {
+            service: SESSION_SERVICE,
+          },
+        );
+
+      if (!savedSession) {
+        await Keychain.resetGenericPassword({
+          service: TOKEN_SERVICE,
+        }).catch(() => undefined);
+        throw new Error(
+          'Unable to save login session securely.',
+        );
+      }
 
       // STEP 5: LOGIN SUCCESS
       set({
@@ -103,48 +124,44 @@ export const useAuthStore = create<AuthState>((set) => ({
         errorMessage: null,
       });
 
-      console.log('STEP 5 SUCCESS: LOGIN COMPLETED');
-      console.log('========== LOGIN SUCCESS ==========');
-
       return true;
 
-    } catch (error: any) {
-      console.log('========== LOGIN FAILED ==========');
-      console.log('ERROR:', error.message);
-      console.log('ERROR CODE:', error.code);
-      console.log('API STATUS:', error.response?.status);
-      console.log('API RESPONSE:', error.response?.data);
-      console.log('API URL:', error.config?.url);
+    } catch (error: unknown) {
+      const apiError = error as ApiError;
 
       let message = 'Login failed. Please try again.';
 
-      if (error.response?.status === 401) {
+      if (apiError.response?.status === 401) {
         message = 'Invalid email or password.';
-      } else if (error.response?.status === 403) {
+      } else if (apiError.response?.status === 403) {
         message = 'Access denied.';
-      } else if (error.code === 'ECONNABORTED') {
+      } else if (apiError.code === 'ECONNABORTED') {
         message = 'Request timed out. Please try again.';
       } else if (
-        error.message === 'Network Error' ||
-        (!error.response && error.code !== 'ECONNABORTED')
+        apiError.message === 'Network Error' ||
+        (!apiError.response && apiError.code !== 'ECONNABORTED')
       ) {
         message = 'Unable to connect to server.';
       } else if (
-        error.message ===
+        apiError.message ===
           'Only Surveyors can login to this application.' ||
-        error.message === 'Login token not received.' ||
-        error.message ===
-          'Unable to save login token securely.'
+        apiError.message === 'Login token not received.' ||
+        apiError.message === 'Unable to save login token securely.' ||
+        apiError.message ===
+          'Unable to save login session securely.'
       ) {
-        message = error.message;
+        message = apiError.message;
       }
 
       try {
         await Keychain.resetGenericPassword({
           service: TOKEN_SERVICE,
         });
+        await Keychain.resetGenericPassword({
+          service: SESSION_SERVICE,
+        });
       } catch {
-        console.log('KEYCHAIN RESET FAILED');
+        // Keychain cleanup is best-effort after a failed login.
       }
 
       set({
@@ -154,8 +171,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         errorMessage: message,
       });
 
-      console.log('DISPLAY ERROR:', message);
-
       return false;
     }
   },
@@ -164,6 +179,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       await Keychain.resetGenericPassword({
         service: TOKEN_SERVICE,
+      });
+      await Keychain.resetGenericPassword({
+        service: SESSION_SERVICE,
       });
     } finally {
       set({
@@ -175,26 +193,69 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
   initializeAuth: async () => {
-  try {
-    await Keychain.resetGenericPassword({
-      service: TOKEN_SERVICE,
-    });
+    try {
+      const tokenCredentials =
+        await Keychain.getGenericPassword({
+          service: TOKEN_SERVICE,
+        });
+      const sessionCredentials =
+        await Keychain.getGenericPassword({
+          service: SESSION_SERVICE,
+        });
 
-    set({
-      user: null,
-      isAuthenticated: false,
-      isInitializing: false,
-    });
-  } catch (error) {
-    console.error('Auth Initialization Error:', error);
+      if (!tokenCredentials) {
+        set({
+          user: null,
+          isAuthenticated: false,
+          isInitializing: false,
+        });
+        return;
+      }
 
-    set({
-      user: null,
-      isAuthenticated: false,
-      isInitializing: false,
-    });
-  }
-},
+      let restoredUser: LoginResponse | null = null;
+
+      if (sessionCredentials) {
+        try {
+          restoredUser = JSON.parse(
+            sessionCredentials.password,
+          ) as LoginResponse;
+        } catch {
+          restoredUser = null;
+        }
+      }
+
+      if (!restoredUser) {
+        restoredUser = {
+          token: tokenCredentials.password,
+          accessToken: tokenCredentials.password,
+          userId: '',
+          email: tokenCredentials.username,
+          fullName: tokenCredentials.username,
+          tenantId: 0,
+          roles: ['Surveyor'],
+        };
+      }
+
+      set({
+        user: {
+          ...restoredUser,
+          token: restoredUser.token ?? tokenCredentials.password,
+          accessToken:
+            restoredUser.accessToken ?? tokenCredentials.password,
+        },
+        isAuthenticated: true,
+        isInitializing: false,
+        isLoading: false,
+        errorMessage: null,
+      });
+    } catch {
+      set({
+        user: null,
+        isAuthenticated: false,
+        isInitializing: false,
+      });
+    }
+  },
 
   clearError: () => {
     set({
@@ -202,3 +263,13 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
   },
 }));
+
+setUnauthorizedHandler(() => {
+  useAuthStore.setState({
+    user: null,
+    isAuthenticated: false,
+    isLoading: false,
+    isInitializing: false,
+    errorMessage: 'Your session has expired. Please login again.',
+  });
+});

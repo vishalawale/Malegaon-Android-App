@@ -9,3 +9,7 @@ export * from './MnpDetailRow';
 export * from './MnpDetailSection';
 export * from './ScreenContainer';
 export * from './MnpDropdown';
+export * from './MnpAvatar';
+export * from './MnpMessage';
+export * from './MnpPhotoPicker';
+export * from './MnpSwitchRow';

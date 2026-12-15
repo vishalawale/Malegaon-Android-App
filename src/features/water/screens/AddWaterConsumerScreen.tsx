@@ -31,6 +31,7 @@ import {
 import {citizenApi} from '@features/citizens/service/citizenApi';
 
 import {waterConsumerApi} from '@features/water/services/waterConsumerApi';
+import {colors, controlSize, radius, spacing, typography} from '@shared/theme';
 
 import type {
   WaterConsumerCreateRequest,
@@ -1049,7 +1050,7 @@ export const AddWaterConsumerScreen = ({
   // ------------------------------------------------
 
   return (
-    <ScreenContainer backgroundColor="#F5F7FC">
+    <ScreenContainer>
       <MnpAppHeader
         title="Add Water Consumer"
         subtitle="पाणी ग्राहक नोंदणी"
@@ -1076,14 +1077,14 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    padding: 14,
-    paddingBottom: 30,
+    padding: spacing.md,
+    paddingBottom: spacing.xl,
   },
 
   row: {
     flexDirection: 'row',
-    gap: 12,
-    marginBottom: 5,
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
   },
 
   column: {
@@ -1091,37 +1092,37 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
-    marginBottom: 7,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.slateText,
+    marginBottom: spacing.xs,
   },
 
   readOnlyInput: {
-    minHeight: 48,
+    minHeight: controlSize.touchTarget,
     borderWidth: 1,
-    borderColor: '#D9DEE8',
-    borderRadius: 10,
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 12,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    backgroundColor: colors.cardMuted,
+    paddingHorizontal: spacing.md,
     justifyContent: 'center',
   },
 
   readOnlyText: {
-    fontSize: 14,
-    color: '#1E293B',
+    fontSize: typography.fontSize.xs,
+    color: colors.textPrimary,
   },
 
   placeholder: {
-    color: '#94A3B8',
+    color: colors.mutedText,
   },
 
   actions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: 10,
-    marginTop: 16,
-    marginBottom: 20,
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    marginBottom: spacing.md,
   },
 
   button: {

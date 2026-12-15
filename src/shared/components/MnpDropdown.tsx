@@ -1,4 +1,4 @@
-
+// Reusable dropdown for selecting an option.
 import React, {useState} from 'react';
 import {
   View,
@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import {ChevronDown, ChevronUp} from 'lucide-react-native';
-import {colors, spacing} from '../theme';
+import {colors, controlSize, radius, spacing, typography} from '../theme';
 
 export type DropdownOption = {
   id: number | string;
@@ -132,24 +132,24 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   label: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
     color: colors.textPrimary,
-    marginBottom: 7,
+    marginBottom: spacing.xs,
   },
   dropdownButton: {
-    minHeight: 48,
+    minHeight: controlSize.touchTarget,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 11,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    paddingHorizontal: 13,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   buttonText: {
-    fontSize: 13,
+    fontSize: typography.fontSize.xs,
     color: colors.textPrimary,
     flex: 1,
   },
@@ -157,10 +157,10 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   optionsContainer: {
-    marginTop: 5,
+    marginTop: spacing.xs,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 11,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
     overflow: 'hidden',
   },
@@ -168,9 +168,9 @@ const styles = StyleSheet.create({
     maxHeight: 220,
   },
   option: {
-    minHeight: 45,
+    minHeight: controlSize.touchTarget,
     justifyContent: 'center',
-    paddingHorizontal: 13,
+    paddingHorizontal: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
@@ -178,25 +178,25 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight,
   },
   optionText: {
-    fontSize: 13,
+    fontSize: typography.fontSize.xs,
     color: colors.textPrimary,
   },
   selectedOptionText: {
     color: colors.primary,
-    fontWeight: '700',
+    fontWeight: typography.fontWeight.bold,
   },
   emptyText: {
-    padding: 14,
+    padding: spacing.md,
     color: colors.textSecondary,
-    fontSize: 13,
+    fontSize: typography.fontSize.xs,
   },
   errorBorder: {
     borderColor: colors.error,
   },
   errorText: {
     color: colors.error,
-    fontSize: 11,
-    marginTop: 5,
+    fontSize: typography.fontSize.xs,
+    marginTop: spacing.xs,
   },
   disabled: {
     opacity: 0.6,

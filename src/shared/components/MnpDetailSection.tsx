@@ -1,9 +1,10 @@
-
+// Groups multiple detail rows under one section heading.
 import React from 'react';
 import {Text, StyleSheet} from 'react-native';
 
 import {MnpCard} from '@shared/components/MnpCard';
 import {MnpDetailRow} from '@shared/components/MnpDetailRow';
+import {colors, spacing, typography} from '../theme';
 
 type DetailItem = {
   label: string;
@@ -39,14 +40,14 @@ export const MnpDetailSection = ({
 
 const styles = StyleSheet.create({
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#3B1A12',
-    marginBottom: 12,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm + spacing.xs,
   },
 
   card: {
-    paddingHorizontal: 16,
-    marginBottom: 25,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.lg,
   },
 });

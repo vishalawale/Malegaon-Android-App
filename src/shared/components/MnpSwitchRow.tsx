@@ -1,7 +1,7 @@
-
+// Displays a label with an ON/OFF switch.
 import React from 'react';
 import {View, Text, Switch, StyleSheet} from 'react-native';
-import {colors} from '../theme';
+import {colors, controlSize, spacing, typography} from '../theme';
 
 type Props = {
   title: string;
@@ -28,8 +28,8 @@ export function MnpSwitchRow({
       <Switch
         value={value}
         onValueChange={onValueChange}
-        trackColor={{false: '#CBD5E1', true: '#93C5FD'}}
-        thumbColor={value ? colors.primary : '#F8FAFC'}
+        trackColor={{false: colors.disabled, true: colors.primaryLight}}
+        thumbColor={value ? colors.primary : colors.background}
       />
     </View>
   );
@@ -37,24 +37,25 @@ export function MnpSwitchRow({
 
 const styles = StyleSheet.create({
   container: {
+    minHeight: controlSize.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    paddingVertical: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: colors.divider,
   },
   textContainer: {
     flex: 1,
   },
   title: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
     color: colors.textPrimary,
   },
   subtitle: {
-    fontSize: 11,
+    fontSize: typography.fontSize.xs,
     color: colors.textSecondary,
-    marginTop: 3,
+    marginTop: spacing.xxs,
   },
 });

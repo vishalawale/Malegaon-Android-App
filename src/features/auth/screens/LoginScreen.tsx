@@ -2,15 +2,16 @@
 import React, {useState} from 'react';
 
 import {
+  Image,
   View,
   Text,
   TextInput,
   TouchableOpacity,
   StyleSheet,
+  ScrollView,
+  StatusBar,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
-  ActivityIndicator,
 } from 'react-native';
 
 import {
@@ -18,18 +19,43 @@ import {
   EyeOff,
   Mail,
   Lock,
+  Smartphone,
+  ShieldCheck,
 } from 'lucide-react-native';
 
 import {useAuthStore} from '@features/auth/store/useAuthStore';
 
+import {
+  MnpButton,
+  MnpCard,
+  MnpMessage,
+  ScreenContainer,
+} from '@shared/components';
+import {colors, radius, spacing, typography} from '@shared/theme';
+
+type LoginMode = 'otp' | 'email';
+
 export const LoginScreen = () => {
+  // Login mode
+  const [mode, setMode] = useState<LoginMode>('otp');
+
+  // Email login states
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  // Mobile OTP states
+  const [mobile, setMobile] = useState('');
+
+  // Input focus
   const [focusedField, setFocusedField] = useState<
-    'email' | 'password' | null
+    'email' | 'password' | 'mobile' | null
   >(null);
 
+  // Local validation
+  const [validationError, setValidationError] = useState('');
+
+  // Authentication store
   const {
     login,
     isLoading,
@@ -37,318 +63,710 @@ export const LoginScreen = () => {
     clearError,
   } = useAuthStore();
 
+  // Clear messages
+  const clearMessages = () => {
+    setValidationError('');
+    clearError();
+  };
+
+  // Change login mode
+  const handleModeChange = (selectedMode: LoginMode) => {
+    setMode(selectedMode);
+    clearMessages();
+    setFocusedField(null);
+  };
+
+  // Email validation
+  const isValidEmail = (value: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  };
+
+  // Email and password login
   const handleLogin = async () => {
-  const trimmedEmail = email.trim();
+    if (isLoading) {
+      return;
+    }
 
-  if (!trimmedEmail || !password) {
-    return;
-  }
+    const trimmedEmail = email.trim();
 
-  if (isLoading) {
-    return;
-  }
+    clearMessages();
 
-  await login({
-    email: trimmedEmail,
-    password,
-  });
-};
+    if (!trimmedEmail) {
+      setValidationError('Please enter your email address.');
+      return;
+    }
+
+    if (!isValidEmail(trimmedEmail)) {
+      setValidationError('Please enter a valid email address.');
+      return;
+    }
+
+    if (!password) {
+      setValidationError('Please enter your password.');
+      return;
+    }
+
+    try {
+      // Existing authentication logic
+      // Token storage and Surveyor role verification
+      // are handled inside useAuthStore.
+
+      await login({
+        email: trimmedEmail,
+        password,
+      });
+    } catch {
+      setValidationError('Unable to login. Please try again.');
+    }
+  };
 
   const isEmailFocused = focusedField === 'email';
   const isPasswordFocused = focusedField === 'password';
+  const isMobileFocused = focusedField === 'mobile';
+
+  const displayError = validationError || errorMessage;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        showsVerticalScrollIndicator={false}
-      >
+    <>
+      <StatusBar barStyle="light-content" />
+      <ScreenContainer statusBarBackgroundColor={colors.brand}>
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.loginHeader}>
+              <Image
+                source={require('../../../assets/img/malegaon-logo.jpeg')}
+                style={styles.loginLogo}
+                resizeMode="cover"
+                accessibilityLabel="Malegaon Nagar Panchayat logo"
+              />
+              <View style={styles.portalBadge}>
+                <Text style={styles.portalBadgeText}>
+                  MAHARASHTRA GOVTECH PORTAL
+                </Text>
+              </View>
+              <Text style={styles.loginHeaderTitle}>नगरपंचायत माळेगाव बु.</Text>
+              <Text style={styles.loginHeaderSubtitle}>
+                Nagar Panchayat Field Survey &amp; Property Tax App
+              </Text>
+            </View>
+
         <View style={styles.content}>
 
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={styles.title}>Login</Text>
+          {/* Login Mode Tabs */}
+          <View style={styles.tabContainer}>
 
-            <View style={styles.goldLine} />
-
-            <Text style={styles.subtitle}>
-              Sign in to continue to your account
-            </Text>
-          </View>
-
-          {/* Login Form Card */}
-          <View style={styles.loginCard}>
-
-            {/* Email */}
-            <View style={styles.fieldContainer}>
-              <Text style={styles.label}>
-                Email Address
-              </Text>
-
-              <View
-                style={[
-                  styles.inputContainer,
-                  isEmailFocused && styles.inputFocused,
-                ]}
-              >
-                <Mail
-                  size={20}
-                  color={isEmailFocused ? '#1E3A8A' : '#9B8B82'}
-                />
-
-                <TextInput
-                  style={styles.input}
-                  value={email}
-                  onChangeText={value => {
-                    setEmail(value);
-                    clearError();
-                  }}
-                  placeholder="Enter your email"
-                  placeholderTextColor="#A99B91"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="next"
-                  blurOnSubmit={false}
-                  onFocus={() => setFocusedField('email')}
-                  onBlur={() => setFocusedField(null)}
-                />
-              </View>
-            </View>
-
-            {/* Password */}
-            <View style={styles.fieldContainer}>
-              <Text style={styles.label}>
-                Password
-              </Text>
-
-              <View
-                style={[
-                  styles.inputContainer,
-                  isPasswordFocused && styles.inputFocused,
-                ]}
-              >
-                <Lock
-                  size={20}
-                  color={isPasswordFocused ? '#1E3A8A' : '#9B8B82'}
-                />
-
-                <TextInput
-                  style={styles.input}
-                  value={password}
-                  onChangeText={value => {
-                    setPassword(value);
-                    clearError();
-                  }}
-                  placeholder="Enter your password"
-                  placeholderTextColor="#A99B91"
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="done"
-                  onFocus={() => setFocusedField('password')}
-                  onBlur={() => setFocusedField(null)}
-                  onSubmitEditing={handleLogin}
-                />
-
-                <TouchableOpacity
-                  onPress={() =>
-                    setShowPassword(value => !value)
-                  }
-                  style={styles.eyeButton}
-                  activeOpacity={0.7}
-                >
-                  {showPassword ? (
-                    <EyeOff
-                      size={20}
-                      color="#1E3A8A"
-                    />
-                  ) : (
-                    <Eye
-                      size={20}
-                      color="#1E3A8A"
-                    />
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Error Message */}
-            {!!errorMessage && (
-              <Text style={styles.errorText}>
-                {errorMessage}
-              </Text>
-            )}
-
-            {/* Login Button */}
             <TouchableOpacity
               style={[
-                styles.loginButton,
-                isLoading && styles.disabledButton,
+                styles.tab,
+                mode === 'otp' && styles.activeTab,
               ]}
-              onPress={handleLogin}
-              disabled={isLoading}
-              activeOpacity={0.85}
+              onPress={() => handleModeChange('otp')}
+              activeOpacity={0.8}
             >
-              {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.loginButtonText}>
-                  Login
-                </Text>
-              )}
+              <Smartphone
+                size={17}
+                color={
+                  mode === 'otp'
+                    ? colors.primary
+                    : colors.textSecondary
+                }
+              />
+
+              <Text
+                style={[
+                  styles.tabText,
+                  mode === 'otp' && styles.activeTabText,
+                ]}
+              >
+                Mobile OTP Login
+              </Text>
             </TouchableOpacity>
 
-            {/* Security Text */}
-            <Text style={styles.securityText}>
-              Secure Login
+            <TouchableOpacity
+              style={[
+                styles.tab,
+                mode === 'email' && styles.activeTab,
+              ]}
+              onPress={() => handleModeChange('email')}
+              activeOpacity={0.8}
+            >
+              <Mail
+                size={17}
+                color={
+                  mode === 'email'
+                    ? colors.primary
+                    : colors.textSecondary
+                }
+              />
+
+              <Text
+                style={[
+                  styles.tabText,
+                  mode === 'email' && styles.activeTabText,
+                ]}
+              >
+                Login with Email
+              </Text>
+            </TouchableOpacity>
+
+          </View>
+
+          {/* Login Card */}
+          <MnpCard style={styles.mainCard}>
+
+            {mode === 'otp' ? (
+              <>
+                {/* Mobile OTP Login */}
+                <View style={styles.cardHeading}>
+                  <View style={styles.headingIcon}>
+                    <Smartphone
+                      size={22}
+                      color={colors.primary}
+                    />
+                  </View>
+
+                  <View style={styles.headingInfo}>
+                    <Text style={styles.headingTitle}>
+                      Mobile OTP Login
+                    </Text>
+
+                    <Text style={styles.headingSubtitle}>
+                      Sign in using your registered mobile number.
+                    </Text>
+                  </View>
+                </View>
+
+                <Text style={styles.label}>
+                  REGISTERED MOBILE NUMBER
+                </Text>
+
+                <View
+                  style={[
+                    styles.inputContainer,
+                    isMobileFocused && styles.inputFocused,
+                  ]}
+                >
+                  <View style={styles.countryCode}>
+                    <Text style={styles.countryText}>+91</Text>
+                  </View>
+
+                  <TextInput
+                    style={styles.input}
+                    value={mobile}
+                    onChangeText={value => {
+                      setMobile(
+                        value.replace(/\D/g, '').slice(0, 10),
+                      );
+                      clearMessages();
+                    }}
+                    placeholder="Enter mobile number"
+                    placeholderTextColor={colors.textSecondary}
+                    keyboardType="phone-pad"
+                    maxLength={10}
+                    onFocus={() => setFocusedField('mobile')}
+                    onBlur={() => setFocusedField(null)}
+                    accessibilityLabel="Registered mobile number"
+                  />
+                </View>
+
+                <View style={styles.infoBox}>
+                  <ShieldCheck
+                    size={19}
+                    color={colors.primary}
+                  />
+
+                  <Text style={styles.infoText}>
+                    OTP authentication will be available after
+                    backend OTP integration.
+                  </Text>
+                </View>
+
+                <View style={styles.disabledOtpButton}>
+                  <Text style={styles.disabledOtpText}>
+                    OTP Login Not Configured
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <>
+                {/* Email Login */}
+                <View style={styles.cardHeading}>
+                  <View style={styles.headingIcon}>
+                    <Mail
+                      size={22}
+                      color={colors.primary}
+                    />
+                  </View>
+
+                  <View style={styles.headingInfo}>
+                    <Text style={styles.headingTitle}>
+                      Welcome Back!
+                    </Text>
+
+                    <Text style={styles.headingSubtitle}>
+                      Sign in to your Surveyor account.
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Email */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>
+                    EMAIL ADDRESS
+                  </Text>
+
+                  <View
+                    style={[
+                      styles.inputContainer,
+                      isEmailFocused && styles.inputFocused,
+                    ]}
+                  >
+                    <Mail
+                      size={19}
+                      color={
+                        isEmailFocused
+                          ? colors.primary
+                          : colors.textSecondary
+                      }
+                    />
+
+                    <TextInput
+                      style={styles.input}
+                      value={email}
+                      onChangeText={value => {
+                        setEmail(value);
+                        clearMessages();
+                      }}
+                      placeholder="Enter your email"
+                      placeholderTextColor={colors.textSecondary}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="email"
+                      textContentType="emailAddress"
+                      returnKeyType="next"
+                      blurOnSubmit={false}
+                      onFocus={() => setFocusedField('email')}
+                      onBlur={() => setFocusedField(null)}
+                      accessibilityLabel="Email address"
+                    />
+                  </View>
+                </View>
+
+                {/* Password */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>
+                    PASSWORD
+                  </Text>
+
+                  <View
+                    style={[
+                      styles.inputContainer,
+                      isPasswordFocused && styles.inputFocused,
+                    ]}
+                  >
+                    <Lock
+                      size={19}
+                      color={
+                        isPasswordFocused
+                          ? colors.primary
+                          : colors.textSecondary
+                      }
+                    />
+
+                    <TextInput
+                      style={styles.input}
+                      value={password}
+                      onChangeText={value => {
+                        setPassword(value);
+                        clearMessages();
+                      }}
+                      placeholder="Enter your password"
+                      placeholderTextColor={colors.textSecondary}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="current-password"
+                      textContentType="password"
+                      returnKeyType="done"
+                      onFocus={() => setFocusedField('password')}
+                      onBlur={() => setFocusedField(null)}
+                      onSubmitEditing={handleLogin}
+                      accessibilityLabel="Password"
+                    />
+
+                    <TouchableOpacity
+                      onPress={() =>
+                        setShowPassword(value => !value)
+                      }
+                      style={styles.eyeButton}
+                      activeOpacity={0.7}
+                      accessibilityLabel={
+                        showPassword
+                          ? 'Hide password'
+                          : 'Show password'
+                      }
+                    >
+                      {showPassword ? (
+                        <EyeOff
+                          size={20}
+                          color={colors.primary}
+                        />
+                      ) : (
+                        <Eye
+                          size={20}
+                          color={colors.primary}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Error Message */}
+                {!!displayError && (
+                  <MnpMessage message={displayError} type="error" />
+                )}
+
+                {/* Login Button */}
+                <MnpButton
+                  title="Sign In to Survey Dashboard"
+                  onPress={handleLogin}
+                  loading={isLoading}
+                  disabled={isLoading}
+                  accessibilityLabel="Login to Survey Dashboard"
+                  style={styles.loginButton}
+                />
+
+              </>
+            )}
+
+            {/* Security Footer */}
+            <View style={styles.securityContainer}>
+              <ShieldCheck
+                size={16}
+                color={colors.success}
+              />
+
+              <Text style={styles.securityText}>
+                Secure Surveyor Authentication
+              </Text>
+            </View>
+
+          </MnpCard>
+
+          {/* Offline Footer */}
+          <View style={styles.footer}>
+
+            <View style={styles.footerLeft}>
+              <View style={styles.statusDot} />
+
+              <Text style={styles.footerText}>
+                Offline Survey Mode Ready
+              </Text>
+            </View>
+
+            <Text style={styles.version}>
+              v2.4.1 • MNP
             </Text>
 
           </View>
+
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </ScreenContainer>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F7FC',
+    backgroundColor: colors.background,
   },
 
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
+  },
+
+  loginHeader: {
+    alignItems: 'center',
+    backgroundColor: colors.brand,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
+  },
+
+  loginLogo: {
+    width: 80,
+    height: 80,
+    borderRadius: radius.full,
+    borderWidth: 2,
+    borderColor: colors.accentGold,
+    backgroundColor: colors.surface,
+    marginBottom: spacing.sm,
+  },
+
+  portalBadge: {
+    borderWidth: 1,
+    borderColor: colors.accentGold,
+    borderRadius: radius.full,
+    backgroundColor: colors.onPrimaryOverlay,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+    marginBottom: spacing.sm,
+  },
+
+  portalBadgeText: {
+    color: colors.accentGold,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+  },
+
+  loginHeaderTitle: {
+    color: colors.onPrimary,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.extrabold,
+    textAlign: 'center',
+  },
+
+  loginHeaderSubtitle: {
+    color: colors.primaryLight,
+    fontSize: typography.fontSize.xs,
+    marginTop: spacing.xxs,
+    textAlign: 'center',
   },
 
   content: {
-    paddingHorizontal: 26,
-    paddingVertical: 36,
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingTop: 20,
+    paddingBottom: 20,
   },
 
-  header: {
-    marginBottom: 32,
+  tabContainer: {
+    flexDirection: 'row',
+    backgroundColor: colors.cardMuted,
+    padding: spacing.xs,
+    borderRadius: radius.xl,
+    marginBottom: spacing.md,
+  },
+
+  tab: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 48,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.lg,
   },
 
-  title: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#1E3A8A',
-    letterSpacing: 0.3,
+  activeTab: {
+    backgroundColor: colors.white,
+    elevation: 2,
   },
 
-  goldLine: {
-    width: 42,
-    height: 4,
-    backgroundColor: '#D4AF37',
-    borderRadius: 4,
-    marginTop: 12,
-    marginBottom: 12,
+  tabText: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: '600',
+    color: colors.textSecondary,
   },
 
-  subtitle: {
-    fontSize: 14,
-    color: '#1E3A8A',
+  activeTabText: {
+    color: colors.primary,
+    fontWeight: '700',
   },
 
-  loginCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: '#E7D5B7',
+  mainCard: {
+    padding: spacing.md,
+    borderRadius: radius.xl,
+    marginBottom: spacing.md,
+  },
 
-    shadowColor: '#5A0F0F',
-    shadowOffset: {
-      width: 0,
-      height: 8,
-    },
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    elevation: 4,
+  cardHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+  },
+
+  headingIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 13,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  headingInfo: {
+    flex: 1,
+    marginLeft: spacing.md,
+  },
+
+  headingTitle: {
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.extrabold,
+    color: colors.textPrimary,
+  },
+
+  headingSubtitle: {
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
   },
 
   fieldContainer: {
-    marginBottom: 22,
+    marginBottom: spacing.md,
   },
 
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#3B1A12',
-    marginBottom: 9,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textSecondary,
+    marginBottom: spacing.sm,
+    letterSpacing: 0.4,
   },
 
   inputContainer: {
-    height: 58,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E7D5B7',
-    borderRadius: 15,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.md,
   },
 
   inputFocused: {
-    borderColor: '#1E3A8A',
+    borderColor: colors.primary,
+    borderWidth: 1.5,
   },
 
   input: {
     flex: 1,
-    height: 58,
-    fontSize: 15,
-    color: '#1E3A8A',
-    marginLeft: 12,
+    minHeight: 52,
+    marginLeft: spacing.sm,
+    color: colors.textPrimary,
+    fontSize: typography.fontSize.xs + 1,
     paddingVertical: 0,
     includeFontPadding: false,
   },
 
   eyeButton: {
-    padding: 6,
-    marginLeft: 4,
+    padding: spacing.sm,
+    marginLeft: spacing.xs,
   },
 
-  errorText: {
-    color: '#B42318',
+  countryCode: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
+
+  countryText: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.primary,
+  },
+
+  infoBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    padding: 12,
+    borderRadius: 12,
+    marginTop: 8,
+    gap: 9,
+  },
+
+  infoText: {
+    flex: 1,
+    fontSize: typography.fontSize.xs,
+    lineHeight: 17,
+    color: colors.textSecondary,
+  },
+
+  disabledOtpButton: {
+    height: 54,
+    borderRadius: 14,
+    backgroundColor: colors.cardMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 20,
+  },
+
+  disabledOtpText: {
     fontSize: 13,
-    marginBottom: 16,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+
+  errorContainer: {
+    marginBottom: spacing.md,
   },
 
   loginButton: {
-    height: 58,
-    backgroundColor: '#1E3A8A',
-    borderRadius: 15,
+    marginTop: spacing.sm,
+  },
+
+  securityContainer: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#D4AF37',
-  },
-
-  loginButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-
-  disabledButton: {
-    opacity: 0.7,
+    marginTop: 22,
+    gap: 7,
   },
 
   securityText: {
-    textAlign: 'center',
-    color: '#1E3A8A',
-    fontSize: 12,
-    marginTop: 22,
-    letterSpacing: 0.5,
+    fontSize: typography.fontSize.xs,
+    color: colors.success,
+    fontWeight: '600',
+  },
+
+  footer: {
+    marginTop: 18,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  footerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 5,
+    backgroundColor: colors.success,
+  },
+
+  footerText: {
+    fontSize: typography.fontSize.xs,
+    color: colors.success,
+    fontWeight: '600',
+  },
+
+  version: {
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
   },
 });

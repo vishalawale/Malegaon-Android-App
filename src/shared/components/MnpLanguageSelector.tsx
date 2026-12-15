@@ -1,4 +1,4 @@
-
+// 	Allows the user to switch between Marathi and English.
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from 'react-native';
 import {colors} from '../theme';

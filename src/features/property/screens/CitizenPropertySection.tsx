@@ -15,6 +15,8 @@ import {
 } from 'react-native';
 
 import {
+  BadgeCheck,
+  CircleAlert,
   Pencil,
   Trash2,
   RefreshCw,
@@ -27,6 +29,7 @@ import {
   MnpSectionTitle,
   MnpButton,
 } from '@shared/components';
+import {colors, radius, spacing, typography} from '@shared/theme';
 
 import {propertyApi} from
   '@features/property/services/propertyApi';
@@ -553,7 +556,7 @@ export const CitizenPropertySection = ({
         <View style={styles.centerContainer}>
           <ActivityIndicator
             size="large"
-            color="#2563EB"
+            color={colors.primary}
           />
 
           <Text style={styles.loadingText}>
@@ -590,12 +593,12 @@ export const CitizenPropertySection = ({
             {refreshing ? (
               <ActivityIndicator
                 size="small"
-                color="#2563EB"
+                color={colors.primary}
               />
             ) : (
               <RefreshCw
                 size={17}
-                color="#2563EB"
+                color={colors.primary}
               />
             )}
           </Pressable>
@@ -609,7 +612,7 @@ export const CitizenPropertySection = ({
 
           <Plus
             size={18}
-            color="#FFFFFF"
+            color={colors.onPrimary}
           />
 
           <Text style={styles.addPropertyButtonText}>
@@ -657,7 +660,7 @@ export const CitizenPropertySection = ({
             <View style={styles.emptyIcon}>
               <Building2
                 size={35}
-                color="#501900"
+                color={colors.primary}
               />
             </View>
 
@@ -758,7 +761,7 @@ export const CitizenPropertySection = ({
                     <View style={styles.propertyIcon}>
                       <Building2
                         size={21}
-                        color="#501900"
+                        color={colors.primary}
                       />
                     </View>
 
@@ -781,6 +784,11 @@ export const CitizenPropertySection = ({
                           ? styles.activeBadge
                           : styles.inactiveBadge,
                       ]}>
+                      {isActive ? (
+                        <BadgeCheck size={14} color={colors.successText} />
+                      ) : (
+                        <CircleAlert size={14} color={colors.errorText} />
+                      )}
                       <Text
                         style={[
                           styles.statusText,
@@ -904,12 +912,12 @@ export const CitizenPropertySection = ({
                       {isEditingThis ? (
                         <ActivityIndicator
                           size="small"
-                          color="#2563EB"
+                          color={colors.primary}
                         />
                       ) : (
                         <Pencil
                           size={16}
-                          color="#2563EB"
+                          color={colors.primary}
                         />
                       )}
 
@@ -935,12 +943,12 @@ export const CitizenPropertySection = ({
                       {isDeletingThis ? (
                         <ActivityIndicator
                           size="small"
-                          color="#DC2626"
+                          color={colors.error}
                         />
                       ) : (
                         <Trash2
                           size={16}
-                          color="#DC2626"
+                          color={colors.error}
                         />
                       )}
 
@@ -977,7 +985,7 @@ const styles = StyleSheet.create({
 
   mainCard: {
     padding: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 16,
     marginBottom: 12,
   },
@@ -995,7 +1003,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#F3E7DB',
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1005,16 +1013,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#1E3A8A',
+    backgroundColor: colors.primary,
     paddingVertical: 13,
     borderRadius: 10,
     marginTop: 12,
   },
 
   addPropertyButtonText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
+    color: colors.onPrimary,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.extrabold,
   },
 
   countRow: {
@@ -1026,16 +1034,16 @@ const styles = StyleSheet.create({
   },
 
   countLabel: {
-    color: '#64748B',
-    fontSize: 11,
-    fontWeight: '600',
+    color: colors.textSecondary,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
   },
 
   countBadge: {
     minWidth: 28,
     height: 26,
     borderRadius: 8,
-    backgroundColor: '#F3E7DB',
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 7,
@@ -1044,7 +1052,7 @@ const styles = StyleSheet.create({
   countValue: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#501900',
+    color: colors.primary,
   },
 
   centerContainer: {
@@ -1056,32 +1064,32 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 12,
-    color: '#64748B',
+    color: colors.textSecondary,
   },
 
   errorBox: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: colors.errorSurface,
     padding: 13,
     borderRadius: 10,
     marginVertical: 10,
   },
 
   errorText: {
-    color: '#B91C1C',
+    color: colors.errorText,
     fontSize: 12,
   },
 
   retryText: {
-    color: '#2563EB',
+    color: colors.primary,
     fontSize: 12,
     fontWeight: '800',
     marginTop: 8,
   },
 
   emptyContainer: {
-    backgroundColor: '#FBF5EC',
-    borderRadius: 12,
-    padding: 20,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    padding: spacing.lg,
     alignItems: 'center',
     gap: 10,
     marginTop: 5,
@@ -1091,21 +1099,21 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#F3E7DB',
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   emptyTitle: {
     fontSize: 14,
-    color: '#501900',
+    color: colors.primary,
     fontWeight: '800',
     textAlign: 'center',
   },
 
   emptyMessage: {
-    fontSize: 11,
-    color: '#64748B',
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 18,
   },
@@ -1115,9 +1123,9 @@ const styles = StyleSheet.create({
   },
 
   propertyCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#E5D8CA',
+    borderColor: colors.border,
     borderRadius: 13,
     padding: 13,
   },
@@ -1131,7 +1139,7 @@ const styles = StyleSheet.create({
   propertyIcon: {
     width: 39,
     height: 39,
-    backgroundColor: '#F3E7DB',
+    backgroundColor: colors.primaryLight,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1143,46 +1151,50 @@ const styles = StyleSheet.create({
 
   propertyNumber: {
     fontSize: 12,
-    color: '#501900',
+    color: colors.primary,
     fontWeight: '900',
   },
 
   propertyType: {
-    fontSize: 10,
-    color: '#64748B',
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
     marginTop: 4,
   },
 
   statusBadge: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 7,
   },
 
   activeBadge: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: colors.successSurface,
   },
 
   inactiveBadge: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: colors.errorSurface,
   },
 
   statusText: {
-    fontSize: 9,
+    fontSize: typography.fontSize.xs,
     fontWeight: '800',
   },
 
   activeText: {
-    color: '#15803D',
+    color: colors.successText,
   },
 
   inactiveText: {
-    color: '#B91C1C',
+    color: colors.errorText,
   },
 
   divider: {
     height: 1,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: colors.divider,
     marginVertical: 12,
   },
 
@@ -1201,15 +1213,15 @@ const styles = StyleSheet.create({
   },
 
   infoLabel: {
-    fontSize: 10,
-    color: '#64748B',
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
     fontWeight: '600',
     marginBottom: 5,
   },
 
   infoValue: {
     fontSize: 12,
-    color: '#1E293B',
+    color: colors.textPrimary,
     fontWeight: '700',
     lineHeight: 18,
   },
@@ -1225,16 +1237,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#EFF6FF',
-    borderColor: '#BFDBFE',
+    backgroundColor: colors.primarySurface,
+    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 8,
     paddingVertical: 11,
   },
 
   editButtonText: {
-    color: '#2563EB',
-    fontSize: 10,
+    color: colors.primary,
+    fontSize: typography.fontSize.xs,
     fontWeight: '800',
   },
 
@@ -1244,16 +1256,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
+    backgroundColor: colors.errorSurface,
+    borderColor: colors.errorBorder,
     borderWidth: 1,
     borderRadius: 8,
     paddingVertical: 11,
   },
 
   deleteButtonText: {
-    color: '#DC2626',
-    fontSize: 10,
+    color: colors.error,
+    fontSize: typography.fontSize.xs,
     fontWeight: '800',
   },
 

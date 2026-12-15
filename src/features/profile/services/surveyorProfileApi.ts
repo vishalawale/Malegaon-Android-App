@@ -159,12 +159,7 @@ export const surveyorProfileApi = {
       }
 
       return await surveyorProfileApi.getEmployeeById(employeeId);
-    } catch (error: any) {
-      console.log(
-        'GET EMPLOYEE PROFILE ERROR:',
-        error.response?.data ?? error.message,
-      );
-
+    } catch (error: unknown) {
       throw error;
     }
   },
@@ -182,8 +177,6 @@ export const surveyorProfileApi = {
         `/api/Employees/${employeeId}`,
       );
 
-      console.log('EMPLOYEE DETAIL RESPONSE:', response.data);
-
       const employee = extractEmployee(response.data);
 
       // Get Ward Name from Employee API
@@ -196,28 +189,16 @@ export const surveyorProfileApi = {
 
           wardName = ward.name ?? '';
 
-          console.log('WARD DETAIL:', ward);
-        } catch (wardError: any) {
-          console.log(
-            'WARD FETCH ERROR:',
-            wardError.response?.data ?? wardError.message,
-          );
+        } catch {
+          // A missing ward name should not block profile loading.
         }
       }
-
-      console.log('EMPLOYEE WARD ID:', employee.wardId);
-      console.log('EMPLOYEE WARD NAME:', wardName);
 
       return {
         ...mapEmployeeToProfile(employee),
         wardName,
       };
-    } catch (error: any) {
-      console.log(
-        'GET EMPLOYEE BY ID ERROR:',
-        error.response?.data ?? error.message,
-      );
-
+    } catch (error: unknown) {
       throw error;
     }
   },
@@ -237,15 +218,8 @@ export const surveyorProfileApi = {
         request,
       );
 
-      console.log('EMPLOYEE UPDATE SUCCESS');
-
       return await surveyorProfileApi.getEmployeeById(employeeId);
-    } catch (error: any) {
-      console.log(
-        'UPDATE EMPLOYEE ERROR:',
-        error.response?.data ?? error.message,
-      );
-
+    } catch (error: unknown) {
       throw error;
     }
   },

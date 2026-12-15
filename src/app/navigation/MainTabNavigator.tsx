@@ -11,6 +11,7 @@ import {
 } from 'lucide-react-native';
 
 import type {MainTabParamList} from './types';
+import {colors, radius, controlSize, typography, spacing} from '@shared/theme';
 
 import {HomeScreen} from '@features/home/screens/HomeScreen';
 import {SearchCitizenScreen} from '@features/citizens/screens/SearchCitizenScreen';
@@ -25,14 +26,15 @@ export const MainTabNavigator = () => {
       screenOptions={{
         headerShown: false,
 
-        tabBarActiveTintColor: '#2563EB',
-        tabBarInactiveTintColor: '#94A3B8',
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.mutedText,
 
         tabBarStyle: styles.tabBar,
 
         tabBarLabelStyle: styles.tabBarLabel,
 
         tabBarItemStyle: styles.tabBarItem,
+        tabBarIconStyle: styles.tabBarIcon,
       }}>
 
       {/* Dashboard Tab */}
@@ -42,14 +44,14 @@ export const MainTabNavigator = () => {
         options={{
           tabBarLabel: 'Dashboard',
 
-          tabBarIcon: ({color, size, focused}) => (
+          tabBarIcon: ({color, focused}) => (
             <View
               style={[
                 styles.iconContainer,
                 focused && styles.activeIconContainer,
               ]}>
               <House
-                size={size}
+                size={controlSize.tabIcon}
                 color={color}
                 strokeWidth={focused ? 2.5 : 2}
               />
@@ -65,14 +67,14 @@ export const MainTabNavigator = () => {
         options={{
           tabBarLabel: 'Search',
 
-          tabBarIcon: ({color, size, focused}) => (
+          tabBarIcon: ({color, focused}) => (
             <View
               style={[
                 styles.iconContainer,
                 focused && styles.activeIconContainer,
               ]}>
               <Search
-                size={size}
+                size={controlSize.tabIcon}
                 color={color}
                 strokeWidth={focused ? 2.5 : 2}
               />
@@ -86,15 +88,15 @@ export const MainTabNavigator = () => {
   name="NewSurvey"
   component={AddCitizenScreen}
   options={{
-    tabBarLabel: 'New Survey',
-    tabBarIcon: ({color, size, focused}) => (
+    tabBarLabel: 'Add Citizen',
+    tabBarIcon: ({color, focused}) => (
       <View
         style={[
           styles.iconContainer,
           focused && styles.activeIconContainer,
         ]}>
         <UserPlus
-          size={size}
+          size={controlSize.tabIcon}
           color={color}
           strokeWidth={focused ? 2.5 : 2}
         />
@@ -110,14 +112,14 @@ export const MainTabNavigator = () => {
         options={{
           tabBarLabel: 'Profile',
 
-          tabBarIcon: ({color, size, focused}) => (
+          tabBarIcon: ({color, focused}) => (
             <View
               style={[
                 styles.iconContainer,
                 focused && styles.activeIconContainer,
               ]}>
               <UserRound
-                size={size}
+                size={controlSize.tabIcon}
                 color={color}
                 strokeWidth={focused ? 2.5 : 2}
               />
@@ -132,18 +134,18 @@ export const MainTabNavigator = () => {
 
 const styles = StyleSheet.create({
   tabBar: {
-    height: 72,
-    paddingTop: 6,
-    paddingBottom: 8,
+    minHeight: 76,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
 
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
 
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: colors.border,
 
     elevation: 10,
 
-    shadowColor: '#0F172A',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.06,
     shadowRadius: 8,
     shadowOffset: {
@@ -153,26 +155,30 @@ const styles = StyleSheet.create({
   },
 
   tabBarItem: {
-    paddingHorizontal: 2,
+    minHeight: controlSize.touchTarget,
+    paddingHorizontal: spacing.xxs,
   },
 
   tabBarLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    marginTop: 2,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+    marginTop: spacing.xxs,
   },
 
   iconContainer: {
-    width: 54,
-    height: 30,
+    width: controlSize.touchTarget,
+    height: controlSize.touchTarget,
 
     alignItems: 'center',
     justifyContent: 'center',
 
-    borderRadius: 16,
+    borderRadius: radius.lg,
   },
 
   activeIconContainer: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: colors.primaryLight,
+  },
+  tabBarIcon: {
+    marginTop: spacing.xxs,
   },
 });

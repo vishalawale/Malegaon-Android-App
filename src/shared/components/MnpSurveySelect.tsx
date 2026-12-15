@@ -1,4 +1,4 @@
-
+// Reusable selection field for survey-related options.
 import React, {useState} from 'react';
 import {
   View,
@@ -8,6 +8,7 @@ import {
   Modal,
   FlatList,
 } from 'react-native';
+import {colors, controlSize, radius, spacing, typography} from '../theme';
 
 type Props = {
   label: string;
@@ -77,36 +78,36 @@ export const MnpSurveySelect = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#334155',
-    marginBottom: 7,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+    color: colors.slateText,
+    marginBottom: spacing.xs,
   },
   select: {
-    height: 48,
+    minHeight: controlSize.touchTarget,
     borderWidth: 1,
-    borderColor: '#DCE3EF',
-    borderRadius: 11,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 13,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   value: {
-    fontSize: 14,
-    color: '#1E293B',
+    fontSize: typography.fontSize.xs,
+    color: colors.textPrimary,
   },
   placeholder: {
-    fontSize: 14,
-    color: '#94A3B8',
+    fontSize: typography.fontSize.xs,
+    color: colors.mutedText,
   },
   arrow: {
-    fontSize: 20,
-    color: '#64748B',
+    fontSize: typography.fontSize.lg,
+    color: colors.textSecondary,
   },
   overlay: {
     flex: 1,
@@ -114,34 +115,36 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modal: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    padding: 20,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    padding: spacing.lg,
     maxHeight: '70%',
   },
   title: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#203F91',
-    marginBottom: 15,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.extrabold,
+    color: colors.primary,
+    marginBottom: spacing.md,
   },
   option: {
-    paddingVertical: 15,
+    minHeight: controlSize.touchTarget,
+    paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: colors.divider,
   },
   optionText: {
-    fontSize: 14,
-    color: '#1E293B',
+    fontSize: typography.fontSize.xs,
+    color: colors.textPrimary,
   },
   cancel: {
-    paddingVertical: 15,
+    minHeight: controlSize.touchTarget,
+    paddingVertical: spacing.sm,
     alignItems: 'center',
   },
   cancelText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#203F91',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.primary,
   },
 });

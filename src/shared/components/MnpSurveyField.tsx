@@ -1,4 +1,4 @@
-
+// Reusable survey form field for displaying or collecting survey information.
 import React from 'react';
 import {TextInputProps} from 'react-native';
 import {MnpTextInput} from './MnpTextInput';

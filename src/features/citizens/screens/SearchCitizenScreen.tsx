@@ -3,7 +3,6 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   RefreshControl,
   StatusBar,
   StyleSheet,
@@ -14,14 +13,22 @@ import {
 } from 'react-native';
 
 import {useNavigation} from '@react-navigation/native';
-import {Phone, Plus, Search} from 'lucide-react-native';
+import {BadgeCheck, Clock3, Phone, Plus, Search} from 'lucide-react-native';
 
 import {citizenApi} from '../service/citizenApi';
 import type {Citizen} from '../types/citizenTypes';
 
-import {ScreenContainer} from '@shared/components/ScreenContainer';
-import {MnpCard} from '@shared/components/MnpCard';
-import {MnpDropdown} from '@shared/components/MnpDropdown';
+import {
+  MnpAppHeader,
+  MnpAvatar,
+  MnpButton,
+  MnpCard,
+  MnpDropdown,
+  MnpMessage,
+  ScreenContainer,
+} from '@shared/components';
+import {colors, controlSize, radius, spacing, typography} from '@shared/theme';
+import {BASE_URL} from '@shared/service/apiClient';
 
 type CitizenRecord = Omit<Citizen, 'profilePhoto'> & {
   profilePhoto?: string | null;
@@ -39,7 +46,7 @@ type DropdownOption = {
   label: string;
 };
 
-const API_BASE_URL = 'http://10.0.2.2:5123';
+const API_BASE_URL = BASE_URL;
 
 const extractList = (response: unknown): any[] => {
   if (Array.isArray(response)) {
@@ -202,9 +209,6 @@ export const SearchCitizenScreen = () => {
 
   const [searchText, setSearchText] = useState('');
   const [citizens, setCitizens] = useState<CitizenRecord[]>([]);
-  const [failedProfilePhotos, setFailedProfilePhotos] = useState<Set<number>>(
-    new Set(),
-  );
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
@@ -220,22 +224,15 @@ export const SearchCitizenScreen = () => {
         pageSize: 100,
       });
 
-      console.log('Citizen API Response:', JSON.stringify(response, null, 2));
-
       const normalized = extractList(response)
         .map(normalizeCitizen)
         .filter(item => item.citizenId > 0 && !item.isDeleted);
 
-      console.log('Normalized Citizens:', JSON.stringify(normalized, null, 2));
-
       setCitizens(normalized);
-      setFailedProfilePhotos(new Set());
-
       if (normalized.length === 0) {
         setErrorMessage('No citizens available');
       }
     } catch (error: any) {
-      console.log('Citizen List Error:', error);
       setCitizens([]);
       setErrorMessage(
         error?.response?.data?.message ??
@@ -348,6 +345,8 @@ export const SearchCitizenScreen = () => {
     return (
       <TouchableOpacity
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={`View ${item.name || 'citizen'} details`}
         onPress={() => {
           navigation.navigate('CitizenDetail', {
             citizen: item,
@@ -356,33 +355,11 @@ export const SearchCitizenScreen = () => {
         }}>
         <MnpCard style={styles.citizenCard}>
           <View style={styles.cardTop}>
-            <View style={styles.avatar}>
-              {item.profilePhotoUrl &&
-              !failedProfilePhotos.has(item.citizenId) ? (
-                <Image
-                  source={{uri: item.profilePhotoUrl, cache: 'reload'}}
-                  style={styles.avatarImage}
-                  resizeMode="cover"
-                  onLoad={() =>
-                    console.log('Profile Photo Loaded:', item.profilePhotoUrl)
-                  }
-                  onError={error => {
-                    console.log('Profile Photo Failed:', {
-                      citizenId: item.citizenId,
-                      url: item.profilePhotoUrl,
-                      error: error.nativeEvent,
-                    });
-                    setFailedProfilePhotos(previous => {
-                      const updated = new Set(previous);
-                      updated.add(item.citizenId);
-                      return updated;
-                    });
-                  }}
-                />
-              ) : (
-                <Text style={styles.initials}>{getInitials(item.name)}</Text>
-              )}
-            </View>
+            <MnpAvatar
+              uri={item.profilePhotoUrl}
+              initials={getInitials(item.name)}
+              size={controlSize.touchTarget + spacing.xs}
+            />
 
             <View style={styles.citizenInfo}>
               <Text numberOfLines={1} style={styles.citizenName}>
@@ -401,6 +378,11 @@ export const SearchCitizenScreen = () => {
                   styles.statusBadge,
                   isVerified ? styles.verifiedBadge : styles.pendingBadge,
                 ]}>
+                {isVerified ? (
+                  <BadgeCheck size={16} color={colors.successText} />
+                ) : (
+                  <Clock3 size={16} color={colors.warning} />
+                )}
                 <Text
                   style={[
                     styles.statusText,
@@ -416,7 +398,7 @@ export const SearchCitizenScreen = () => {
 
           <View style={styles.detailsRow}>
             <View style={styles.phoneContainer}>
-              <Phone size={14} color="#3159A5" />
+              <Phone size={14} color={colors.primary} />
               <Text style={styles.phoneText}>
                 {item.mobile || 'No mobile'}
               </Text>
@@ -436,26 +418,17 @@ export const SearchCitizenScreen = () => {
 
   const listHeader = (
     <View>
-      <View style={styles.topHeader}>
-        <View style={styles.headerTopRow}>
-          <View style={styles.headerTextContainer}>
-            <Text style={styles.headerTitle}>Search Citizen</Text>
-            <Text style={styles.headerSubtitle}>
-              Find & verify Nagar Panchayat records
-            </Text>
-          </View>
-
-          <View style={styles.emptyBadge}>
-            <Text style={styles.emptyBadgeText}>Citizen Search</Text>
-          </View>
-        </View>
-
+      <MnpAppHeader
+        title="Search citizens"
+        subtitle="Find and review Nagar Panchayat records"
+      />
+      <View style={styles.searchSection}>
         <View style={styles.searchContainer}>
-          <Search size={19} color="#244B91" />
+          <Search size={controlSize.icon} color={colors.primary} />
           <TextInput
             style={styles.searchInput}
             placeholder="Name, Marathi, mobile, MNP ID, Aadhaar..."
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={colors.textSecondary}
             value={searchText}
             onChangeText={setSearchText}
             returnKeyType="search"
@@ -491,19 +464,20 @@ export const SearchCitizenScreen = () => {
         {isLoading && citizens.length === 0 && (
           <ActivityIndicator
             size="large"
-            color="#244B91"
+            color={colors.primary}
             style={styles.loader}
           />
         )}
 
         {!!errorMessage && !isLoading && (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>{errorMessage}</Text>
-            <TouchableOpacity
+            <MnpMessage message={errorMessage} type="error" />
+            <MnpButton
+              title="Try again"
+              variant="outline"
               onPress={fetchCitizens}
-              style={styles.retryButton}>
-              <Text style={styles.retryText}>Try Again</Text>
-            </TouchableOpacity>
+              style={styles.retryButton}
+            />
           </View>
         )}
       </View>
@@ -511,7 +485,7 @@ export const SearchCitizenScreen = () => {
   );
 
   return (
-    <ScreenContainer backgroundColor="#203F91">
+    <ScreenContainer>
       <StatusBar barStyle="light-content" />
 
       <View style={styles.container}>
@@ -529,11 +503,11 @@ export const SearchCitizenScreen = () => {
             <RefreshControl
               refreshing={isLoading}
               onRefresh={fetchCitizens}
-              colors={['#244B91']}
+              colors={[colors.primary]}
             />
           }
           ListEmptyComponent={
-  !isLoading ? (
+  !isLoading && !errorMessage ? (
     <View style={styles.emptyContainer}>
       <Text style={styles.emptyMessage}>
         No citizens found
@@ -546,9 +520,11 @@ export const SearchCitizenScreen = () => {
 
         <TouchableOpacity
           activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Add citizen"
           style={styles.addButton}
           onPress={() => navigation.navigate('NewSurvey')}>
-          <Plus size={19} color="#FFFFFF" />
+          <Plus size={controlSize.icon} color={colors.onPrimary} />
           <Text style={styles.addButtonText}>Add Citizen</Text>
         </TouchableOpacity>
       </View>
@@ -559,99 +535,66 @@ export const SearchCitizenScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
   },
   listContent: {
-    paddingBottom: 12,
+    paddingBottom: spacing.md,
   },
-  topHeader: {
-    backgroundColor: '#203F91',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 15,
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 13,
-  },
-  headerTextContainer: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  headerSubtitle: {
-    fontSize: 11,
-    color: '#DCE6FF',
-    marginTop: 4,
-  },
-  emptyBadge: {
-    backgroundColor: 'rgba(255,255,255,0.13)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 10,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    marginLeft: 8,
-  },
-  emptyBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '600',
+  searchSection: {
+    padding: spacing.md,
+    backgroundColor: colors.surface,
   },
   searchContainer: {
-    height: 40,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    paddingHorizontal: 13,
+    minHeight: controlSize.touchTarget,
+    backgroundColor: colors.background,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   searchInput: {
     flex: 1,
-    height: 40,
-    marginLeft: 9,
+    minHeight: controlSize.touchTarget,
+    marginLeft: spacing.sm,
     paddingVertical: 0,
     paddingHorizontal: 0,
-    fontSize: 12,
-    color: '#0F172A',
+    fontSize: typography.fontSize.xs,
+    color: colors.textPrimary,
   },
   content: {
-    paddingHorizontal: 15,
-    paddingTop: 10,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
   },
   filterRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: 13,
+    gap: spacing.xs,
+    marginBottom: spacing.md,
   },
   filterChip: {
     flex: 1,
-    minHeight: 31,
-    paddingHorizontal: 4,
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
+    minHeight: controlSize.touchTarget,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   activeFilterChip: {
-    backgroundColor: '#244B91',
-    borderColor: '#244B91',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   filterText: {
-    fontSize: 9,
-    fontWeight: '700',
-    color: '#475569',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+    color: colors.textSecondary,
   },
   activeFilterText: {
-    color: '#FFFFFF',
+    color: colors.onPrimary,
   },
   wardContainer: {
     width: 94,
@@ -660,98 +603,83 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: spacing.sm,
   },
   sectionTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#172B4D',
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.extrabold,
+    color: colors.navyText,
   },
   countText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#3159A5',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+    color: colors.primary,
   },
   citizenCard: {
     marginHorizontal: 15,
-    marginBottom: 10,
-    padding: 13,
-    borderRadius: 17,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
+    marginBottom: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: '#244B91',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
-  },
-  initials: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
   citizenInfo: {
     flex: 1,
-    marginLeft: 10,
-    marginRight: 5,
+    marginLeft: spacing.sm,
+    marginRight: spacing.xs,
   },
   citizenName: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#172B4D',
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.extrabold,
+    color: colors.navyText,
   },
   marathiName: {
-    fontSize: 10,
-    color: '#64748B',
-    marginTop: 3,
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+    marginTop: spacing.xxs,
   },
   statusBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 15,
+    minHeight: controlSize.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.full,
   },
   verifiedBadge: {
-    backgroundColor: '#E4F8EF',
+    backgroundColor: colors.successSurface,
     borderWidth: 1,
-    borderColor: '#B6EBD1',
+    borderColor: colors.success,
   },
   pendingBadge: {
-    backgroundColor: '#FFF8E5',
+    backgroundColor: colors.warningSurface,
     borderWidth: 1,
-    borderColor: '#F5E5A8',
+    borderColor: colors.accentGold,
   },
   statusText: {
-    fontSize: 9,
-    fontWeight: '700',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
   },
   verifiedText: {
-    color: '#15803D',
+    color: colors.successText,
   },
   pendingText: {
-    color: '#B45309',
+    color: colors.warning,
   },
   cardDivider: {
     height: 1,
-    backgroundColor: '#EDF1F5',
-    marginVertical: 10,
+    backgroundColor: colors.divider,
+    marginVertical: spacing.sm,
   },
   detailsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 5,
+    gap: spacing.xs,
   },
   phoneContainer: {
     flexDirection: 'row',
@@ -759,82 +687,83 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   phoneText: {
-    fontSize: 11,
-    color: '#475569',
-    marginLeft: 5,
+    fontSize: typography.fontSize.xs,
+    color: colors.slateText,
+    marginLeft: spacing.xs,
   },
   propertyBadge: {
     maxWidth: '58%',
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-    borderRadius: 10,
+    backgroundColor: colors.cardMuted,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
   },
   propertyText: {
-    fontSize: 9,
-    color: '#64748B',
-    fontWeight: '600',
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+    fontWeight: typography.fontWeight.semibold,
   },
   emptyContainer: {
   flex: 1,
   alignItems: 'center',
   justifyContent: 'center',
-  paddingVertical: 30,
+  paddingVertical: spacing.xl,
 },
 
 emptyMessage: {
-  fontSize: 15,
-  color: '#6B7280',
+  fontSize: typography.fontSize.sm,
+  color: colors.textSecondary,
   textAlign: 'center',
 },
   noDataTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#172B4D',
-    marginTop: 12,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.navyText,
+    marginTop: spacing.md,
   },
   noDataSubtitle: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 5,
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
   },
   errorContainer: {
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: spacing.md,
   },
   errorText: {
-    color: '#DC2626',
-    fontSize: 12,
+    color: colors.error,
+    fontSize: typography.fontSize.xs,
     textAlign: 'center',
   },
   retryButton: {
-    padding: 10,
+    minHeight: controlSize.touchTarget,
+    justifyContent: 'center',
   },
   retryText: {
-    color: '#244B91',
-    fontSize: 12,
-    fontWeight: '700',
+    color: colors.primary,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
   },
   loader: {
-    marginVertical: 15,
+    marginVertical: spacing.md,
   },
   listFooter: {
-    height: 85,
+    height: controlSize.touchTarget + spacing.xl,
   },
   addButton: {
     position: 'absolute',
-    right: 16,
-    bottom: 12,
-    minHeight: 43,
-    backgroundColor: '#C65312',
-    borderRadius: 24,
-    paddingHorizontal: 15,
+    right: spacing.md,
+    bottom: spacing.sm,
+    minHeight: controlSize.touchTarget + spacing.xs,
+    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
+    gap: spacing.sm,
     elevation: 6,
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.18,
     shadowRadius: 5,
     shadowOffset: {
@@ -843,8 +772,8 @@ emptyMessage: {
     },
   },
   addButtonText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
+    color: colors.onPrimary,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.extrabold,
   },
 });

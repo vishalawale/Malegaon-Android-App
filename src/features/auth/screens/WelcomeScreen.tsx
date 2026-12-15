@@ -124,7 +124,7 @@ export const WelcomeScreen: React.FC<Props> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAF5E6',
+    backgroundColor: colors.creamBackground,
     overflow: 'hidden',
   },
 

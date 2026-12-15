@@ -1,3 +1,4 @@
+// Provides common screen layout, background, spacing and safe-area handling.
 import React from 'react';
 
 import {
@@ -19,7 +20,7 @@ interface ScreenContainerProps {
 export const ScreenContainer: React.FC<ScreenContainerProps> = ({
   children,
   backgroundColor = colors.background,
-  statusBarBackgroundColor = '#233F91',
+  statusBarBackgroundColor = colors.header,
   style,
 }) => {
   const insets = useSafeAreaInsets();
@@ -55,7 +56,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#1769AA',
+    backgroundColor: colors.headerBlue,
   },
 
   container: {

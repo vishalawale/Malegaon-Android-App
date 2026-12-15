@@ -2,7 +2,6 @@
 import React, {useEffect, useState} from 'react';
 
 import {
-  Image,
   KeyboardAvoidingView,
   PermissionsAndroid,
   Platform,
@@ -10,7 +9,6 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
@@ -21,13 +19,6 @@ import {
   ImagePickerResponse,
 } from 'react-native-image-picker';
 
-import {
-  Camera,
-  ImagePlus,
-  Trash2,
-  UserPlus,
-} from 'lucide-react-native';
-
 import {useNavigation, useRoute} from '@react-navigation/native';
 import {
   ScreenContainer,
@@ -37,7 +28,11 @@ import {
   MnpTextInput,
   MnpSelectModal,
   MnpButton,
+  MnpMessage,
+  MnpPhotoPicker,
+  MnpSwitchRow,
 } from '@shared/components';
+import {colors, controlSize, radius, spacing, typography} from '@shared/theme';
 
 import {citizenApi} from '../service/citizenApi';
 
@@ -581,7 +576,7 @@ export const AddCitizenScreen = () => {
   // =====================================
 
   return (
-    <ScreenContainer backgroundColor="#F5F7FC">
+    <ScreenContainer>
       <StatusBar barStyle="light-content" />
 
       <KeyboardAvoidingView
@@ -614,63 +609,13 @@ export const AddCitizenScreen = () => {
 
             {/* PROFILE PHOTO */}
 
-            <View style={styles.photoContainer}>
-              {form.ProfilePhoto?.uri ? (
-                <Image
-                  source={{uri: form.ProfilePhoto.uri}}
-                  style={styles.photoImage}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={styles.photoPlaceholder}>
-                  <UserPlus size={30} color="#203F91" />
-                </View>
-              )}
-
-              <View style={styles.photoTextContainer}>
-                <Text style={styles.photoTitle}>
-                  Profile Photo
-                </Text>
-
-                <Text style={styles.photoSubtitle}>
-                  {form.ProfilePhoto
-                    ? form.ProfilePhoto.name
-                    : 'Optional profile photo'}
-                </Text>
-
-                <View style={styles.photoActionRow}>
-                  <Pressable
-                    style={styles.photoActionButton}
-                    onPress={handleChooseGallery}>
-                    <ImagePlus size={16} color="#203F91" />
-                    <Text style={styles.photoActionText}>
-                      Gallery
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={styles.photoActionButton}
-                    onPress={handleOpenCamera}>
-                    <Camera size={16} color="#203F91" />
-                    <Text style={styles.photoActionText}>
-                      Camera
-                    </Text>
-                  </Pressable>
-
-                  {form.ProfilePhoto && (
-                    <Pressable
-                      style={styles.photoRemoveButton}
-                      onPress={handleRemovePhoto}>
-                      <Trash2 size={16} color="#DC2626" />
-                    </Pressable>
-                  )}
-                </View>
-
-                <Text style={styles.photoNote}>
-                  JPG, PNG, WEBP • Maximum 5 MB
-                </Text>
-              </View>
-            </View>
+            <MnpPhotoPicker
+              uri={form.ProfilePhoto?.uri}
+              fileName={form.ProfilePhoto?.name}
+              onGalleryPress={handleChooseGallery}
+              onCameraPress={handleOpenCamera}
+              onRemovePress={handleRemovePhoto}
+            />
 
             {/* PERSONAL DETAILS */}
 
@@ -832,81 +777,30 @@ export const AddCitizenScreen = () => {
 
             {/* DEFAULT ADDRESS */}
 
-            <View style={styles.switchRow}>
-              <View style={styles.switchTextContainer}>
-                <Text style={styles.switchTitle}>
-                  Default Address
-                </Text>
-
-                <Text style={styles.switchSubtitle}>
-                  Set as citizen's default address
-                </Text>
-              </View>
-
-              <Switch
-                value={form.IsDefault}
-                onValueChange={value =>
-                  updateField('IsDefault', value)
-                }
-                trackColor={{
-                  false: '#CBD5E1',
-                  true: '#93C5FD',
-                }}
-                thumbColor={
-                  form.IsDefault ? '#203F91' : '#F8FAFC'
-                }
-              />
-            </View>
+            <MnpSwitchRow
+              title="Default Address"
+              subtitle="Set as citizen's default address"
+              value={form.IsDefault}
+              onValueChange={value => updateField('IsDefault', value)}
+            />
 
             {/* ADDRESS STATUS */}
 
-            <View style={styles.switchRow}>
-              <View style={styles.switchTextContainer}>
-                <Text style={styles.switchTitle}>
-                  Address Status
-                </Text>
-
-                <Text style={styles.switchSubtitle}>
-                  Active / Inactive
-                </Text>
-              </View>
-
-              <Switch
-                value={form.AddressStatus}
-                onValueChange={value =>
-                  updateField('AddressStatus', value)
-                }
-                trackColor={{
-                  false: '#CBD5E1',
-                  true: '#93C5FD',
-                }}
-                thumbColor={
-                  form.AddressStatus ? '#203F91' : '#F8FAFC'
-                }
-              />
-            </View>
+            <MnpSwitchRow
+              title="Address Status"
+              subtitle="Active / Inactive"
+              value={form.AddressStatus}
+              onValueChange={value => updateField('AddressStatus', value)}
+            />
           </MnpCard>
 
           {/* API MESSAGE */}
 
           {!!message && (
-            <View
-              style={[
-                styles.messageBox,
-                messageType === 'success'
-                  ? styles.successMessage
-                  : styles.errorMessage,
-              ]}>
-              <Text
-                style={[
-                  styles.messageText,
-                  messageType === 'success'
-                    ? styles.successText
-                    : styles.errorMessageText,
-                ]}>
-                {message}
-              </Text>
-            </View>
+            <MnpMessage
+              message={message}
+              type={messageType === 'success' ? 'success' : 'error'}
+            />
           )}
 
           {/* SAVE BUTTON */}
@@ -935,187 +829,53 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
-    padding: 14,
-    paddingBottom: 25,
-  },
-
-  photoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 13,
-    backgroundColor: '#F1F5FF',
-    marginBottom: 18,
-  },
-
-  photoPlaceholder: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#DBEAFE',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  photoImage: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#DBEAFE',
-  },
-
-  photoTextContainer: {
-    marginLeft: 12,
-    flex: 1,
-  },
-
-  photoTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-
-  photoSubtitle: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 3,
-  },
-
-  photoActionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 7,
-    marginTop: 8,
-  },
-
-  photoActionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    paddingHorizontal: 9,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-
-  photoActionText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#203F91',
-  },
-
-  photoRemoveButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: '#FEE2E2',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  photoNote: {
-    fontSize: 10,
-    color: '#B45309',
-    marginTop: 4,
+    padding: spacing.md,
+    paddingBottom: spacing.lg,
   },
 
   fieldContainer: {
-    marginBottom: 15,
+    marginBottom: spacing.md,
   },
 
   label: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#334155',
-    marginBottom: 7,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.slateText,
+    marginBottom: spacing.xs,
   },
 
   languageRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.sm,
   },
 
   languageButton: {
     flex: 1,
-    paddingVertical: 12,
+    minHeight: controlSize.touchTarget,
+    paddingVertical: spacing.sm,
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: '#DCE3EF',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
 
   selectedLanguage: {
-    borderColor: '#203F91',
-    backgroundColor: '#EEF2FF',
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
   },
 
   languageText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#64748B',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+    color: colors.textSecondary,
   },
 
   selectedLanguageText: {
-    color: '#203F91',
-  },
-
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-  },
-
-  switchTextContainer: {
-    flex: 1,
-  },
-
-  switchTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
-  },
-
-  switchSubtitle: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 3,
-  },
-
-  messageBox: {
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 13,
-  },
-
-  successMessage: {
-    backgroundColor: '#DCFCE7',
-  },
-
-  errorMessage: {
-    backgroundColor: '#FEE2E2',
-  },
-
-  messageText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-
-  successText: {
-    color: '#166534',
-  },
-
-  errorMessageText: {
-    color: '#B91C1C',
+    color: colors.primary,
   },
 
   bottomSpace: {
-    height: 20,
+    height: spacing.lg - spacing.xs,
   },
 });

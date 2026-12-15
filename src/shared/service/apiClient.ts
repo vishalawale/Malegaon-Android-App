@@ -3,7 +3,12 @@ import axios from 'axios';
 import * as Keychain from 'react-native-keychain';
 
 // Local Android Emulator API
-export const BASE_URL = 'http://10.0.2.2:5123';
+export const BASE_URL = 'http://10.0.2.2:5123';   //for http
+let unauthorizedHandler: (() => void) | null = null;
+
+export const setUnauthorizedHandler = (handler: (() => void) | null) => {
+  unauthorizedHandler = handler;
+};
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
@@ -30,11 +35,8 @@ apiClient.interceptors.request.use(
         }
       }
 
-      console.log('API REQUEST:', config.method, config.url);
-
       return config;
     } catch (error) {
-      console.log('TOKEN READ ERROR');
       return Promise.reject(error);
     }
   },
@@ -44,15 +46,18 @@ apiClient.interceptors.request.use(
 // API Response Handling
 apiClient.interceptors.response.use(
   response => {
-    console.log('API SUCCESS:', response.status, response.config.url);
     return response;
   },
-  error => {
-    console.log('API ERROR MESSAGE:', error.message);
-    console.log('API ERROR DATA:', error.response?.data);
-    console.log('API STATUS:', error.response?.status);
-    console.log('API URL:', error.config?.url);
-
+  async error => {
+    if (error.response?.status === 401) {
+      await Keychain.resetGenericPassword({
+        service: 'citizen-services-auth',
+      }).catch(() => undefined);
+      await Keychain.resetGenericPassword({
+        service: 'citizen-services-session',
+      }).catch(() => undefined);
+      unauthorizedHandler?.();
+    }
     return Promise.reject(error);
   },
 );

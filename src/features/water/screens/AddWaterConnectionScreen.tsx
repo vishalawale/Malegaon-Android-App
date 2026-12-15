@@ -25,6 +25,7 @@ import {
 } from '@shared/components';
 
 import {waterConnectionApi} from '../services/waterConnectionApi';
+import {colors, radius, spacing, typography} from '@shared/theme';
 
 import type {
   WaterConnectionCreateRequest,
@@ -316,7 +317,7 @@ export const AddWaterConnectionScreen = ({
     }
 
     return (
-      <ScreenContainer backgroundColor="#FBF5EC">
+      <ScreenContainer>
         {missingConsumerContent}
       </ScreenContainer>
     );
@@ -547,7 +548,7 @@ export const AddWaterConnectionScreen = ({
 
   // Standalone Navigation Screen
   return (
-    <ScreenContainer backgroundColor="#FBF5EC">
+    <ScreenContainer>
       <MnpAppHeader
         title="Add Water Connection"
         subtitle="पाणी जोडणी नोंदणी"
@@ -576,30 +577,30 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.slateText,
     marginTop: 12,
-    marginBottom: 7,
+    marginBottom: spacing.xs,
   },
 
   readOnly: {
-    padding: 12,
+    padding: spacing.md,
     borderWidth: 1,
-    borderColor: '#D9DEE8',
-    borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    backgroundColor: colors.cardMuted,
   },
 
   value: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1E293B',
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textPrimary,
   },
 
   subValue: {
-    fontSize: 12,
-    color: '#64748B',
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
     marginTop: 4,
   },
 
@@ -612,15 +613,15 @@ const styles = StyleSheet.create({
 
   toggle: {
     fontSize: 16,
-    color: '#501900',
-    fontWeight: '700',
-    padding: 10,
+    color: colors.primary,
+    fontWeight: typography.fontWeight.bold,
+    padding: spacing.sm,
   },
 
   actions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 20,
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
 
   button: {
@@ -628,8 +629,8 @@ const styles = StyleSheet.create({
   },
 
   errorText: {
-    color: '#DC2626',
-    fontSize: 14,
-    marginVertical: 16,
+    color: colors.error,
+    fontSize: typography.fontSize.xs,
+    marginVertical: spacing.md,
   },
 });
