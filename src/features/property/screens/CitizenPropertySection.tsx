@@ -3,6 +3,7 @@ import React, {
   useEffect,
   useState,
 } from 'react';
+import {useTranslation} from 'react-i18next';
 
 import {
   View,
@@ -30,6 +31,7 @@ import {
   MnpButton,
 } from '@shared/components';
 import {colors, radius, spacing, typography} from '@shared/theme';
+import {translateDisplayValue} from '@shared/localization/displayValue';
 
 import {propertyApi} from
   '@features/property/services/propertyApi';
@@ -180,6 +182,7 @@ const isDeletedProperty = (property: any) => {
 export const CitizenPropertySection = ({
   citizen,
 }: Props) => {
+  const {t, i18n} = useTranslation();
 
   // ------------------------------------------------
   // CITIZEN ID
@@ -230,7 +233,7 @@ export const CitizenPropertySection = ({
   ) => {
     if (!Number.isFinite(citizenId) || citizenId <= 0) {
       setProperties([]);
-      setError('Invalid Citizen ID.');
+      setError(t('citizenProperty.errors.invalidCitizenId'));
       return;
     }
 
@@ -292,14 +295,14 @@ export const CitizenPropertySection = ({
         error?.response?.data?.message ||
         error?.response?.data?.title ||
         error?.message ||
-        'Unable to load properties.',
+        t('citizenProperty.errors.loadProperties'),
       );
 
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [citizenId]);
+  }, [citizenId, t]);
 
   // ------------------------------------------------
   // INITIAL LOAD
@@ -345,8 +348,8 @@ export const CitizenPropertySection = ({
 
     if (!propertyId || propertyId <= 0) {
       Alert.alert(
-        'Error',
-        'Invalid Property ID.',
+        t('common.error'),
+        t('citizenProperty.errors.invalidPropertyId'),
       );
       return;
     }
@@ -371,7 +374,7 @@ export const CitizenPropertySection = ({
         Array.isArray(propertyDetails)
       ) {
         throw new Error(
-          'Property details not found.',
+          t('citizenProperty.errors.propertyDetailsNotFound'),
         );
       }
 
@@ -388,7 +391,7 @@ export const CitizenPropertySection = ({
         returnedId !== propertyId
       ) {
         throw new Error(
-          'Received property details for a different Property ID.',
+          t('citizenProperty.errors.differentPropertyId'),
         );
       }
 
@@ -402,11 +405,11 @@ export const CitizenPropertySection = ({
       );
 
       Alert.alert(
-        'Error',
+        t('common.error'),
         error?.response?.data?.message ||
         error?.response?.data?.title ||
         error?.message ||
-        'Unable to load property details.',
+        t('citizenProperty.errors.loadPropertyDetails'),
       );
 
     } finally {
@@ -434,28 +437,28 @@ export const CitizenPropertySection = ({
       getField(
         property,
         ['propertyNumber'],
-        'this property',
+        t('citizenProperty.labels.thisProperty'),
       ),
     );
 
     if (!propertyId || propertyId <= 0) {
       Alert.alert(
-        'Error',
-        'Invalid Property ID.',
+        t('common.error'),
+        t('citizenProperty.errors.invalidPropertyId'),
       );
       return;
     }
 
     Alert.alert(
-      'Delete Property',
-      `Are you sure you want to delete ${propertyNumber}?`,
+      t('citizenProperty.alerts.deleteTitle'),
+      t('citizenProperty.alerts.deleteConfirm', {propertyNumber}),
       [
         {
-          text: 'Cancel',
+          text: t('common.cancel'),
           style: 'cancel',
         },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
 
           onPress: async () => {
@@ -467,8 +470,8 @@ export const CitizenPropertySection = ({
               );
 
               Alert.alert(
-                'Success',
-                'Property deleted successfully.',
+                t('common.success'),
+                t('citizenProperty.alerts.deleteSuccess'),
               );
 
               // RELOAD PROPERTY LIST
@@ -482,11 +485,11 @@ export const CitizenPropertySection = ({
               );
 
               Alert.alert(
-                'Error',
+                t('common.error'),
                 error?.response?.data?.message ||
                 error?.response?.data?.title ||
                 error?.message ||
-                'Unable to delete property.',
+                t('citizenProperty.errors.deleteProperty'),
               );
 
             } finally {
@@ -560,7 +563,7 @@ export const CitizenPropertySection = ({
           />
 
           <Text style={styles.loadingText}>
-            Loading Citizen Properties...
+            {t('citizenProperty.loading')}
           </Text>
         </View>
       </MnpCard>
@@ -581,8 +584,8 @@ export const CitizenPropertySection = ({
         <View style={styles.sectionHeader}>
           <View style={styles.headerInfo}>
             <MnpSectionTitle
-              title="मालमत्ता (Property)"
-              subtitle="नागरिकाच्या मालमत्तेची माहिती"
+              title={t("citizenProperty.title")}
+              subtitle={t("citizenProperty.subtitle")}
             />
           </View>
 
@@ -616,7 +619,7 @@ export const CitizenPropertySection = ({
           />
 
           <Text style={styles.addPropertyButtonText}>
-            मालमत्ता जोडा (Add Property)
+            {t('citizenProperty.addProperty')}
           </Text>
 
         </Pressable>
@@ -625,7 +628,7 @@ export const CitizenPropertySection = ({
 
         <View style={styles.countRow}>
           <Text style={styles.countLabel}>
-            एकूण मालमत्ता (Total Properties)
+            {t('citizenProperty.totalProperties')}
           </Text>
 
           <View style={styles.countBadge}>
@@ -646,7 +649,7 @@ export const CitizenPropertySection = ({
             <Pressable
               onPress={() => loadProperties()}>
               <Text style={styles.retryText}>
-                Retry
+                {t('common.retry')}
               </Text>
             </Pressable>
           </View>
@@ -665,21 +668,19 @@ export const CitizenPropertySection = ({
             </View>
 
             <Text style={styles.emptyTitle}>
-              कोणतीही मालमत्ता उपलब्ध नाही
+              {t('citizenProperty.empty.title')}
             </Text>
 
             <Text style={styles.emptyMessage}>
-              या नागरिकासाठी अद्याप मालमत्तेची नोंदणी
-              केलेली नाही.
+              {t('citizenProperty.empty.message')}
             </Text>
 
             <Text style={styles.emptyMessage}>
-              नवीन मालमत्ता जोडण्यासाठी Add Property
-              बटणावर क्लिक करा.
+              {t('citizenProperty.empty.addHint')}
             </Text>
 
             <MnpButton
-              title="Add Property"
+              title={t("citizenProperty.addProperty")}
               variant="primary"
               onPress={handleAddProperty}
             />
@@ -773,7 +774,7 @@ export const CitizenPropertySection = ({
                       </Text>
 
                       <Text style={styles.propertyType}>
-                        {String(propertyType)}
+                        {translateDisplayValue(propertyType, t)}
                       </Text>
                     </View>
 
@@ -796,7 +797,7 @@ export const CitizenPropertySection = ({
                             ? styles.activeText
                             : styles.inactiveText,
                         ]}>
-                        {String(status)}
+                        {translateDisplayValue(status, t)}
                       </Text>
                     </View>
 
@@ -810,29 +811,29 @@ export const CitizenPropertySection = ({
 
                     <View style={styles.infoItem}>
                       <Text style={styles.infoLabel}>
-                        Property Type
+                        {t('citizenProperty.fields.propertyType')}
                       </Text>
 
                       <Text style={styles.infoValue}>
-                        {String(propertyType)}
+                        {translateDisplayValue(propertyType, t)}
                       </Text>
                     </View>
 
                     <View style={styles.infoItem}>
                       <Text style={styles.infoLabel}>
-                        Area (Sq. Ft.)
+                        {t('citizenProperty.fields.area')}
                       </Text>
 
                       <Text style={styles.infoValue}>
                         {area !== null
-                          ? `${Number(area).toLocaleString('en-IN')} Sq. Ft.`
+                          ? `${Number(area).toLocaleString(i18n.language === 'mr' ? 'mr-IN' : 'en-IN')} ${t('citizenProperty.fields.areaUnit')}`
                           : '-'}
                       </Text>
                     </View>
 
                     <View style={styles.addressItem}>
                       <Text style={styles.infoLabel}>
-                        Property Address
+                        {t('citizenProperty.fields.propertyAddress')}
                       </Text>
 
                       <Text style={styles.infoValue}>
@@ -842,7 +843,7 @@ export const CitizenPropertySection = ({
 
                     <View style={styles.infoItem}>
                       <Text style={styles.infoLabel}>
-                        Plot Number
+                        {t('citizenProperty.fields.plotNumber')}
                       </Text>
 
                       <Text style={styles.infoValue}>
@@ -858,7 +859,7 @@ export const CitizenPropertySection = ({
 
                     <View style={styles.infoItem}>
                       <Text style={styles.infoLabel}>
-                        Zone Number
+                        {t('citizenProperty.fields.zoneNumber')}
                       </Text>
 
                       <Text style={styles.infoValue}>
@@ -874,7 +875,7 @@ export const CitizenPropertySection = ({
 
                     <View style={styles.addressItem}>
                       <Text style={styles.infoLabel}>
-                        Construction Type
+                        {t('citizenProperty.fields.constructionType')}
                       </Text>
 
                       <Text style={styles.infoValue}>
@@ -922,7 +923,7 @@ export const CitizenPropertySection = ({
                       )}
 
                       <Text style={styles.editButtonText}>
-                        Edit Property
+{t('citizenProperty.actions.edit')}
                       </Text>
 
                     </Pressable>
@@ -953,7 +954,7 @@ export const CitizenPropertySection = ({
                       )}
 
                       <Text style={styles.deleteButtonText}>
-                        Delete Property
+{t('citizenProperty.actions.delete')}
                       </Text>
 
                     </Pressable>

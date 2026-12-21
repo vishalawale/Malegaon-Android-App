@@ -6,7 +6,7 @@ import {
   authApi,
   LoginRequest,
   LoginResponse,
-} from '@shared/service/authApi';
+} from '@shared/service/auth/authApi';
 import {setUnauthorizedHandler} from '@shared/service/apiClient';
 
 const TOKEN_SERVICE = 'citizen-services-auth';
@@ -133,7 +133,10 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       if (apiError.response?.status === 401) {
         message = 'Invalid email or password.';
-      } else if (apiError.response?.status === 403) {
+
+
+      
+}else if (apiError.response?.status === 403) {
         message = 'Access denied.';
       } else if (apiError.code === 'ECONNABORTED') {
         message = 'Request timed out. Please try again.';

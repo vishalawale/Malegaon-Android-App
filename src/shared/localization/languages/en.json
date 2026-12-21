@@ -1,4 +1,3 @@
-
 {
   "common": {
     "save": "Save",
@@ -9,12 +8,48 @@
     "update": "Update",
     "delete": "Delete",
     "back": "Back",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "viewAll": "View All",
+    "retry": "Retry",
+    "logout": "Logout",
+    "edit": "Edit",
+    "error": "Error",
+    "success": "Success",
+    "noData": "No data available",
+    "select": "Select",
+    "municipalLogo": "Municipal council logo",
+    "greeting": "Hello, {{name}}",
+    "assignedZone": "Assigned Zone: {{zone}}",
+    "wardNumber": "Ward {{number}}",
+    "id": "ID: {{id}}",
+    "gps": "GPS",
+    "gpsReady": "GPS Ready",
+    "notifications": "Notifications"
   },
   "auth": {
     "login": "Login",
     "email": "Email",
     "password": "Password"
+  },
+  "dashboard": {
+    "title": "Dashboard Overview",
+    "subtitle": "Your field survey summary",
+    "citizens": "Citizens",
+    "wards": "Wards",
+    "properties": "Properties",
+    "waterConnections": "Water Connections",
+    "recentCitizens": "Recent Citizens",
+    "latestRecords": "Latest records added by you",
+    "viewAll": "View All",
+    "addCitizen": "Add Citizen",
+    "searchCitizens": "Search Citizens",
+    "noRecentCitizens": "No recent citizens to show",
+    "nameUnavailable": "Name unavailable",
+    "mobileUnavailable": "Mobile unavailable",
+    "surveyor": "Surveyor",
+    "loadError": "Unable to load dashboard data. Please try again.",
+    "openDirectory": "Open citizen directory",
+    "loadingRecent": "Loading recent citizens"
   },
   "citizen": {
     "title": "Citizen Management",
@@ -33,9 +68,569 @@
     "addConnection": "Add Connection"
   },
   "profile": {
-    "title": "Profile",
-    "language": "Select Language",
+    "title": "My Profile",
+    "language": "App Language",
     "marathi": "Marathi",
-    "english": "English"
+    "english": "English",
+    "personalInformation": "Personal Information",
+    "fullName": "Full Name",
+    "mobileNumber": "Mobile Number",
+    "emailAddress": "Email Address",
+    "designation": "Designation",
+    "employeeCode": "Employee Code",
+    "employeeId": "Employee ID",
+    "preferences": "Preferences",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "saveChanges": "Save Changes",
+    "refresh": "Refresh Profile",
+    "logout": "Logout",
+    "loading": "Loading profile...",
+    "notAvailable": "Profile Not Available",
+    "retry": "Retry",
+    "footer": "Malegaon Nagar Panchayat",
+    "validation": {
+      "fullNameRequired": "Please enter full name.",
+      "mobileInvalid": "Enter valid 10 digit mobile number.",
+      "emailInvalid": "Enter valid email address.",
+      "designationRequired": "Please enter designation."
+    },
+    "alerts": {
+      "validationTitle": "Validation Error",
+      "successTitle": "Success",
+      "updated": "Profile updated successfully.",
+      "updateFailed": "Update Failed",
+      "updateError": "Unable to update profile.",
+      "logoutConfirm": "Are you sure you want to logout?"
+    },
+    "ward": "Ward",
+    "changePassword": "Change Password",
+    "change": "Change",
+    "password": {
+      "current": "Current Password",
+      "new": "New Password",
+      "confirm": "Confirm Password",
+      "currentPlaceholder": "Enter current password",
+      "newPlaceholder": "Enter new password",
+      "confirmPlaceholder": "Re-enter new password",
+      "submit": "Update Password",
+      "required": "All password fields are required.",
+      "minimumLength": "Password must contain at least 8 characters.",
+      "samePassword": "New password must be different from current password.",
+      "notMatch": "New password and confirm password do not match.",
+      "success": "Password changed successfully.",
+      "updateFailed": "Failed to change password. Please try again."
+    }
+  },
+  "tabs": {
+    "dashboard": "Dashboard",
+    "search": "Search",
+    "addCitizen": "Add Citizen",
+    "profile": "Profile"
+  },
+  "addCitizen": {
+    "title": "Add New Citizen",
+    "subtitle": "Enter citizen personal information",
+    "editTitle": "Update Citizen",
+    "editSubtitle": "Edit citizen information",
+    "citizenInformation": "Citizen Information",
+    "citizenSubtitle": "Enter personal details",
+    "fullNameEnglish": "Full Name (English)",
+    "fullNameMarathi": "Full Name (Marathi)",
+    "enterFullName": "Enter full name",
+    "enterMarathiName": "Enter name in Marathi",
+    "mobile": "Mobile Number",
+    "enterMobile": "Enter mobile number",
+    "email": "Email",
+    "enterEmail": "Enter email address",
+    "ward": "Ward",
+    "selectWard": "Select Ward",
+    "preferredLanguage": "Preferred Language",
+    "marathi": "Marathi",
+    "english": "English",
+    "addressInformation": "Address Information",
+    "addressSubtitle": "Enter citizen address",
+    "addressLine1": "Address Line 1",
+    "addressLine2": "Address Line 2",
+    "enterAddressLine1": "Enter house number, street, etc.",
+    "enterAddressLine2": "Enter additional address",
+    "addressType": "Address Type",
+    "selectAddressType": "Select Address Type",
+    "pincode": "Pincode",
+    "enterPincode": "Enter pincode",
+    "defaultAddress": "Default Address",
+    "defaultAddressSubtitle": "Set this as default address",
+    "addressStatus": "Address Status",
+    "activeInactive": "Active / Inactive",
+    "updateCitizen": "Update Citizen",
+    "saveCitizen": "Save Citizen",
+    "validation": {
+      "nameRequired": "Citizen name is required.",
+      "mobileRequired": "Mobile number is required.",
+      "mobileInvalid": "Enter a valid 10-digit mobile number.",
+      "emailInvalid": "Enter a valid email address.",
+      "addressRequired": "Address is required.",
+      "pincodeInvalid": "Enter a valid 6-digit pincode.",
+      "correctFields": "Please enter all required information correctly.",
+      "wardRequired": "Please select Ward."
+    },
+    "messages": {
+      "loadError": "Unable to load citizen details.",
+      "photoSelectError": "Unable to select photo.",
+      "photoSizeError": "Photo size must be less than 5 MB.",
+      "photoFormatError": "Only JPG, PNG and WEBP images are allowed.",
+      "cameraPermission": "Camera permission is required.",
+      "cameraError": "Unable to open camera.",
+      "wardLoadError": "Unable to load wards. Please try again.",
+      "addressTypeLoadError": "Unable to load address types. Please try again.",
+      "successUpdated": "Citizen updated successfully.",
+      "successCreated": "Citizen registered successfully.",
+      "submitError": "Unable to save citizen details. Please try again."
+    }
+  },
+  "searchCitizen": {
+    "title": "Search Citizens",
+    "subtitle": "Find and review Nagar Panchayat records",
+    "searchPlaceholder": "Name, mobile...",
+    "allRecords": "All Records",
+    "verified": "Verified",
+    "pending": "Pending",
+    "allWards": "All Wards",
+    "wardNumber": "Ward {{number}}",
+    "wardUnavailable": "Ward unavailable",
+    "directory": "Citizen Directory",
+    "citizensCount": "{{count}} Citizens",
+    "tryAgain": "Try Again",
+    "noCitizensFound": "No citizens found",
+    "noCitizensAvailable": "No citizens available",
+    "nameUnavailable": "Name unavailable",
+    "noMobile": "No mobile",
+    "addCitizen": "Add Citizen",
+    "loadError": "Unable to load citizens. Please try again.",
+    "viewDetails": "View {{name}} details"
+  },
+  "citizenDetail": {
+    "header": {
+      "title": "Citizen Details",
+      "subtitle": "Citizen profile information"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "property": "Property",
+      "water": "Water Services",
+      "electricity": "Electricity"
+    },
+    "sections": {
+      "personalInformation": "Personal Information",
+      "personalInformationMr": "वैयक्तिक माहिती",
+      "addressInformation": "Address Information",
+      "addressInformationMr": "पत्त्याची माहिती",
+      "electricityInformation": "Electricity Information",
+      "electricityInformationMr": "वीज सेवा माहिती"
+    },
+    "fields": {
+      "fullNameMarathi": "Full Name (Marathi)",
+      "fullNameEnglish": "Full Name (English)",
+      "citizenId": "Citizen ID",
+      "mobileNumber": "Mobile Number",
+      "emailAddress": "Email Address",
+      "accountStatus": "Account Status",
+      "recordStatus": "Record Status",
+      "preferredLanguage": "Preferred Language",
+      "address": "Address",
+      "wardId": "Ward ID"
+    },
+    "actions": {
+      "editCitizen": "Edit Citizen"
+    },
+    "alerts": {
+      "citizenIdNotFound": "Citizen ID not found.",
+      "deleteTitle": "Delete Citizen",
+      "deleteConfirm": "Are you sure you want to delete this citizen?",
+      "deleteSuccess": "Citizen deleted successfully.",
+      "deleteFailed": "Unable to delete citizen.",
+      "waterLoadFailed": "Unable to load Water Services."
+    },
+    "address": {
+      "loading": "Loading address..."
+    },
+    "water": {
+      "consumerDetails": "Water Consumer Details",
+      "consumerDetailsMr": "पाणी ग्राहकाची माहिती",
+      "servicesMr": "पाणी सेवा",
+      "connectionAddress": "Connection Address",
+      "connectionType": "Connection Type",
+      "meterNumber": "Meter Number",
+      "connectionStatus": "Connection Status",
+      "connectionsCount": "Water Connections: {{count}}",
+      "loadingConnections": "Loading connections...",
+      "addConnection": "Add Water Connection",
+      "loadingServices": "Loading Water Services...",
+      "consumerNotFound": "Water Consumer Not Found",
+      "consumerNotRegistered": "A Water Consumer has not yet been registered for this citizen. Click the button below to create a new Water Consumer.",
+      "addConsumer": "Add Water Consumer"
+    },
+    "status": {
+      "active": "Active",
+      "verified": "Verified"
+    },
+    "empty": {
+      "informationNotAvailable": "Information not available",
+      "electricityUnavailable": "Electricity consumer and connection details will appear here when records are available."
+    }
+  },
+  "citizenProperty": {
+    "title": "Property Details",
+    "subtitle": "View and manage citizen properties",
+    "addProperty": "Add Property",
+    "totalProperties": "Total Properties",
+    "loading": "Loading properties...",
+    "empty": {
+      "title": "No Properties Found",
+      "message": "No properties have been registered for this citizen yet.",
+      "addHint": "Add a new property to get started."
+    },
+    "fields": {
+      "propertyType": "Property Type",
+      "area": "Area",
+      "propertyAddress": "Property Address",
+      "plotNumber": "Plot Number",
+      "zoneNumber": "Zone Number",
+      "constructionType": "Construction Type",
+      "areaUnit": "Sq. Ft."
+    },
+    "actions": {
+      "edit": "Edit Property",
+      "delete": "Delete Property"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Pending"
+    },
+    "errors": {
+      "invalidCitizenId": "Invalid citizen ID.",
+      "loadProperties": "Unable to load properties. Please try again.",
+      "invalidPropertyId": "Invalid property ID.",
+      "propertyDetailsNotFound": "Property details not found.",
+      "differentPropertyId": "Property ID does not match.",
+      "loadPropertyDetails": "Unable to load property details.",
+      "deleteProperty": "Unable to delete property. Please try again."
+    },
+    "alerts": {
+      "deleteTitle": "Delete Property",
+      "deleteConfirm": "Are you sure you want to delete this property?",
+      "deleteSuccess": "Property deleted successfully."
+    },
+    "labels": {
+      "thisProperty": "this property"
+    }
+  },
+  "createProperty": {
+    "header": {
+      "updateTitle": "Update Property",
+      "createTitle": "Create Property",
+      "updateSubtitle": "Edit property information",
+      "createSubtitle": "Register a new property"
+    },
+    "sections": {
+      "propertyInformation": "Property Information",
+      "propertyInformationSubtitle": "Property details",
+      "propertySettings": "Property Settings",
+      "propertySettingsSubtitle": "Property settings"
+    },
+    "fields": {
+      "propertyType": "Property Type",
+      "ward": "Ward Number",
+      "propertyAddress": "Property Address",
+      "plotNumber": "Plot Number",
+      "area": "Area (Sq. Ft.)",
+      "constructionType": "Construction Type",
+      "occupant": "Occupant",
+      "zoneNumber": "Zone Number",
+      "remark": "Remark",
+      "lastBillPayment": "Last Bill Payment",
+      "currentBillPayment": "Current Bill Payment",
+      "propertyStatus": "Property Status",
+      "isActive": "Active"
+    },
+    "placeholders": {
+      "selectPropertyType": "Select Property Type",
+      "selectWard": "Select Ward",
+      "propertyAddress": "Enter complete property address",
+      "plotNumber": "Enter plot number",
+      "area": "Enter area",
+      "selectConstructionType": "Select Construction Type",
+      "selectOccupant": "Select Occupant",
+      "selectZone": "Select Zone",
+      "remark": "Enter remark",
+      "lastBillPayment": "Enter last bill payment",
+      "currentBillPayment": "Enter current bill payment",
+      "selectStatus": "Select Status"
+    },
+    "options": {
+      "propertyType": {
+        "residential": "Residential",
+        "commercial": "Commercial",
+        "industrial": "Industrial",
+          "institutional": "Institutional"
+     
+      },
+      "constructionType": {
+        "rcc": "RCC",
+        "load bearing":"Load Bearing",
+        "steel":"Steel",
+        "temporary":"Temporary",
+        "other":"Other"
+       
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive",
+        "pending": "Pending",
+        "underconstruction":"Under Construction",
+        "vacant":"Vacant",
+        "demolished":"Demolished"
+      },
+
+      "other": "Other",
+      "zone": "Zone {{number}}"
+    },
+    "validation": {
+      "requiredTitle": "Required",
+      "invalidTitle": "Invalid",
+      "propertyTypeRequired": "Please select Property Type.",
+      "wardRequired": "Please select Ward.",
+      "addressRequired": "Please enter Property Address.",
+      "zoneRequired": "Please select Zone Number.",
+      "statusRequired": "Please select Property Status.",
+      "areaInvalid": "Please enter a valid Area.",
+      "paymentInvalid": "Please enter valid payment amounts."
+    },
+    "messages": {
+      "loadCitizensError": "Unable to load citizens.",
+      "loadWardsError": "Unable to load wards.",
+      "propertyIdMissing": "Property ID not found. Unable to update property.",
+      "updateSuccess": "Property updated successfully.",
+      "createSuccess": "Property created successfully.",
+      "updateError": "Unable to update property.",
+      "createError": "Unable to create property."
+    },
+    "buttons": {
+      "pleaseWait": "Please wait...",
+      "updateProperty": "Update Property",
+      "createProperty": "Create Property"
+    }
+  },
+  "addWaterConnection": {
+    "header": {
+      "title": "Add Water Connection",
+      "subtitle": "Water connection registration"
+    },
+    "sections": {
+      "consumerDetails": "Consumer Details",
+      "consumerDetailsSubtitle": "Selected Water Consumer information.",
+      "connectionInformation": "Connection Information",
+      "connectionInformationSubtitle": "Connection number, type and address.",
+      "meterDetails": "Meter Details",
+      "meterDetailsSubtitle": "Record the meter number and installation status.",
+      "additionalInformation": "Additional Information",
+      "additionalInformationSubtitle": "Optional disconnection date and remarks."
+    },
+    "fields": {
+      "waterConsumer": "Water Consumer",
+      "waterTariff": "Water Tariff",
+      "connectionNumber": "Connection Number",
+      "connectionType": "Connection Type",
+      "connectionAddress": "Connection Address",
+      "connectionDate": "Connection Date",
+      "connectionStatus": "Connection Status",
+      "meterNumber": "Meter Number",
+      "meterInstalled": "Meter Installed",
+      "disconnectionDate": "Disconnection Date",
+      "remarks": "Remarks"
+    },
+    "placeholders": {
+      "selectTariffOptional": "Select Tariff - Optional",
+      "loadingTariffs": "Loading tariffs...",
+      "selectTariff": "Select Tariff",
+      "selectConnectionType": "Select Connection Type",
+      "connectionAddress": "Enter full connection address",
+      "dateFormat": "YYYY-MM-DD",
+      "selectStatus": "Select Status",
+      "meterNumber": "Enter meter number",
+      "remarks": "Enter additional notes"
+    },
+    "options": {
+      "connectionType": {
+        "domestic": "Domestic",
+        "commercial": "Commercial",
+        "industrial": "Industrial"
+      },
+      "status": {
+        "pending": "Pending",
+        "active": "Active",
+        "disconnected": "Disconnected"
+      },
+      "yes": "☑ Yes",
+      "no": "☐ No"
+    },
+    "buttons": {
+      "save": "Save Connection"
+    },
+    "missingConsumer": {
+      "title": "Water Consumer Required",
+      "subtitle": "Please select or create a Water Consumer first.",
+      "message": "Water Consumer details not found."
+    },
+    "validation": {
+      "requiredTitle": "Required",
+      "consumerMissing": "Water Consumer is missing.",
+      "connectionNumberRequired": "Connection Number is required.",
+      "connectionTypeRequired": "Connection Type is required.",
+      "connectionAddressRequired": "Connection Address is required."
+    },
+    "messages": {
+      "loadTariffsError": "Unable to load water tariffs.",
+      "createSuccess": "Water Connection created successfully.",
+      "createFailedTitle": "Create Failed",
+      "createError": "Unable to create Water Connection."
+    },
+    "labels": {
+      "unknownTariff": "Unknown Tariff"
+    }
+  },
+  "addWaterConsumer": {
+    "header": {
+      "title": "Add Water Consumer",
+      "subtitle": "Water consumer registration"
+    },
+    "sections": {
+      "title": "Add Water Consumer",
+      "subtitle": "Enter the details to register a new water consumer."
+    },
+    "fields": {
+      "consumerNumber": "Consumer Number",
+      "fullName": "Full Name",
+      "mobileNumber": "Mobile Number",
+      "email": "Email Address",
+      "wardName": "Ward Name",
+      "address": "Address"
+    },
+    "placeholders": {
+      "consumerNumber": "Enter consumer number",
+      "fullName": "Enter full name",
+      "mobileNumber": "Enter mobile number",
+      "email": "Enter email address",
+      "wardAutoFilled": "Auto-filled from citizen",
+      "address": "Address will be filled automatically after selecting a citizen"
+    },
+    "buttons": {
+      "createConsumer": "Create Consumer"
+    },
+    "validation": {
+      "requiredTitle": "Required",
+      "consumerNumberRequired": "Consumer Number is required.",
+      "fullNameRequired": "Please select a citizen or enter Full Name.",
+      "citizenRequired": "Please select a citizen.",
+      "addressRequired": "Please select a citizen with an address or enter Address.",
+      "invalidMobileTitle": "Invalid Mobile",
+      "mobileInvalid": "Please enter a valid 10 digit mobile number."
+    },
+    "messages": {
+      "loadCitizensError": "Unable to load citizens or addresses. Please try again.",
+      "createSuccess": "Water Consumer created successfully.",
+      "createFailedTitle": "Create Failed",
+      "createError": "Unable to create Water Consumer. Please try again."
+    }
+  },
+  "citizenPicker": {
+    "label": "Select Citizen",
+    "select": "Select Citizen",
+    "searchPlaceholder": "Search name or mobile number",
+    "loading": "Loading citizens...",
+    "noMobile": "No mobile number",
+    "wardUnavailable": "Ward unavailable",
+    "empty": "No citizens found"
+  },
+  "photoPicker": {
+    "title": "Profile Photo",
+    "optional": "Optional profile photo",
+    "gallery": "Gallery",
+    "camera": "Camera",
+    "note": "JPG, PNG, WEBP ? Maximum 5 MB"
+  },
+  "welcome": {
+    "getStarted": "Get Started"
+  },
+  "login": {
+    "registeredMobile": "REGISTERED MOBILE NUMBER",
+    "mobilePlaceholder": "Enter mobile number",
+    "otpInfo": "OTP authentication will be available after backend OTP integration.",
+    "otpUnavailable": "OTP Login Not Configured",
+    "welcomeBack": "Welcome Back!",
+    "subtitle": "Sign in to your Surveyor account.",
+    "emailLabel": "EMAIL ADDRESS",
+    "emailPlaceholder": "Enter your email",
+    "passwordLabel": "PASSWORD",
+    "passwordPlaceholder": "Enter your password",
+    "hidePassword": "Hide password",
+    "showPassword": "Show password",
+    "submit": "Sign In to Survey Dashboard",
+    "accessibility": "Login to Survey Dashboard",
+    "validation": {
+      "emailRequired": "Please enter your email address.",
+      "emailInvalid": "Please enter a valid email address.",
+      "passwordRequired": "Please enter your password.",
+      "failed": "Unable to login. Please try again."
+    },
+    "logoAlt": "Malegaon Nagar Panchayat logo",
+    "portal": "MAHARASHTRA GOVTECH PORTAL",
+    "appDescription": "Nagar Panchayat Field Survey & Property Tax App",
+    "otpTitle": "Mobile OTP Login",
+    "emailMode": "Login with Email",
+    "otpSubtitle": "Sign in using your registered mobile number.",
+    "securityFooter": "Secure Surveyor Authentication",
+    "offlineFooter": "Offline Survey Mode Ready",
+    "authErrors": {
+      "failed": "Login failed. Please try again.",
+      "invalidCredentials": "Invalid email or password.",
+      "accessDenied": "Access denied.",
+      "timedOut": "Request timed out. Please try again.",
+      "connection": "Unable to connect to server.",
+      "role": "Only Surveyors can login to this application.",
+      "token": "Unable to save login token securely.",
+      "session": "Unable to save login session securely."
+    }
+  },
+  "display": {
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Pending",
+      "verified": "Verified",
+      "disconnected": "Disconnected",
+      "deleted": "Deleted",
+      "available": "Available"
+    },
+    "connectionType": {
+      "domestic": "Domestic",
+      "commercial": "Commercial",
+      "industrial": "Industrial"
+    },
+    "propertyType": {
+      "residential": "Residential",
+      "commercial": "Commercial",
+      "industrial": "Industrial",
+      "institutional": "Institutional"
+    },
+    "constructionType": {
+      "rcc": "RCC",
+     "load bearing":"Load Bearing",
+        "steel":"Steel",
+        "temporary":"Temporary",
+        "other":"Other"
+       
+    }
   }
 }

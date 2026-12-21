@@ -3,7 +3,10 @@ import axios from 'axios';
 import * as Keychain from 'react-native-keychain';
 
 // Local Android Emulator API
-export const BASE_URL = 'http://10.0.2.2:5123';   //for http
+export const BASE_URL = 'http://10.0.2.2:5123';   
+// export const BASE_URL = 'https://10.0.2.2:7207';
+// export const BASE_URL = 'https://api-mnp.aarthaniti.in';
+
 let unauthorizedHandler: (() => void) | null = null;
 
 export const setUnauthorizedHandler = (handler: (() => void) | null) => {

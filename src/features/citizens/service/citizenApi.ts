@@ -1,5 +1,4 @@
 import {apiClient} from '../../../shared/service/apiClient';
-
 import {
   AddCitizenForm,
   AddCitizenRequest,
@@ -157,10 +156,15 @@ export const citizenApi = {
   },
 
   // PUT: /api/Citizens/{id}
+  
+  
   updateCitizen: async (
     id: number,
     formData: FormData,
   ) => {
+    // React Native FormData uses append()
+    formData.append('CitizenId', String(id));
+
     const response = await apiClient.put(
       `${BASE_ENDPOINT}/${id}`,
       formData,
@@ -168,12 +172,14 @@ export const citizenApi = {
         headers: {
           'Content-Type': undefined,
         },
-        transformRequest: requestData => requestData,
+        transformRequest: data => data,
       },
     );
 
     return getResponseData(response);
   },
+
+
 
   // DELETE: /api/Citizens/{id}
   deleteCitizen: async (id: number) => {

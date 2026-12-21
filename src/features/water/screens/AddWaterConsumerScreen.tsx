@@ -1,5 +1,6 @@
 
 import React, {useCallback, useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 
 import {
   View,
@@ -368,9 +369,9 @@ const createInitialForm = (): WaterConsumerForm => ({
 // ERROR HELPER
 // --------------------------------------------------
 
-const getErrorMessage = (error: unknown): string => {
+const getErrorMessage = (error: unknown, fallback: string): string => {
   if (!isRecord(error)) {
-    return 'Unable to create Water Consumer. Please try again.';
+    return fallback;
   }
 
   const response = error.response;
@@ -396,7 +397,7 @@ const getErrorMessage = (error: unknown): string => {
 
   return (
     getString(error.message) ||
-    'Unable to create Water Consumer. Please try again.'
+    fallback
   );
 };
 
@@ -410,6 +411,7 @@ export const AddWaterConsumerScreen = ({
   onConsumerCreated,
   onCancel,
 }: AddWaterConsumerScreenProps) => {
+  const {t} = useTranslation();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
 
@@ -526,13 +528,13 @@ export const AddWaterConsumerScreen = ({
       console.log('CITIZEN / ADDRESS FETCH ERROR:', error);
 
       Alert.alert(
-        'Error',
-        'Unable to load citizens or addresses. Please try again.',
+        t('common.error'),
+        t('addWaterConsumer.messages.loadCitizensError'),
       );
     } finally {
       setCitizenLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadCitizens();
@@ -749,30 +751,30 @@ export const AddWaterConsumerScreen = ({
     }
 
     if (!form.consumerNumber.trim()) {
-      Alert.alert('Required', 'Consumer Number is required.');
+      Alert.alert(t('addWaterConsumer.validation.requiredTitle'), t('addWaterConsumer.validation.consumerNumberRequired'));
       return;
     }
 
     if (!form.fullName.trim()) {
       Alert.alert(
-        'Required',
-        'Please select a citizen or enter Full Name.',
+        t('addWaterConsumer.validation.requiredTitle'),
+        t('addWaterConsumer.validation.fullNameRequired'),
       );
       return;
     }
 
     if (!form.citizenId) {
       Alert.alert(
-        'Required',
-        'Please select a citizen.',
+        t('addWaterConsumer.validation.requiredTitle'),
+        t('addWaterConsumer.validation.citizenRequired'),
       );
       return;
     }
 
     if (!form.address.trim()) {
       Alert.alert(
-        'Required',
-        'Please select a citizen with an address or enter Address.',
+        t('addWaterConsumer.validation.requiredTitle'),
+        t('addWaterConsumer.validation.addressRequired'),
       );
       return;
     }
@@ -782,8 +784,8 @@ export const AddWaterConsumerScreen = ({
       !/^[0-9]{10}$/.test(form.mobileNumber.trim())
     ) {
       Alert.alert(
-        'Invalid Mobile',
-        'Please enter a valid 10 digit mobile number.',
+        t('addWaterConsumer.validation.invalidMobileTitle'),
+        t('addWaterConsumer.validation.mobileInvalid'),
       );
       return;
     }
@@ -837,11 +839,11 @@ export const AddWaterConsumerScreen = ({
 
       // Standalone mode.
       Alert.alert(
-        'Success',
-        'Water Consumer created successfully.',
+        t('common.success'),
+        t('addWaterConsumer.messages.createSuccess'),
         [
           {
-            text: 'OK',
+            text: t('common.submit'),
             onPress: () => {
               setForm(createInitialForm());
             },
@@ -864,8 +866,8 @@ export const AddWaterConsumerScreen = ({
       }
 
       Alert.alert(
-        'Create Failed',
-        getErrorMessage(error),
+        t('addWaterConsumer.messages.createFailedTitle'),
+        getErrorMessage(error, t('addWaterConsumer.messages.createError')),
       );
     } finally {
       setLoading(false);
@@ -912,32 +914,32 @@ export const AddWaterConsumerScreen = ({
 
         <MnpCard>
           <MnpSectionTitle
-            title="पाणी ग्राहक जोडा (Add Water Consumer)"
-            subtitle="नवीन पाणी ग्राहकाची नोंदणी करण्यासाठी माहिती भरा."
+            title={t('addWaterConsumer.sections.title')}
+            subtitle={t('addWaterConsumer.sections.subtitle')}
           />
 
           <View style={styles.row}>
             <View style={styles.column}>
               <MnpSurveyField
-                label="ग्राहक क्रमांक (Consumer Number)"
+                label={t('addWaterConsumer.fields.consumerNumber')}
                 required
                 value={form.consumerNumber}
                 onChangeText={value =>
                   updateField('consumerNumber', value)
                 }
-                placeholder="Consumer number"
+                placeholder={t('addWaterConsumer.placeholders.consumerNumber')}
               />
             </View>
 
             <View style={styles.column}>
               <MnpSurveyField
-                label="पूर्ण नाव (Full Name)"
+                label={t('addWaterConsumer.fields.fullName')}
                 required
                 value={form.fullName}
                 onChangeText={value =>
                   updateField('fullName', value)
                 }
-                placeholder="Enter full name"
+                placeholder={t('addWaterConsumer.placeholders.fullName')}
               />
             </View>
           </View>
@@ -945,24 +947,24 @@ export const AddWaterConsumerScreen = ({
           <View style={styles.row}>
             <View style={styles.column}>
               <MnpSurveyField
-                label="मोबाईल क्रमांक (Mobile Number)"
+                label={t('addWaterConsumer.fields.mobileNumber')}
                 value={form.mobileNumber}
                 onChangeText={value =>
                   updateField('mobileNumber', value)
                 }
-                placeholder="Enter mobile number"
+                placeholder={t('addWaterConsumer.placeholders.mobileNumber')}
                 keyboardType="phone-pad"
               />
             </View>
 
             <View style={styles.column}>
               <MnpSurveyField
-                label="ईमेल पत्ता (Email Address)"
+                label={t('addWaterConsumer.fields.email')}
                 value={form.email}
                 onChangeText={value =>
                   updateField('email', value)
                 }
-                placeholder="Enter email address"
+                placeholder={t('addWaterConsumer.placeholders.email')}
                 keyboardType="email-address"
               />
             </View>
@@ -980,7 +982,7 @@ export const AddWaterConsumerScreen = ({
 
             <View style={styles.column}>
               <Text style={styles.label}>
-                प्रभागाचे नाव (Ward Name)
+                {t('addWaterConsumer.fields.wardName')}
               </Text>
 
               <View style={styles.readOnlyInput}>
@@ -989,20 +991,20 @@ export const AddWaterConsumerScreen = ({
                     styles.readOnlyText,
                     !form.wardName && styles.placeholder,
                   ]}>
-                  {form.wardName || 'Auto-filled from citizen'}
+                  {form.wardName || t('addWaterConsumer.placeholders.wardAutoFilled')}
                 </Text>
               </View>
             </View>
           </View>
 
           <MnpSurveyField
-            label="पत्ता (Address)"
+            label={t('addWaterConsumer.fields.address')}
             required
             value={form.address}
             onChangeText={value =>
               updateField('address', value)
             }
-            placeholder="Address will be filled automatically after selecting citizen"
+            placeholder={t('addWaterConsumer.placeholders.address')}
             multiline
             numberOfLines={4}
           />
@@ -1011,7 +1013,7 @@ export const AddWaterConsumerScreen = ({
         <View style={styles.actions}>
           <View style={styles.button}>
             <MnpButton
-              title="रद्द करा (Cancel)"
+              title={t('common.cancel')}
               variant="outline"
               onPress={handleCancel}
               disabled={loading}
@@ -1020,7 +1022,7 @@ export const AddWaterConsumerScreen = ({
 
           <View style={styles.button}>
             <MnpButton
-              title="ग्राहक तयार करा (Create Consumer)"
+              title={t('addWaterConsumer.buttons.createConsumer')}
               variant="primary"
               onPress={handleCreateConsumer}
               loading={loading}
@@ -1052,8 +1054,8 @@ export const AddWaterConsumerScreen = ({
   return (
     <ScreenContainer>
       <MnpAppHeader
-        title="Add Water Consumer"
-        subtitle="पाणी ग्राहक नोंदणी"
+        title={t('addWaterConsumer.header.title')}
+        subtitle={t('addWaterConsumer.header.subtitle')}
         showBackButton
       />
 

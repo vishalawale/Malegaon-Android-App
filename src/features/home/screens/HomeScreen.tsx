@@ -20,7 +20,7 @@ import {
 } from 'lucide-react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
-
+import {useTranslation} from 'react-i18next';
 import type {MainTabParamList} from '@app/navigation/types';
 import {homeService} from '@features/home/services/homeService';
 import {useAuthStore} from '@features/auth/store/useAuthStore';
@@ -63,6 +63,7 @@ const emptyCounts: DashboardCounts = {
 };
 
 export const HomeScreen = () => {
+  const {t, i18n} = useTranslation();
   const navigation = useNavigation<NavigationProp>();
   const user = useAuthStore(state => state.user);
   const [dashboardCounts, setDashboardCounts] =
@@ -97,22 +98,34 @@ export const HomeScreen = () => {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [user?.userId]);
+  }, [user?.userId, t]);
 
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
 
   const stats = [
-    {label: 'Citizens', value: dashboardCounts.totalCitizens, Icon: Users},
-    {label: 'Wards', value: dashboardCounts.totalWards, Icon: MapPin},
-    {label: 'Properties', value: dashboardCounts.totalProperties, Icon: Building2},
-    {
-      label: 'Water connections',
-      value: dashboardCounts.totalWaterConnections,
-      Icon: Droplets,
-    },
-  ];
+  {
+    label: t('dashboard.citizens'),
+    value: dashboardCounts.totalCitizens,
+    Icon: Users,
+  },
+  {
+    label: t('dashboard.wards'),
+    value: dashboardCounts.totalWards,
+    Icon: MapPin,
+  },
+  {
+    label: t('dashboard.properties'),
+    value: dashboardCounts.totalProperties,
+    Icon: Building2,
+  },
+  {
+    label: t('dashboard.waterConnections'),
+    value: dashboardCounts.totalWaterConnections,
+    Icon: Droplets,
+  },
+];
 
   return (
     <ScreenContainer>
@@ -135,8 +148,8 @@ export const HomeScreen = () => {
           />
         }>
         <MnpSectionTitle
-          title="Dashboard overview"
-          subtitle="Your field survey summary"
+          title={t('dashboard.title')}
+          subtitle={t('dashboard.subtitle')}
           containerStyle={styles.sectionTitle}
         />
 
@@ -163,43 +176,57 @@ export const HomeScreen = () => {
         <MnpCard style={styles.activityCard}>
           <View style={styles.activityHeader}>
             <MnpSectionTitle
-              title="Recent citizens"
-              subtitle="Latest records added by you"
+              title={t('dashboard.recentCitizens')}
+              subtitle={t('dashboard.latestRecords')}
               containerStyle={styles.activityTitle}
             />
+
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="Open citizen directory"
+              accessibilityLabel={t('dashboard.openDirectory')}
               style={styles.directoryButton}
               onPress={() => navigation.navigate('Search')}
               activeOpacity={0.75}>
-              <Text style={styles.directoryText}>View all</Text>
+              <Text style={styles.directoryText}>
+                {t('dashboard.viewAll')}
+              </Text>
               <Search size={18} color={colors.primary} />
             </TouchableOpacity>
           </View>
 
           {isRecentLoading ? (
             <ActivityIndicator
-              accessibilityLabel="Loading recent citizens"
+              accessibilityLabel={t('dashboard.loadingRecent')}
               color={colors.primary}
               style={styles.loading}
             />
           ) : recentCitizens.length === 0 ? (
-            <Text style={styles.emptyText}>No recent citizens to show.</Text>
+            <Text style={styles.emptyText}>
+              {t('dashboard.noRecentCitizens')}
+            </Text>
           ) : (
             recentCitizens.map((citizen, index) => {
               const id = citizen.citizenId ?? citizen.CitizenId ?? index;
+
               const name =
-                citizen.name ??
-                citizen.Name ??
-                citizen.nameMr ??
-                'Name unavailable';
+                i18n.language === 'mr'
+                  ? citizen.nameMr ??
+                    citizen.name ??
+                    citizen.Name ??
+                    t('dashboard.nameUnavailable')
+                  : citizen.name ??
+                    citizen.Name ??
+                    citizen.nameMr ??
+                    t('dashboard.nameUnavailable');
+
               const mobile = citizen.mobile ?? citizen.Mobile ?? '';
+
               const timestamp = citizen.createdAt ?? citizen.CreatedAt;
               const parsedDate = timestamp ? new Date(timestamp) : null;
+
               const date =
                 parsedDate && !Number.isNaN(parsedDate.getTime())
-                  ? parsedDate.toLocaleDateString()
+                  ? parsedDate.toLocaleDateString(i18n.language === 'mr' ? 'mr-IN' : 'en-IN')
                   : '';
 
               return (
@@ -207,15 +234,20 @@ export const HomeScreen = () => {
                   <View style={styles.recentIcon}>
                     <UserRound size={20} color={colors.primary} />
                   </View>
+
                   <View style={styles.citizenInfo}>
                     <Text numberOfLines={1} style={styles.citizenName}>
                       {name}
                     </Text>
+
                     <Text style={styles.citizenMeta}>
-                      {mobile || 'Mobile unavailable'}
+                      {mobile || t('dashboard.mobileUnavailable')}
                     </Text>
                   </View>
-                  {!!date && <Text style={styles.dateText}>{date}</Text>}
+
+                  {!!date && (
+                    <Text style={styles.dateText}>{date}</Text>
+                  )}
                 </View>
               );
             })
@@ -224,13 +256,13 @@ export const HomeScreen = () => {
 
         <View style={styles.actions}>
           <MnpButton
-            title="Add citizen"
+            title={t('dashboard.addCitizen')}
             onPress={() => navigation.navigate('NewSurvey')}
             icon={<Plus size={20} color={colors.onPrimary} />}
             style={styles.actionButton}
           />
           <MnpButton
-            title="Search citizens"
+            title={t('dashboard.searchCitizens')}
             variant="outline"
             onPress={() => navigation.navigate('Search')}
             icon={<Search size={20} color={colors.primary} />}

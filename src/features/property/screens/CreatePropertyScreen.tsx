@@ -48,6 +48,7 @@ import type {
   PropertyCreateRequest,
 } from '@features/property/models/propertyTypes';
 import {colors, radius, spacing, typography} from '@shared/theme';
+import {useTranslation} from 'react-i18next';
 
 // --------------------------------------------------
 // TYPES
@@ -425,74 +426,6 @@ const createInitialForm = (
 // DROPDOWN OPTIONS
 // --------------------------------------------------
 
-const propertyTypeOptions: DropdownOption[] = [
-  {
-    id: 'Residential',
-    label: 'निवासी (Residential)',
-  },
-  {
-    id: 'Commercial',
-    label: 'व्यावसायिक (Commercial)',
-  },
-  {
-    id: 'Industrial',
-    label: 'औद्योगिक (Industrial)',
-  },
-  {
-    id: 'Open Plot',
-    label: 'मोकळी जागा (Open Plot)',
-  },
-  {
-    id: 'Other',
-    label: 'इतर (Other)',
-  },
-];
-
-const constructionOptions: DropdownOption[] = [
-  {
-    id: 'RCC',
-    label: 'RCC',
-  },
-  {
-    id: 'Tin Shed',
-    label: 'Tin Shed',
-  },
-  {
-    id: 'Semi-Pucca',
-    label: 'Semi-Pucca',
-  },
-  {
-    id: 'Pucca',
-    label: 'Pucca',
-  },
-  {
-    id: 'Other',
-    label: 'Other',
-  },
-];
-
-const zoneOptions: DropdownOption[] = [
-  {id: 1, label: 'Zone 1'},
-  {id: 2, label: 'Zone 2'},
-  {id: 3, label: 'Zone 3'},
-  {id: 4, label: 'Zone 4'},
-];
-
-const statusOptions: DropdownOption[] = [
-  {
-    id: 'Active',
-    label: 'सक्रिय (Active)',
-  },
-  {
-    id: 'Inactive',
-    label: 'निष्क्रिय (Inactive)',
-  },
-  {
-    id: 'Pending',
-    label: 'प्रलंबित (Pending)',
-  },
-];
-
 // --------------------------------------------------
 // SCREEN
 // --------------------------------------------------
@@ -506,6 +439,42 @@ export function CreatePropertyScreen({
 }: CreatePropertyScreenProps) {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
+  const {t} = useTranslation();
+
+  const propertyTypeOptions: DropdownOption[] = [
+    {id: 'Residential', label: t('createProperty.options.propertyType.residential')},
+    {id: 'Commercial', label: t('createProperty.options.propertyType.commercial')},
+    {id: 'Industrial', label: t('createProperty.options.propertyType.industrial')},
+    {id: 'Institutional', label: t('createProperty.options.propertyType.institutional')},
+    {id: 'Other', label: t('createProperty.options.other')},
+  ];
+
+  const constructionOptions: DropdownOption[] = [
+    {id: 'RCC', label: t('createProperty.options.constructionType.rcc')},
+    {id: 'Load Bearing', label: t('createProperty.options.constructionType.load bearing')},
+    {id: 'Steel', label: t('createProperty.options.constructionType.steel')},
+    {id: 'Temporary', label: t('createProperty.options.constructionType.temporary')},
+    {id: 'Other', label: t('createProperty.options.other')},
+  ];
+
+  const zoneOptions: DropdownOption[] = [
+    {id: 1, label: t('createProperty.options.zone', {number: 1})},
+    {id: 2, label: t('createProperty.options.zone', {number: 2})},
+    {id: 3, label: t('createProperty.options.zone', {number: 3})},
+    {id: 4, label: t('createProperty.options.zone', {number: 4})},
+  ];
+
+  const statusOptions: DropdownOption[] = [
+    {id: 'Active', label: t('createProperty.options.status.active')},
+    {id: 'Inactive', label: t('createProperty.options.status.inactive')},
+    {id: 'Pending', label: t('createProperty.options.status.pending')},
+    {id: 'Under Construction', label: t('createProperty.options.status.underconstruction')},
+    {id: 'Vacant', label: t('createProperty.options.status.vacant')},
+    {id: 'Demolished', label: t('createProperty.options.status.demolished')},
+
+
+
+  ];
 
   const citizen =
     citizenProp ?? route.params?.citizen;
@@ -621,13 +590,13 @@ export function CreatePropertyScreen({
       );
 
       Alert.alert(
-        'Error',
-        'Unable to load citizens.',
+        t('common.error'),
+        t('createProperty.messages.loadCitizensError'),
       );
     } finally {
       setLoadingCitizens(false);
     }
-  }, []);
+  }, [t]);
 
   // ------------------------------------------------
   // LOAD WARDS
@@ -700,13 +669,13 @@ export function CreatePropertyScreen({
       );
 
       Alert.alert(
-        'Error',
-        'Unable to load wards.',
+        t('common.error'),
+        t('createProperty.messages.loadWardsError'),
       );
     } finally {
       setLoadingWards(false);
     }
-  }, []);
+  }, [t]);
 
   // ------------------------------------------------
   // USE EFFECT
@@ -764,8 +733,8 @@ export function CreatePropertyScreen({
   const validateForm = () => {
     if (!form.propertyType) {
       Alert.alert(
-        'Required',
-        'Please select Property Type.',
+        t('createProperty.validation.requiredTitle'),
+        t('createProperty.validation.propertyTypeRequired'),
       );
 
       return false;
@@ -773,8 +742,8 @@ export function CreatePropertyScreen({
 
     if (!form.wardId) {
       Alert.alert(
-        'Required',
-        'Please select Ward.',
+        t('createProperty.validation.requiredTitle'),
+        t('createProperty.validation.wardRequired'),
       );
 
       return false;
@@ -782,8 +751,8 @@ export function CreatePropertyScreen({
 
     if (!form.address.trim()) {
       Alert.alert(
-        'Required',
-        'Please enter Property Address.',
+        t('createProperty.validation.requiredTitle'),
+        t('createProperty.validation.addressRequired'),
       );
 
       return false;
@@ -791,8 +760,8 @@ export function CreatePropertyScreen({
 
     if (!form.zoneNumber) {
       Alert.alert(
-        'Required',
-        'Please select Zone Number.',
+        t('createProperty.validation.requiredTitle'),
+        t('createProperty.validation.zoneRequired'),
       );
 
       return false;
@@ -800,8 +769,8 @@ export function CreatePropertyScreen({
 
     if (!form.propertyStatus) {
       Alert.alert(
-        'Required',
-        'Please select Property Status.',
+        t('createProperty.validation.requiredTitle'),
+        t('createProperty.validation.statusRequired'),
       );
 
       return false;
@@ -815,34 +784,34 @@ export function CreatePropertyScreen({
       )
     ) {
       Alert.alert(
-        'Invalid',
-        'Please enter a valid Area.',
+        t('createProperty.validation.invalidTitle'),
+        t('createProperty.validation.areaInvalid'),
       );
 
       return false;
     }
 
-    const amounts = [
-      form.lastBillPayment,
-      form.currentBillPayment,
-    ];
+    // const amounts = [
+    //   form.lastBillPayment,
+    //   form.currentBillPayment,
+    // ];
 
-    for (const amount of amounts) {
-      if (
-        amount.trim() &&
-        (
-          !Number.isFinite(Number(amount)) ||
-          Number(amount) < 0
-        )
-      ) {
-        Alert.alert(
-          'Invalid',
-          'Please enter valid payment amounts.',
-        );
+    // for (const amount of amounts) {
+    //   if (
+    //     amount.trim() &&
+    //     (
+    //       !Number.isFinite(Number(amount)) ||
+    //       Number(amount) < 0
+    //     )
+    //   ) {
+    //     Alert.alert(
+    //       t('createProperty.validation.invalidTitle'),
+    //       t('createProperty.validation.paymentInvalid'),
+    //     );
 
-        return false;
-      }
-    }
+    //     return false;
+    //   }
+    // }
 
     return true;
   };
@@ -862,8 +831,8 @@ export function CreatePropertyScreen({
 
     if (isEditing && propertyId === null) {
       Alert.alert(
-        'Error',
-        'Property ID not found. Unable to update property.',
+        t('common.error'),
+        t('createProperty.messages.propertyIdMissing'),
       );
 
       return;
@@ -942,10 +911,10 @@ export function CreatePropertyScreen({
       }
 
       Alert.alert(
-        'Success',
+        t('common.success'),
         isEditing
-          ? 'Property updated successfully.'
-          : 'Property created successfully.',
+          ? t('createProperty.messages.updateSuccess')
+          : t('createProperty.messages.createSuccess'),
         [
           {
             text: 'OK',
@@ -962,27 +931,23 @@ export function CreatePropertyScreen({
         ],
       );
     } catch (error: any) {
-      console.error(
-        isEditing
-          ? 'Update Property API Error:'
-          : 'Create Property API Error:',
-        error?.response?.data ?? error,
-      );
+  console.log('========== PROPERTY API ERROR ==========');
+  console.log('Status:', error?.response?.status);
+  console.log('Error Data:', JSON.stringify(error?.response?.data, null, 2));
+  console.log('Error Message:', error?.message);
+  console.log('Request Payload:', JSON.stringify(payload, null, 2));
+  console.log('========================================');
 
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.title ||
-        error?.message ||
-        (
-          isEditing
-            ? 'Unable to update property.'
-            : 'Unable to create property.'
-        );
+  const message =
+    error?.response?.data?.message ||
+    error?.response?.data?.title ||
+    error?.message ||
+    t('createProperty.messages.createError');
 
-      Alert.alert('Error', message);
-    } finally {
-      setSaving(false);
-    }
+  Alert.alert(t('common.error'), message);
+} finally {
+  setSaving(false);
+}
   };
 
   // ------------------------------------------------
@@ -1020,16 +985,16 @@ export function CreatePropertyScreen({
 
         <MnpCard>
           <MnpSectionTitle
-            title="Property Information"
-            subtitle="मालमत्तेची माहिती"
+            title={t('createProperty.sections.propertyInformation')}
+            subtitle={t('createProperty.sections.propertyInformationSubtitle')}
           />
 
           <MnpDropdown
-            label="मालमत्तेचा प्रकार (Property Type)"
+            label={t('createProperty.fields.propertyType')}
             required
             options={propertyTypeOptions}
             selectedValue={form.propertyType || null}
-            placeholder="Select Property Type"
+            placeholder={t('createProperty.placeholders.selectPropertyType')}
             onSelect={value =>
               updateField(
                 'propertyType',
@@ -1039,11 +1004,11 @@ export function CreatePropertyScreen({
           />
 
           <MnpDropdown
-            label="प्रभाग क्रमांक (Ward)"
+            label={t('createProperty.fields.ward')}
             required
             options={wardOptions}
             selectedValue={form.wardId}
-            placeholder="Select Ward"
+            placeholder={t('createProperty.placeholders.selectWard')}
             loading={loadingWards}
             onSelect={value =>
               updateField(
@@ -1054,43 +1019,43 @@ export function CreatePropertyScreen({
           />
 
           <MnpSurveyField
-            label="मालमत्तेचा पत्ता (Property Address)"
+            label={t('createProperty.fields.propertyAddress')}
             required
             value={form.address}
             onChangeText={value =>
               updateField('address', value)
             }
-            placeholder="Enter complete property address"
+            placeholder={t('createProperty.placeholders.propertyAddress')}
             multiline
             numberOfLines={3}
           />
 
           <MnpSurveyField
-            label="प्लॉट क्रमांक (Plot Number)"
+            label={t('createProperty.fields.plotNumber')}
             value={form.plotNumber}
             onChangeText={value =>
               updateField('plotNumber', value)
             }
-            placeholder="Enter plot number"
+            placeholder={t('createProperty.placeholders.plotNumber')}
           />
 
           <MnpSurveyField
-            label="क्षेत्रफळ (Area - Sq. Ft.)"
+            label={t('createProperty.fields.area')}
             value={form.area}
             onChangeText={value =>
               updateField('area', value)
             }
-            placeholder="Enter area"
+            placeholder={t('createProperty.placeholders.area')}
             keyboardType="decimal-pad"
           />
 
           <MnpDropdown
-            label="बांधकामाचा प्रकार (Construction Type)"
+            label={t('createProperty.fields.constructionType')}
             options={constructionOptions}
             selectedValue={
               form.constructionType || null
             }
-            placeholder="Select Construction Type"
+            placeholder={t('createProperty.placeholders.selectConstructionType')}
             onSelect={value =>
               updateField(
                 'constructionType',
@@ -1100,10 +1065,10 @@ export function CreatePropertyScreen({
           />
 
           <MnpDropdown
-            label="भोगवटादार (Occupant)"
+            label={t('createProperty.fields.occupant')}
             options={citizenOptions}
             selectedValue={form.occupantId}
-            placeholder="Select Occupant"
+            placeholder={t('createProperty.placeholders.selectOccupant')}
             loading={loadingCitizens}
             onSelect={value =>
               updateField(
@@ -1114,7 +1079,7 @@ export function CreatePropertyScreen({
           />
 
           <MnpDropdown
-            label="झोन क्रमांक (Zone Number)"
+            label={t('createProperty.fields.zoneNumber')}
             required
             options={zoneOptions}
             selectedValue={
@@ -1122,7 +1087,7 @@ export function CreatePropertyScreen({
                 ? Number(form.zoneNumber)
                 : null
             }
-            placeholder="Select Zone"
+            placeholder={t('createProperty.placeholders.selectZone')}
             onSelect={value =>
               updateField(
                 'zoneNumber',
@@ -1132,42 +1097,42 @@ export function CreatePropertyScreen({
           />
 
           <MnpSurveyField
-            label="शेरा (Remark)"
+            label={t('createProperty.fields.remark')}
             value={form.remark}
             onChangeText={value =>
               updateField('remark', value)
             }
-            placeholder="Enter remark"
+            placeholder={t('createProperty.placeholders.remark')}
             multiline
             numberOfLines={3}
           />
 
-          <MnpSurveyField
-            label="मागील बिल पेमेंट (Last Bill Payment)"
-            value={form.lastBillPayment}
-            onChangeText={value =>
-              updateField('lastBillPayment', value)
-            }
-            placeholder="Enter last bill payment"
-            keyboardType="decimal-pad"
-          />
+        {/*<MnpSurveyField
+          label={t('createProperty.fields.lastBillPayment')}
+          value={form.lastBillPayment}
+          onChangeText={value =>
+            updateField('lastBillPayment', value)
+          }
+          placeholder={t('createProperty.placeholders.lastBillPayment')}
+          keyboardType="decimal-pad"
+        />
 
           <MnpSurveyField
-            label="सध्याचे बिल पेमेंट (Current Bill Payment)"
+            label={t('createProperty.fields.currentBillPayment')}
             value={form.currentBillPayment}
             onChangeText={value =>
               updateField('currentBillPayment', value)
             }
-            placeholder="Enter current bill payment"
+            placeholder={t('createProperty.placeholders.currentBillPayment')}
             keyboardType="decimal-pad"
-          />
+          /> */}
 
           <MnpDropdown
-            label="मालमत्तेची स्थिती (Property Status)"
+            label={t('createProperty.fields.propertyStatus')}
             required
             options={statusOptions}
             selectedValue={form.propertyStatus}
-            placeholder="Select Status"
+            placeholder={t('createProperty.placeholders.selectStatus')}
             onSelect={value =>
               updateField(
                 'propertyStatus',
@@ -1181,8 +1146,8 @@ export function CreatePropertyScreen({
 
         <MnpCard>
           <MnpSectionTitle
-            title="Property Settings"
-            subtitle="मालमत्ता सेटिंग्ज"
+            title={t('createProperty.sections.propertySettings')}
+            subtitle={t('createProperty.sections.propertySettingsSubtitle')}
           />
 
           <Pressable
@@ -1209,7 +1174,7 @@ export function CreatePropertyScreen({
             </View>
 
             <Text style={styles.checkboxLabel}>
-              सक्रिय (Active)
+              {t('createProperty.fields.isActive')}
             </Text>
           </Pressable>
         </MnpCard>
@@ -1219,7 +1184,7 @@ export function CreatePropertyScreen({
         <View style={styles.actions}>
           <View style={styles.cancelButtonWrapper}>
             <MnpButton
-              title="Cancel"
+              title={t('common.cancel')}
               variant="outline"
               onPress={handleCancel}
               disabled={saving}
@@ -1230,10 +1195,10 @@ export function CreatePropertyScreen({
             <MnpButton
               title={
                 saving
-                  ? 'Please wait...'
+                  ? t('createProperty.buttons.pleaseWait')
                   : isEditing
-                    ? 'Update Property'
-                    : 'Create Property'
+                    ? t('createProperty.buttons.updateProperty')
+                    : t('createProperty.buttons.createProperty')
               }
               variant="primary"
               onPress={handleSave}
@@ -1268,13 +1233,13 @@ export function CreatePropertyScreen({
       <MnpAppHeader
         title={
           isEditing
-            ? 'Update Property'
-            : 'Create Property'
+            ? t('createProperty.header.updateTitle')
+            : t('createProperty.header.createTitle')
         }
         subtitle={
           isEditing
-            ? 'मालमत्तेची माहिती बदला'
-            : 'मालमत्तेची नवीन नोंदणी'
+            ? t('createProperty.header.updateSubtitle')
+            : t('createProperty.header.createSubtitle')
         }
         showBackButton
         onBackPress={() => navigation.goBack()}

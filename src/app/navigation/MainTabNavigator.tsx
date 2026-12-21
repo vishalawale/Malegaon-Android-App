@@ -2,6 +2,7 @@ import React from 'react';
 import {View, StyleSheet} from 'react-native';
 
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import {useTranslation} from 'react-i18next';
 
 import {
   House,
@@ -20,19 +21,17 @@ import {ProfileScreen} from '@features/profile/screens/surveyorProfileScreen';
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export const MainTabNavigator = () => {
+  const {t} = useTranslation();
+
   return (
     <Tab.Navigator
       initialRouteName="Dashboard"
       screenOptions={{
         headerShown: false,
-
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedText,
-
         tabBarStyle: styles.tabBar,
-
         tabBarLabelStyle: styles.tabBarLabel,
-
         tabBarItemStyle: styles.tabBarItem,
         tabBarIconStyle: styles.tabBarIcon,
       }}>
@@ -42,7 +41,7 @@ export const MainTabNavigator = () => {
         name="Dashboard"
         component={HomeScreen}
         options={{
-          tabBarLabel: 'Dashboard',
+          tabBarLabel: t('tabs.dashboard'),
 
           tabBarIcon: ({color, focused}) => (
             <View
@@ -65,7 +64,7 @@ export const MainTabNavigator = () => {
         name="Search"
         component={SearchCitizenScreen}
         options={{
-          tabBarLabel: 'Search',
+          tabBarLabel: t('tabs.search'),
 
           tabBarIcon: ({color, focused}) => (
             <View
@@ -85,11 +84,11 @@ export const MainTabNavigator = () => {
 
       {/* New Survey Tab */}
      <Tab.Screen
-  name="NewSurvey"
-  component={AddCitizenScreen}
-  options={{
-    tabBarLabel: 'Add Citizen',
-    tabBarIcon: ({color, focused}) => (
+      name="NewSurvey"
+      component={AddCitizenScreen}
+      options={{
+        tabBarLabel: t('tabs.addCitizen'),
+        tabBarIcon: ({color, focused}) => (
       <View
         style={[
           styles.iconContainer,
@@ -110,7 +109,7 @@ export const MainTabNavigator = () => {
         name="Surveyor"
         component={ProfileScreen}
         options={{
-          tabBarLabel: 'Profile',
+          tabBarLabel: t('tabs.profile'),
 
           tabBarIcon: ({color, focused}) => (
             <View

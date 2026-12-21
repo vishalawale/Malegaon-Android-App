@@ -1,5 +1,6 @@
 // Modal popup for selecting options from a list.
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {
   View,
   Text,
@@ -33,11 +34,12 @@ export function MnpSelectModal({
   options,
   selectedValue,
   onSelect,
-  placeholder = 'Select',
+  placeholder,
   error,
   loading = false,
   required = false,
 }: Props) {
+  const {t} = useTranslation();
   const [visible, setVisible] = useState(false);
 
   const selected = options.find(
@@ -63,7 +65,7 @@ export function MnpSelectModal({
           styles.value,
           !selected && styles.placeholder,
         ]}>
-          {selected?.label || placeholder}
+          {selected?.label || placeholder || t('common.select')}
         </Text>
 
         {loading ? (
@@ -93,7 +95,7 @@ export function MnpSelectModal({
               keyboardShouldPersistTaps="handled"
               ListEmptyComponent={
                 <Text style={styles.empty}>
-                  No data available
+                  {t('common.noData')}
                 </Text>
               }
               renderItem={({item}) => {
@@ -124,7 +126,7 @@ export function MnpSelectModal({
             <TouchableOpacity
               style={styles.cancel}
               onPress={() => setVisible(false)}>
-              <Text style={styles.cancelText}>Cancel</Text>
+              <Text style={styles.cancelText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </View>

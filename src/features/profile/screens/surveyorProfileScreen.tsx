@@ -1,3 +1,4 @@
+
 import React, {useCallback, useEffect, useState} from 'react';
 
 import {
@@ -11,6 +12,9 @@ import {
 } from 'react-native';
 
 import {
+  LockKeyhole,
+  Eye,
+  EyeOff,
   UserRound,
   Pencil,
   Phone,
@@ -20,13 +24,19 @@ import {
   IdCard,
   Languages,
   LogOut,
-  MapPin,
   RefreshCw,
 } from 'lucide-react-native';
 
 import {useTranslation} from 'react-i18next';
 
-import { useAuthStore } from '@features/auth/store/useAuthStore';
+import {
+  changeAppLanguage,
+  type AppLanguage,
+} from '@shared/localization/i18n';
+
+import {useAuthStore} from '@features/auth/store/useAuthStore';
+import {translateDisplayValue} from '@shared/localization/displayValue';
+
 import {
   MnpAppHeader,
   MnpButton,
@@ -54,8 +64,20 @@ const emptyProfile: SurveyorProfile = {
 };
 
 export const ProfileScreen = () => {
-  const {i18n} = useTranslation();
+  const {t, i18n} = useTranslation();
 
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
   const {user, logout} = useAuthStore();
 
   const [profile, setProfile] = useState<SurveyorProfile | null>(null);
@@ -68,42 +90,41 @@ export const ProfileScreen = () => {
   const [error, setError] = useState('');
   const [isEditing, setIsEditing] = useState(false);
 
-  const isMarathi = i18n.language === 'mr';
-
-  const label = (english: string, marathi: string) =>
-    isMarathi ? marathi : english;
+  const isMarathi = i18n.language.startsWith('mr');
 
   const loggedInEmail = user?.email ?? '';
 
+  // Fetch Profile API
   const fetchProfile = useCallback(async () => {
-  try {
-    setLoading(true);
-    setError('');
+    try {
+      setLoading(true);
+      setError('');
 
-    if (!loggedInEmail) {
-      throw new Error('Logged-in user email not found.');
+      if (!loggedInEmail) {
+        throw new Error('Logged-in user email not found.');
+      }
+
+      const response =
+        await surveyorProfileApi.getLoggedInEmployee(loggedInEmail);
+
+      setProfile(response);
+      setDraftProfile(response);
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message ??
+          err.message ??
+          'Unable to load profile.',
+      );
+    } finally {
+      setLoading(false);
     }
-
-    const response =
-      await surveyorProfileApi.getLoggedInEmployee(loggedInEmail);
-
-    setProfile(response);
-    setDraftProfile(response);
-  } catch (err: any) {
-    setError(
-      err.response?.data?.message ??
-        err.message ??
-        'Unable to load profile.',
-    );
-  } finally {
-    setLoading(false);
-  }
-}, [loggedInEmail]);
+  }, [loggedInEmail, t]);
 
   useEffect(() => {
     fetchProfile();
   }, [fetchProfile]);
 
+  // Update Draft Profile
   const updateDraft = (
     field: keyof SurveyorProfile,
     value: string,
@@ -114,74 +135,100 @@ export const ProfileScreen = () => {
     }));
   };
 
+  // Validate Profile
   const validateProfile = () => {
     if (!draftProfile.fullName.trim()) {
-      return label('Please enter full name.', 'कृपया पूर्ण नाव टाका.');
+      return t('profile.validation.fullNameRequired');
     }
 
     if (!/^\d{10}$/.test(draftProfile.mobileNumber.trim())) {
-      return label(
-        'Enter valid 10 digit mobile number.',
-        'योग्य १० अंकी मोबाईल नंबर टाका.',
-      );
+      return t('profile.validation.mobileInvalid');
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(draftProfile.emailAddress.trim())) {
-      return label('Enter valid email address.', 'योग्य ईमेल टाका.');
+      return t('profile.validation.emailInvalid');
     }
 
-    if (!draftProfile.designation.trim()) {
-      return label('Please enter designation.', 'कृपया पदनाम टाका.');
+    // if (!draftProfile.designation.trim()) {
+    //   return t('profile.validation.designationRequired');
+    // }
+
+    return '';
+  };
+
+  // Validate Change Password
+  const validatePassword = () => {
+    //Current Password 
+    // if (
+    //   !currentPassword.trim() ||
+    //   !newPassword ||
+    //   !confirmPassword
+    // ) {
+    //   return t('profile.password.required');
+    // }
+    if (!newPassword.trim() || !confirmPassword.trim()) {
+      setPasswordError(t('profile.password.required'));
+      return false;
+    }
+
+    if (newPassword.length < 8) {
+      return t('profile.password.minimumLength');
+    }
+
+    if (currentPassword === newPassword) {
+      return t('profile.password.samePassword');
+    }
+
+    if (newPassword !== confirmPassword) {
+      return t('profile.password.notMatch');
     }
 
     return '';
   };
 
+  // Save Profile
   const handleSave = async () => {
-  const validationMessage = validateProfile();
+    const validationMessage = validateProfile();
 
-  if (validationMessage) {
-    Alert.alert(
-      label('Validation Error', 'त्रुटी'),
-      validationMessage,
-    );
-    return;
-  }
+    if (validationMessage) {
+      Alert.alert(
+        t('profile.alerts.validationTitle'),
+        validationMessage,
+      );
+      return;
+    }
 
-  try {
-    setSaving(true);
+    try {
+      setSaving(true);
 
-    // Update API
-    const updatedProfile =
-      await surveyorProfileApi.updateProfile(draftProfile);
+      // Existing Update API
+      const updatedProfile =
+        await surveyorProfileApi.updateProfile(draftProfile);
 
-    // Update profile screen data
-    setProfile(updatedProfile);
-    setDraftProfile(updatedProfile);
+      setProfile(updatedProfile);
+      setDraftProfile(updatedProfile);
 
-    // Close edit mode and show profile
-    setIsEditing(false);
+      setIsEditing(false);
 
-    Alert.alert(
-      label('Success', 'यशस्वी'),
-      label(
-        'Profile updated successfully.',
-        'प्रोफाइल यशस्वीरित्या अपडेट झाले.',
-      ),
-    );
-  } catch (err: any) {
-    Alert.alert(
-      label('Update Failed', 'अपडेट अयशस्वी'),
-      err.response?.data?.message ??
-        err.message ??
-        label('Unable to update profile.', 'प्रोफाइल अपडेट करता आले नाही.'),
-    );
-  } finally {
-    setSaving(false);
-  }
-};
+      Alert.alert(
+        t('profile.alerts.successTitle'),
+        t('profile.alerts.updated'),
+      );
+    } catch (err: any) {
+      Alert.alert(
+        t('profile.alerts.updateFailed'),
+        err.response?.data?.message ??
+          err.message ??
+          t('profile.alerts.updateError'),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Cancel Edit
   const handleCancel = () => {
     if (profile) {
       setDraftProfile(profile);
@@ -190,24 +237,73 @@ export const ProfileScreen = () => {
     setIsEditing(false);
   };
 
+  // Change Password
+  const handleChangePassword = async () => {
+    const validationMessage = validatePassword();
+
+    if (validationMessage) {
+      setPasswordError(validationMessage);
+      return;
+    }
+
+    try {
+      setPasswordLoading(true);
+      setPasswordError('');
+
+      if (!profile) {
+        setPasswordError(t('profile.notAvailable'));
+        return;
+      }
+
+      await surveyorProfileApi.changePassword(profile, {
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
+
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+
+      setShowPasswordForm(false);
+
+      setShowCurrentPassword(false);
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+
+      Alert.alert(
+        t('profile.alerts.successTitle'),
+        t('profile.password.success'),
+      );
+    } catch (err: any) {
+      setPasswordError(
+        err.response?.data?.message ??
+          err.message ??
+          t('profile.password.updateFailed'),
+      );
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
+  // Change App Language
   const toggleLanguage = async () => {
-    await i18n.changeLanguage(isMarathi ? 'en' : 'mr');
+    const newLanguage: AppLanguage = isMarathi ? 'en' : 'mr';
+
+    await changeAppLanguage(newLanguage);
   };
 
+  // Logout
   const handleLogout = () => {
     Alert.alert(
-      label('Logout', 'लॉगआउट'),
-      label(
-        'Are you sure you want to logout?',
-        'तुम्हाला लॉगआउट करायचे आहे का?',
-      ),
+      t('profile.logout'),
+      t('profile.alerts.logoutConfirm'),
       [
         {
-          text: label('Cancel', 'रद्द करा'),
+          text: t('profile.cancel'),
           style: 'cancel',
         },
         {
-          text: label('Logout', 'लॉगआउट'),
+          text: t('profile.logout'),
           style: 'destructive',
           onPress: async () => {
             await logout();
@@ -217,34 +313,36 @@ export const ProfileScreen = () => {
     );
   };
 
+  // Loading Screen
   if (loading) {
     return (
       <ScreenContainer style={styles.centerContainer}>
         <ActivityIndicator size="large" color={colors.primary} />
 
         <Text style={styles.loadingText}>
-          {label('Loading profile...', 'प्रोफाइल लोड होत आहे...')}
+          {t('profile.loading')}
         </Text>
       </ScreenContainer>
     );
   }
 
+  // Error Screen
   if (error || !profile) {
     return (
       <ScreenContainer style={styles.container}>
-        <MnpAppHeader title={label('My Profile', 'माझे प्रोफाइल')} />
+        <MnpAppHeader title={t('profile.title')} />
 
         <View style={styles.errorContainer}>
           <UserRound size={45} color={colors.textSecondary} />
 
           <Text style={styles.errorTitle}>
-            {label('Profile Not Available', 'प्रोफाइल उपलब्ध नाही')}
+            {t('profile.notAvailable')}
           </Text>
 
           <MnpMessage message={error} type="error" />
 
           <MnpButton
-            title={label('Retry', 'पुन्हा प्रयत्न करा')}
+            title={t('profile.retry')}
             onPress={fetchProfile}
           />
         </View>
@@ -253,15 +351,14 @@ export const ProfileScreen = () => {
   }
 
   return (
-   <ScreenContainer style={styles.container}>
- 
-    <MnpAppHeader title={label('My Profile', 'माझे प्रोफाइल')} />
-
+    <ScreenContainer style={styles.container}>
+      <MnpAppHeader title={t('profile.title')} />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
 
+        {/* Profile Header */}
         <MnpCard style={styles.profileHeaderCard}>
           <View style={styles.avatarContainer}>
             <UserRound size={48} color={colors.primary} />
@@ -279,19 +376,20 @@ export const ProfileScreen = () => {
             <BadgeCheck size={15} color={colors.successText} />
 
             <Text style={styles.statusText}>
-              {profile.status || '-'}
+              {profile.status ? translateDisplayValue(profile.status, t) : '-'}
             </Text>
           </View>
 
           <Text style={styles.employeeCode}>
-            {label('Employee Code', 'कर्मचारी कोड')}:{' '}
+            {t('profile.employeeCode')}:{' '}
             {profile.employeeCode || '-'}
           </Text>
         </MnpCard>
 
+        {/* Personal Information */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
-            {label('Personal Information', 'वैयक्तिक माहिती')}
+            {t('profile.personalInformation')}
           </Text>
 
           {!isEditing && (
@@ -304,7 +402,7 @@ export const ProfileScreen = () => {
               <Pencil size={16} color={colors.primary} />
 
               <Text style={styles.editButtonText}>
-                {label('Edit', 'बदल करा')}
+                {t('profile.edit')}
               </Text>
             </TouchableOpacity>
           )}
@@ -313,7 +411,7 @@ export const ProfileScreen = () => {
         <MnpCard style={styles.infoCard}>
           <ProfileField
             icon={<UserRound size={19} color={colors.primary} />}
-            title={label('Full Name', 'पूर्ण नाव')}
+            title={t('profile.fullName')}
             value={draftProfile.fullName}
             editable={isEditing}
             onChangeText={value => updateDraft('fullName', value)}
@@ -323,7 +421,7 @@ export const ProfileScreen = () => {
 
           <ProfileField
             icon={<Phone size={19} color={colors.primary} />}
-            title={label('Mobile Number', 'मोबाईल नंबर')}
+            title={t('profile.mobileNumber')}
             value={draftProfile.mobileNumber}
             editable={isEditing}
             keyboardType="phone-pad"
@@ -334,7 +432,7 @@ export const ProfileScreen = () => {
 
           <ProfileField
             icon={<Mail size={19} color={colors.primary} />}
-            title={label('Email Address', 'ईमेल')}
+            title={t('profile.emailAddress')}
             value={draftProfile.emailAddress}
             editable={isEditing}
             keyboardType="email-address"
@@ -342,39 +440,34 @@ export const ProfileScreen = () => {
           />
 
           <View style={styles.separator} />
-
-          <ProfileField
-            icon={<BriefcaseBusiness size={19} color={colors.primary} />}
-            title={label('Designation', 'पदनाम')}
-            value={draftProfile.designation}
-            editable={isEditing}
-            onChangeText={value => updateDraft('designation', value)}
-          />
-
-          {/* <View style={styles.separator} />
-
-          <ProfileField
-            icon={<MapPin size={19} color={colors.primary} />}
-            title={label('Ward', 'प्रभाग')}
-            value={profile.wardName || '-'}
-            editable={false}
-          /> */}
+            <ProfileField
+              icon={
+                <BriefcaseBusiness
+                  size={19}
+                  color={colors.primary}
+                />
+              }
+              title={t('profile.designation')}
+              value={profile.designation}
+              editable={false}
+            />
 
           <View style={styles.separator} />
 
           <ProfileField
             icon={<IdCard size={19} color={colors.primary} />}
-            title={label('Employee ID', 'कर्मचारी आयडी')}
+            title={t('profile.employeeId')}
             value={String(profile.employeeId)}
             editable={false}
           />
         </MnpCard>
 
+        {/* Edit Actions */}
         {isEditing && (
           <View style={styles.actionRow}>
             <View style={styles.actionButton}>
               <MnpButton
-                title={label('Cancel', 'रद्द करा')}
+                title={t('profile.cancel')}
                 variant="outline"
                 onPress={handleCancel}
                 disabled={saving}
@@ -383,7 +476,7 @@ export const ProfileScreen = () => {
 
             <View style={styles.actionButton}>
               <MnpButton
-                title={label('Save Changes', 'बदल जतन करा')}
+                title={t('profile.saveChanges')}
                 onPress={handleSave}
                 loading={saving}
                 disabled={saving}
@@ -392,17 +485,157 @@ export const ProfileScreen = () => {
           </View>
         )}
 
+        {/* Preferences */}
         <Text style={styles.sectionTitle}>
-          {label('Preferences', 'प्राधान्ये')}
+          {t('profile.preferences')}
+        </Text>
+
+        {/* Change Password - Separate Card */}
+        <Text style={styles.sectionTitle}>
+          {t('profile.changePassword')}
+        </Text>
+
+        <MnpCard style={styles.preferenceCard}>
+          <TouchableOpacity
+            style={styles.preferenceRow}
+            onPress={() => {
+              setShowPasswordForm(!showPasswordForm);
+              setPasswordError('');
+            }}
+            disabled={passwordLoading}>
+            <View style={styles.preferenceLeft}>
+              <LockKeyhole size={20} color={colors.primary} />
+              <Text style={styles.preferenceText}>
+                {t('profile.changePassword')}
+              </Text>
+            </View>
+
+            <View style={styles.languageButton}>
+              <Text style={styles.languageButtonText}>
+                {showPasswordForm
+                  ? t('profile.cancel')
+                  : t('profile.change')}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          {showPasswordForm && (
+            <View style={styles.passwordForm}>
+              {/*<View style={styles.passwordInputWrapper}>
+                <MnpTextInput
+                  label={t('profile.password.current')}
+                  value={currentPassword}
+                  onChangeText={value => {
+                    setCurrentPassword(value);
+                    setPasswordError('');
+                  }}
+                  secureTextEntry={!showCurrentPassword}
+                  placeholder={t('profile.password.currentPlaceholder')}
+                  autoCapitalize="none"
+                  style={styles.passwordTextInput}
+                />
+                <TouchableOpacity
+                  style={styles.passwordVisibilityInside}
+                  onPress={() => setShowCurrentPassword(!showCurrentPassword)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showCurrentPassword
+                      ? t('login.hidePassword')
+                      : t('login.showPassword')
+                  }>
+                  {showCurrentPassword ? (
+                    <EyeOff size={18} color={colors.textSecondary} />
+                  ) : (
+                    <Eye size={18} color={colors.textSecondary} />
+                  )}
+                </TouchableOpacity>
+              </View>*/}
+
+              <View style={styles.passwordInputWrapper}>
+                <MnpTextInput
+                  label={t('profile.password.new')}
+                  value={newPassword}
+                  onChangeText={value => {
+                    setNewPassword(value);
+                    setPasswordError('');
+                  }}
+                  secureTextEntry={!showNewPassword}
+                  placeholder={t('profile.password.newPlaceholder')}
+                  autoCapitalize="none"
+                  style={styles.passwordTextInput}
+                />
+                <TouchableOpacity
+                  style={styles.passwordVisibilityInside}
+                  onPress={() => setShowNewPassword(!showNewPassword)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showNewPassword
+                      ? t('login.hidePassword')
+                      : t('login.showPassword')
+                  }>
+                  {showNewPassword ? (
+                    <EyeOff size={18} color={colors.textSecondary} />
+                  ) : (
+                    <Eye size={18} color={colors.textSecondary} />
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.passwordInputWrapper}>
+                <MnpTextInput
+                  label={t('profile.password.confirm')}
+                  value={confirmPassword}
+                  onChangeText={value => {
+                    setConfirmPassword(value);
+                    setPasswordError('');
+                  }}
+                  secureTextEntry={!showConfirmPassword}
+                  placeholder={t('profile.password.confirmPlaceholder')}
+                  autoCapitalize="none"
+                  style={styles.passwordTextInput}
+                />
+                <TouchableOpacity
+                  style={styles.passwordVisibilityInside}
+                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showConfirmPassword
+                      ? t('login.hidePassword')
+                      : t('login.showPassword')
+                  }>
+                  {showConfirmPassword ? (
+                    <EyeOff size={18} color={colors.textSecondary} />
+                  ) : (
+                    <Eye size={18} color={colors.textSecondary} />
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              {passwordError !== '' && (
+                <MnpMessage message={passwordError} type="error" />
+              )}
+
+              <MnpButton
+                title={t('profile.password.submit')}
+                onPress={handleChangePassword}
+                loading={passwordLoading}
+                disabled={passwordLoading}
+              />
+            </View>
+          )}
+        </MnpCard>
+
+        {/* App Language - Separate Card */}
+        <Text style={styles.sectionTitle}>
+          {t('profile.language')}
         </Text>
 
         <MnpCard style={styles.preferenceCard}>
           <View style={styles.preferenceRow}>
             <View style={styles.preferenceLeft}>
               <Languages size={20} color={colors.primary} />
-
               <Text style={styles.preferenceText}>
-                {label('App Language', 'अ‍ॅपची भाषा')}
+                {t('profile.language')}
               </Text>
             </View>
 
@@ -410,43 +643,44 @@ export const ProfileScreen = () => {
               style={styles.languageButton}
               onPress={toggleLanguage}>
               <Text style={styles.languageButtonText}>
-                {isMarathi ? 'मराठी' : 'English'}
+                {isMarathi
+                  ? t('profile.marathi')
+                  : t('profile.english')}
               </Text>
             </TouchableOpacity>
           </View>
         </MnpCard>
-
+        {/* Refresh Profile */}
         <TouchableOpacity
           style={styles.refreshButton}
           onPress={fetchProfile}>
           <RefreshCw size={17} color={colors.primary} />
 
           <Text style={styles.refreshText}>
-            {label('Refresh Profile', 'प्रोफाइल रिफ्रेश करा')}
+            {t('profile.refresh')}
           </Text>
         </TouchableOpacity>
 
+        {/* Logout */}
         <TouchableOpacity
           style={styles.logoutButton}
           onPress={handleLogout}>
           <LogOut size={19} color={colors.error} />
 
           <Text style={styles.logoutText}>
-            {label('Logout', 'लॉगआउट')}
+            {t('profile.logout')}
           </Text>
         </TouchableOpacity>
 
         <Text style={styles.footerText}>
-          {label(
-            'Malegaon Nagar Panchayat',
-            'मालेगाव नगर पंचायत',
-          )}
+          {t('profile.footer')}
         </Text>
       </ScrollView>
     </ScreenContainer>
   );
 };
 
+// Profile Field Component
 interface ProfileFieldProps {
   icon: React.ReactNode;
   title: string;
@@ -493,13 +727,12 @@ const ProfileField = ({
   );
 };
 
+// Styles - Existing Design Preserved
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
-
   },
-
 
   scrollContent: {
     padding: 16,
@@ -663,17 +896,42 @@ const styles = StyleSheet.create({
     padding: 15,
     marginBottom: 15,
   },
+  passwordForm: {
+  marginTop: 18,
+  marginBottom: 15,
+  gap: 10,
+  },
+
+  passwordInputWrapper: {
+    position: 'relative',
+  },
+
+  passwordTextInput: {
+    paddingRight: 48,
+  },
+
+  passwordVisibilityInside: {
+    position: 'absolute',
+    right: 12,
+    bottom: 14,
+    zIndex: 2,
+    padding: 6,
+  },
 
   preferenceRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    width: '100%',
+    minHeight: 48,
   },
 
   preferenceLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flex: 1,
+    minWidth: 0,
   },
 
   preferenceText: {
@@ -684,9 +942,12 @@ const styles = StyleSheet.create({
 
   languageButton: {
     backgroundColor: colors.primaryLight,
+    minWidth: 86,
     paddingHorizontal: 15,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   languageButtonText: {

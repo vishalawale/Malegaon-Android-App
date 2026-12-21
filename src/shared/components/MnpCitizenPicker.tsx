@@ -1,5 +1,6 @@
 // Searches and selects a citizen from the citizen list.
 import React, {useMemo, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {
   View,
   Text,
@@ -37,6 +38,7 @@ export const MnpCitizenPicker: React.FC<Props> = ({
   onSelect,
   loading = false,
 }) => {
+  const {t} = useTranslation();
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -68,7 +70,7 @@ export const MnpCitizenPicker: React.FC<Props> = ({
   return (
     <>
       <Text style={styles.label}>
-        नागरिक निवडा (Select Citizen)
+        {t('citizenPicker.label')}
       </Text>
 
       <TouchableOpacity
@@ -82,7 +84,7 @@ export const MnpCitizenPicker: React.FC<Props> = ({
             styles.inputText,
             !selectedCitizen && styles.placeholder,
           ]}>
-          {selectedCitizen?.name || 'Select Citizen'}
+          {selectedCitizen?.name || t('citizenPicker.select')}
         </Text>
 
         <ChevronDown size={19} color={colors.textSecondary} />
@@ -98,7 +100,7 @@ export const MnpCitizenPicker: React.FC<Props> = ({
           <View style={styles.modal}>
 
             <View style={styles.header}>
-              <Text style={styles.title}>Select Citizen</Text>
+              <Text style={styles.title}>{t('citizenPicker.select')}</Text>
 
               <TouchableOpacity onPress={() => setVisible(false)}>
                 <X size={23} color={colors.slateText} />
@@ -111,7 +113,7 @@ export const MnpCitizenPicker: React.FC<Props> = ({
               <TextInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder="Search name or mobile number"
+                placeholder={t('citizenPicker.searchPlaceholder')}
                 placeholderTextColor={colors.mutedText}
                 style={styles.searchInput}
               />
@@ -119,7 +121,7 @@ export const MnpCitizenPicker: React.FC<Props> = ({
 
             {loading ? (
               <Text style={styles.empty}>
-                Loading citizens...
+                {t('citizenPicker.loading')}
               </Text>
             ) : (
               <FlatList
@@ -143,18 +145,18 @@ export const MnpCitizenPicker: React.FC<Props> = ({
                       </Text>
 
                       <Text style={styles.details}>
-                        {item.mobile || 'No mobile number'}
+                        {item.mobile || t('citizenPicker.noMobile')}
                       </Text>
 
                       <Text style={styles.details}>
-                        {item.wardName || 'Ward unavailable'}
+                        {item.wardName || t('citizenPicker.wardUnavailable')}
                       </Text>
                     </View>
                   </TouchableOpacity>
                 )}
                 ListEmptyComponent={
                   <Text style={styles.empty}>
-                    No citizens found
+                    {t('citizenPicker.empty')}
                   </Text>
                 }
               />

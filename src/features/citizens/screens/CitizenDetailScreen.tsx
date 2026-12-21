@@ -1,4 +1,5 @@
 import React, {useEffect, useMemo, useState, useCallback} from 'react';
+import {useTranslation} from 'react-i18next';
 
 import {
   View,
@@ -25,6 +26,7 @@ import {
 } from '@react-navigation/native';
 
 import {RootStackParamList} from '@app/navigation/types';
+import {translateDisplayValue} from '@shared/localization/displayValue';
 import {colors, controlSize, radius, spacing, typography} from '@shared/theme';
 
 import {
@@ -72,16 +74,16 @@ type DetailTab =
 
 type TabItem = {
   key: DetailTab;
-  label: string;
+  labelKey: string;
 };
 
 type ApiRecord = Record<string, any>;
 
 const TABS: TabItem[] = [
-  {key: 'overview', label: 'Overview'},
-  {key: 'property', label: 'Property'},
-  {key: 'water', label: 'Water Services'},
-  {key: 'electricity', label: 'Electricity'},
+  {key: 'overview', labelKey: 'citizenDetail.tabs.overview'},
+  {key: 'property', labelKey: 'citizenDetail.tabs.property'},
+  {key: 'water', labelKey: 'citizenDetail.tabs.water'},
+  {key: 'electricity', labelKey: 'citizenDetail.tabs.electricity'},
 ];
 
 // --------------------------------------------------
@@ -195,6 +197,7 @@ const getConsumerCitizenId = (
 // --------------------------------------------------
 
 export const CitizenDetailScreen = () => {
+  const {t} = useTranslation();
   const route = useRoute<CitizenDetailRouteProp>();
   const navigation = useNavigation<any>();
 
@@ -231,28 +234,28 @@ export const CitizenDetailScreen = () => {
     );
 
     if (!selectedCitizenId) {
-      Alert.alert('Error', 'Citizen ID not found.');
+      Alert.alert(t('common.error'), t('citizenDetail.alerts.citizenIdNotFound'));
       return;
     }
 
     Alert.alert(
-      'Delete Citizen',
-      'Are you sure you want to delete this citizen?',
+      t('citizenDetail.alerts.deleteTitle'),
+      t('citizenDetail.alerts.deleteConfirm'),
       [
         {
-          text: 'Cancel',
+          text: t('common.cancel'),
           style: 'cancel',
         },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: async () => {
             try {
               await citizenApi.deleteCitizen(selectedCitizenId);
 
               Alert.alert(
-                'Success',
-                'Citizen deleted successfully.',
+                t('common.success'),
+                t('citizenDetail.alerts.deleteSuccess'),
                 [
                   {
                     text: 'OK',
@@ -267,9 +270,9 @@ export const CitizenDetailScreen = () => {
               );
 
               Alert.alert(
-                'Error',
+                t('common.error'),
                 error?.response?.data?.message ||
-                  'Unable to delete citizen.',
+                  t('citizenDetail.alerts.deleteFailed'),
               );
             }
           },
@@ -637,8 +640,8 @@ export const CitizenDetailScreen = () => {
       );
 
       Alert.alert(
-        'Error',
-        'Unable to load Water Services.',
+        t('common.error'),
+        t('citizenDetail.alerts.waterLoadFailed'),
       );
 
       setWaterConnections([]);
@@ -646,7 +649,7 @@ export const CitizenDetailScreen = () => {
       setWaterLoading(false);
       setConnectionLoading(false);
     }
-  }, [citizenId]);
+  }, [citizenId, t]);
 
   useEffect(() => {
     if (activeTab === 'water') {
@@ -720,8 +723,8 @@ export const CitizenDetailScreen = () => {
     return (
       <MnpCard>
         <MnpSectionTitle
-          title="Water Consumer Details"
-          subtitle="पाणी ग्राहकाची माहिती"
+          title={t("citizenDetail.water.consumerDetails")}
+          subtitle={t("citizenDetail.water.consumerDetailsMr")}
         />
 
         <View style={styles.consumerHeader}>
@@ -737,13 +740,13 @@ export const CitizenDetailScreen = () => {
             </Text>
 
             <Text style={styles.consumerAccountStatus}>
-              Account Status: {String(consumerStatus)}
+              {t('citizenDetail.fields.accountStatus')}: {translateDisplayValue(consumerStatus, t)}
             </Text>
           </View>
 
           <View style={styles.statusBadge}>
             <Text style={styles.statusText}>
-              {String(consumerStatus)}
+              {translateDisplayValue(consumerStatus, t)}
             </Text>
           </View>
         </View>
@@ -751,7 +754,7 @@ export const CitizenDetailScreen = () => {
         <View style={styles.consumerDivider} />
 
         <Text style={styles.connectionCount}>
-          Water Connections: {waterConnections.length}
+          {t('citizenDetail.water.connectionsCount', {count: waterConnections.length})}
         </Text>
 
         {connectionLoading ? (
@@ -761,7 +764,7 @@ export const CitizenDetailScreen = () => {
               color={colors.primary}
             />
             <Text style={styles.loadingText}>
-              Loading connections...
+              {t('citizenDetail.water.loadingConnections')}
             </Text>
           </View>
         ) : (
@@ -827,23 +830,23 @@ export const CitizenDetailScreen = () => {
                 </Text>
 
                 <InfoItem
-                  label="Connection Address"
+                  label={t("citizenDetail.water.connectionAddress")}
                   value={connectionAddress}
                 />
 
                 <InfoItem
-                  label="Connection Type"
+                  label={t("citizenDetail.water.connectionType")}
                   value={connectionType}
                 />
 
                 <InfoItem
-                  label="Meter Number"
+                  label={t("citizenDetail.water.meterNumber")}
                   value={meterNumber}
                 />
 
                 <InfoItem
-                  label="Connection Status"
-                  value={connectionStatus}
+                  label={t("citizenDetail.water.connectionStatus")}
+                  value={translateDisplayValue(connectionStatus, t)}
                 />
               </View>
             );
@@ -852,7 +855,7 @@ export const CitizenDetailScreen = () => {
 
         <View style={styles.connectionButton}>
           <MnpButton
-            title="Add Water Connection"
+            title={t("citizenDetail.water.addConnection")}
             variant="primary"
             onPress={() => {
               setShowAddWaterConnection(true);
@@ -878,7 +881,7 @@ export const CitizenDetailScreen = () => {
             />
 
             <Text style={styles.loadingText}>
-              Loading Water Services...
+              {t('citizenDetail.water.loadingServices')}
             </Text>
           </View>
         </MnpCard>
@@ -920,24 +923,22 @@ export const CitizenDetailScreen = () => {
     return (
       <MnpCard>
         <MnpSectionTitle
-          title="Water Services"
-          subtitle="पाणी सेवा"
+          title={t("citizenDetail.tabs.water")}
+          subtitle={t("citizenDetail.water.servicesMr")}
         />
 
         <View style={styles.emptyState}>
           <Text style={styles.emptyStateTitle}>
-            Water Consumer Not Found
+            {t('citizenDetail.water.consumerNotFound')}
           </Text>
 
           <Text style={styles.emptyStateMessage}>
-            या नागरिकासाठी अद्याप Water Consumer
-            नोंदणी केलेली नाही. नवीन Water Consumer
-            तयार करण्यासाठी खालील बटणावर क्लिक करा.
+            {t('citizenDetail.water.consumerNotRegistered')}
           </Text>
 
           <View style={styles.connectionButton}>
             <MnpButton
-              title="Add Water Consumer"
+              title={t("citizenDetail.water.addConsumer")}
               variant="primary"
               onPress={() => {
                 setShowAddWaterConsumer(true);
@@ -960,57 +961,61 @@ export const CitizenDetailScreen = () => {
           <>
             <MnpCard>
               <MnpSectionTitle
-                title="Personal Information"
-                subtitle="वैयक्तिक माहिती"
+                title={t("citizenDetail.sections.personalInformation")}
+                subtitle={t("citizenDetail.sections.personalInformationMr")}
               />
 
               <View style={styles.infoGrid}>
                 <InfoItem
-                  label="Full Name (Marathi)"
+                  label={t("citizenDetail.fields.fullNameMarathi")}
                   value={marathiName}
                 />
 
                 <InfoItem
-                  label="Full Name (English)"
+                  label={t("citizenDetail.fields.fullNameEnglish")}
                   value={name}
                 />
 
                 <InfoItem
-                  label="Citizen ID"
+                  label={t("citizenDetail.fields.citizenId")}
                   value={citizenId}
                 />
 
                 <InfoItem
-                  label="Mobile Number"
+                  label={t("citizenDetail.fields.mobileNumber")}
                   value={mobile}
                 />
 
                 <InfoItem
-                  label="Email Address"
+                  label={t("citizenDetail.fields.emailAddress")}
                   value={email}
                 />
 
                 <InfoItem
-                  label="Account Status"
-                  value={accountStatus}
+                  label={t("citizenDetail.fields.accountStatus")}
+                  value={translateDisplayValue(accountStatus, t)}
                 />
 
                 <InfoItem
-                  label="Record Status"
-                  value={recordStatus}
+                  label={t("citizenDetail.fields.recordStatus")}
+                  value={translateDisplayValue(recordStatus, t)}
                 />
 
                 <InfoItem
-                  label="Preferred Language"
-                  value={preferredLanguage}
+                  label={t("citizenDetail.fields.preferredLanguage")}
+                  value={preferredLanguage === 'mr' || preferredLanguage === 'Marathi'
+                    ? t('profile.marathi')
+                    : preferredLanguage === 'en' || preferredLanguage === 'English'
+                      ? t('profile.english')
+                      : preferredLanguage}
                 />
               </View>
             </MnpCard>
 
             <MnpCard>
               <MnpSectionTitle
-                title="Address Information"
-                subtitle="पत्त्याची माहिती"
+                title={t("citizenDetail.sections.addressInformation")}
+                subtitle={t("citizenDetail.sections.addressInformationMr")}
               />
 
               {addressLoading ? (
@@ -1021,19 +1026,19 @@ export const CitizenDetailScreen = () => {
                   />
 
                   <Text style={styles.loadingText}>
-                    Loading address...
+                    {t('citizenDetail.address.loading')}
                   </Text>
                 </View>
               ) : (
                 <DetailRow
-                  label="Address"
+                  label={t("citizenDetail.fields.address")}
                   value={address}
                   multiline
                 />
               )}
 
               <DetailRow
-                label="Ward ID"
+                label={t("citizenDetail.fields.wardId")}
                 value={wardId}
                 isLast
               />
@@ -1054,9 +1059,9 @@ export const CitizenDetailScreen = () => {
       case 'electricity':
         return (
           <ServiceEmptyState
-            title="Electricity Information"
-            subtitle="वीज सेवा माहिती"
-            message="Electricity consumer and connection details will appear here when the relevant records are available from the backend."
+            title={t("citizenDetail.sections.electricityInformation")}
+            subtitle={t("citizenDetail.sections.electricityInformationMr")}
+            message={t('citizenDetail.empty.electricityUnavailable')}
           />
         );
 
@@ -1072,8 +1077,8 @@ export const CitizenDetailScreen = () => {
   return (
     <ScreenContainer>
       <MnpAppHeader
-        title="Citizen Details"
-        subtitle="Citizen profile information"
+        title={t("citizenDetail.header.title")}
+        subtitle={t("citizenDetail.header.subtitle")}
         showBackButton
         onBackPress={() => navigation.goBack()}
         rightIcon={
@@ -1115,12 +1120,12 @@ export const CitizenDetailScreen = () => {
                         ? styles.accountActive
                         : styles.accountPending,
                     ]}>
-                    {String(accountStatus)}
+                    {String(accountStatus).toLowerCase() === 'active' ? t('citizenDetail.status.active') : String(accountStatus).toLowerCase() === 'verified' ? t('citizenDetail.status.verified') : String(accountStatus)}
                   </Text>
                 </View>
 
                 <Text style={styles.profileCitizenId}>
-                  Citizen ID: #{String(citizenId)}
+                  {t('citizenDetail.fields.citizenId')}: #{String(citizenId)}
                 </Text>
 
                 <Text style={styles.profileContact}>
@@ -1138,7 +1143,7 @@ export const CitizenDetailScreen = () => {
                 <Pencil size={16} color={colors.primary} />
 
                 <Text style={styles.editCitizenText}>
-                  Edit Citizen
+                  {t('citizenDetail.actions.editCitizen')}
                 </Text>
               </Pressable>
 
@@ -1148,7 +1153,7 @@ export const CitizenDetailScreen = () => {
                 <Trash2 size={16} color={colors.error} />
 
                 <Text style={styles.deleteCitizenText}>
-                  Delete
+                  {t('common.delete')}
                 </Text>
               </Pressable>
             </View>
@@ -1180,7 +1185,7 @@ export const CitizenDetailScreen = () => {
                         styles.tabText,
                         selected && styles.activeTabText,
                       ]}>
-                      {tab.label}
+                      {t(tab.labelKey)}
                     </Text>
 
                   </Pressable>
@@ -1266,24 +1271,20 @@ const ServiceEmptyState = ({
   title: string;
   subtitle: string;
   message: string;
-}) => (
-  <MnpCard>
-    <MnpSectionTitle
-      title={title}
-      subtitle={subtitle}
-    />
-
-    <View style={styles.emptyState}>
-      <Text style={styles.emptyStateTitle}>
-        Information not available
-      </Text>
-
-      <Text style={styles.emptyStateMessage}>
-        {message}
-      </Text>
-    </View>
-  </MnpCard>
-);
+}) => {
+  const {t} = useTranslation();
+  return (
+    <MnpCard>
+      <MnpSectionTitle title={title} subtitle={subtitle} />
+      <View style={styles.emptyState}>
+        <Text style={styles.emptyStateTitle}>
+          {t('citizenDetail.empty.informationNotAvailable')}
+        </Text>
+        <Text style={styles.emptyStateMessage}>{message}</Text>
+      </View>
+    </MnpCard>
+  );
+};
 
 // --------------------------------------------------
 // STYLES

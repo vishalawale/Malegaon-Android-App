@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-
+import {useTranslation} from 'react-i18next';
 import {
   ActivityIndicator,
   FlatList,
@@ -29,6 +29,7 @@ import {
 } from '@shared/components';
 import {colors, controlSize, radius, spacing, typography} from '@shared/theme';
 import {BASE_URL} from '@shared/service/apiClient';
+import {translateDisplayValue} from '@shared/localization/displayValue';
 
 type CitizenRecord = Omit<Citizen, 'profilePhoto'> & {
   profilePhoto?: string | null;
@@ -205,6 +206,8 @@ const normalizeCitizen = (raw: any): CitizenRecord => {
 };
 
 export const SearchCitizenScreen = () => {
+    const {t} = useTranslation();
+
   const navigation = useNavigation<any>();
 
   const [searchText, setSearchText] = useState('');
@@ -230,18 +233,18 @@ export const SearchCitizenScreen = () => {
 
       setCitizens(normalized);
       if (normalized.length === 0) {
-        setErrorMessage('No citizens available');
+        setErrorMessage(t('searchCitizen.noCitizensAvailable'));
       }
     } catch (error: any) {
       setCitizens([]);
       setErrorMessage(
-        error?.response?.data?.message ??
-          'Unable to load citizens. Please try again.',
+        error?.response?.data?.message ||
+          t('searchCitizen.loadError'),
       );
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchCitizens();
@@ -262,13 +265,13 @@ export const SearchCitizenScreen = () => {
     ).sort((a, b) => a - b);
 
     return [
-      {id: 'all', label: 'All Wards'},
+      {id: 'all', label: t('searchCitizen.allWards')},
       ...uniqueWards.map(ward => ({
         id: ward,
-        label: `Ward ${String(ward).padStart(2, '0')}`,
+        label: t('searchCitizen.wardNumber', {number: String(ward).padStart(2, '0')}),
       })),
     ];
-  }, [citizens]);
+  }, [citizens, t]);
 
   const filteredCitizens = useMemo(() => {
     const search = searchText.trim().toLowerCase();
@@ -335,18 +338,25 @@ export const SearchCitizenScreen = () => {
     const status = String(item.status ?? '').toLowerCase();
     const isVerified = ['verified', 'active'].includes(status);
     const hasStatus = status.length > 0;
+    const statusLabel = isVerified
+      ? t('searchCitizen.verified')
+      : ['pending', 'unverified'].includes(status)
+        ? t('searchCitizen.pending')
+        : translateDisplayValue(item.status, t);
     const propertyNumber = item.propertyNumber || item.plotNo;
     const wardLabel =
       item.wardName ||
       (item.wardId
-        ? `Ward ${String(item.wardId).padStart(2, '0')}`
-        : 'Ward unavailable');
+        ? t('searchCitizen.wardNumber', {number: String(item.wardId).padStart(2, '0')})
+        : t('searchCitizen.wardUnavailable'));
 
     return (
       <TouchableOpacity
         activeOpacity={0.85}
         accessibilityRole="button"
-        accessibilityLabel={`View ${item.name || 'citizen'} details`}
+        accessibilityLabel={t('searchCitizen.viewDetails', {
+          name: item.name || t('searchCitizen.nameUnavailable'),
+        })}
         onPress={() => {
           navigation.navigate('CitizenDetail', {
             citizen: item,
@@ -363,7 +373,7 @@ export const SearchCitizenScreen = () => {
 
             <View style={styles.citizenInfo}>
               <Text numberOfLines={1} style={styles.citizenName}>
-                {item.name || 'Name unavailable'}
+                {item.name || t('searchCitizen.nameUnavailable')}
               </Text>
               {!!item.nameMr && (
                 <Text numberOfLines={1} style={styles.marathiName}>
@@ -388,7 +398,7 @@ export const SearchCitizenScreen = () => {
                     styles.statusText,
                     isVerified ? styles.verifiedText : styles.pendingText,
                   ]}>
-                  {isVerified ? 'Verified' : item.status}
+                  {statusLabel}
                 </Text>
               </View>
             )}
@@ -400,7 +410,7 @@ export const SearchCitizenScreen = () => {
             <View style={styles.phoneContainer}>
               <Phone size={14} color={colors.primary} />
               <Text style={styles.phoneText}>
-                {item.mobile || 'No mobile'}
+                {item.mobile || t('searchCitizen.noMobile')}
               </Text>
             </View>
 
@@ -419,15 +429,15 @@ export const SearchCitizenScreen = () => {
   const listHeader = (
     <View>
       <MnpAppHeader
-        title="Search citizens"
-        subtitle="Find and review Nagar Panchayat records"
+        title={t('searchCitizen.title')}
+        subtitle={t('searchCitizen.subtitle')}
       />
       <View style={styles.searchSection}>
         <View style={styles.searchContainer}>
           <Search size={controlSize.icon} color={colors.primary} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Name, Marathi, mobile, MNP ID, Aadhaar..."
+            placeholder={t('searchCitizen.searchPlaceholder')}
             placeholderTextColor={colors.textSecondary}
             value={searchText}
             onChangeText={setSearchText}
@@ -439,9 +449,9 @@ export const SearchCitizenScreen = () => {
 
       <View style={styles.content}>
         <View style={styles.filterRow}>
-          {renderFilter('All Records', 'all')}
-          {renderFilter('Verified', 'verified')}
-          {renderFilter('Pending', 'pending')}
+          {renderFilter(t('searchCitizen.allRecords'), 'all')}
+          {renderFilter(t('searchCitizen.verified'), 'verified')}
+          {renderFilter(t('searchCitizen.pending'), 'pending')}
 
           <View style={styles.wardContainer}>
             <MnpDropdown
@@ -449,15 +459,15 @@ export const SearchCitizenScreen = () => {
               options={wardOptions}
               selectedValue={selectedWard}
               onSelect={setSelectedWard}
-              placeholder="All Wards"
+              placeholder={t('searchCitizen.allWards')}
             />
           </View>
         </View>
 
         <View style={styles.listHeader}>
-          <Text style={styles.sectionTitle}>Citizen Directory</Text>
+          <Text style={styles.sectionTitle}>{t('searchCitizen.directory')}</Text>
           <Text style={styles.countText}>
-            {filteredCitizens.length} Citizens
+            {t('searchCitizen.citizensCount', {count: filteredCitizens.length})}
           </Text>
         </View>
 
@@ -473,7 +483,7 @@ export const SearchCitizenScreen = () => {
           <View style={styles.errorContainer}>
             <MnpMessage message={errorMessage} type="error" />
             <MnpButton
-              title="Try again"
+              title={t('searchCitizen.tryAgain')}
               variant="outline"
               onPress={fetchCitizens}
               style={styles.retryButton}
@@ -510,7 +520,7 @@ export const SearchCitizenScreen = () => {
   !isLoading && !errorMessage ? (
     <View style={styles.emptyContainer}>
       <Text style={styles.emptyMessage}>
-        No citizens found
+        {t('searchCitizen.noCitizensFound')}
       </Text>
     </View>
   ) : undefined
@@ -521,11 +531,11 @@ export const SearchCitizenScreen = () => {
         <TouchableOpacity
           activeOpacity={0.85}
           accessibilityRole="button"
-          accessibilityLabel="Add citizen"
+          accessibilityLabel={t('searchCitizen.addCitizen')}
           style={styles.addButton}
           onPress={() => navigation.navigate('NewSurvey')}>
           <Plus size={controlSize.icon} color={colors.onPrimary} />
-          <Text style={styles.addButtonText}>Add Citizen</Text>
+          <Text style={styles.addButtonText}>{t('searchCitizen.addCitizen')}</Text>
         </TouchableOpacity>
       </View>
     </ScreenContainer>

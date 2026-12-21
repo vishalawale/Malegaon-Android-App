@@ -11,9 +11,17 @@ export default function App() {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
+     let isMounted = true;
     const initializeApp = async () => {
+      try{
       await initializeI18n();
+      }catch(error){
+        console.error('i18n initialization failed:', error);
+      } finally {
+        if (isMounted) {
       setIsReady(true);
+        }
+      }
     };
 
     initializeApp();

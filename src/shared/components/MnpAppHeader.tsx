@@ -1,5 +1,6 @@
 //Displays screen title, logged-in username, profile icon or header actions.
 import React from 'react';
+import {useTranslation} from 'react-i18next';
 import {
   Image,
   ImageSourcePropType,
@@ -48,6 +49,7 @@ export const MnpAppHeader = ({
   onBackPress,
   rightIcon,
 }: MnpAppProps) => {
+  const {t} = useTranslation();
   const navigation = useNavigation();
 
   if (showBackButton) {
@@ -59,7 +61,7 @@ export const MnpAppHeader = ({
             style={styles.actionButton}
             onPress={onBackPress ?? (() => navigation.goBack())}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t('common.back')}
             hitSlop={8}>
             <ChevronLeft size={controlSize.icon} color={colors.onPrimary} />
           </Pressable>
@@ -87,7 +89,7 @@ export const MnpAppHeader = ({
                 source={logoSource}
                 style={styles.logo}
                 resizeMode="contain"
-                accessibilityLabel="Municipal council logo"
+                accessibilityLabel={t('common.municipalLogo')}
               />
             </View>
           )}
@@ -99,18 +101,18 @@ export const MnpAppHeader = ({
               {hasUserDetails && (
                 <>
                   {!!fullName && (
-                    <Text style={styles.greeting}>नमस्कार, {fullName}</Text>
+                    <Text style={styles.greeting}>{t('common.greeting', {name: fullName})}</Text>
                   )}
                   {!!municipalityName && (
                     <Text style={styles.municipality}>{municipalityName}</Text>
                   )}
                   {(assignedZone || ward || employeeId) && (
                     <Text style={styles.userDetails}>
-                      {assignedZone ? `Assigned Zone: ${assignedZone}` : ''}
+                      {assignedZone ? t('common.assignedZone', {zone: assignedZone}) : ''}
                       {assignedZone && (ward || employeeId) ? ' · ' : ''}
-                      {ward ? `Ward ${ward}` : ''}
+                      {ward ? t('common.wardNumber', {number: ward}) : ''}
                       {ward && employeeId ? ' · ' : ''}
-                      {employeeId ? `ID: ${employeeId}` : ''}
+                      {employeeId ? t('common.id', {id: employeeId}) : ''}
                     </Text>
                   )}
                 </>
@@ -125,13 +127,13 @@ export const MnpAppHeader = ({
                   style={styles.gpsButton}
                   onPress={onGpsPress}
                   accessibilityRole="button"
-                  accessibilityLabel={gpsReady ? 'GPS ready' : 'GPS'}>
+                  accessibilityLabel={gpsReady ? t('common.gpsReady') : t('common.gps')}>
                   <MapPin
                     size={controlSize.icon}
                     color={gpsReady ? colors.success : colors.onPrimary}
                   />
                   <Text style={styles.actionLabel}>
-                    {gpsReady ? 'GPS Ready' : 'GPS'}
+                    {gpsReady ? t('common.gpsReady') : t('common.gps')}
                   </Text>
                 </Pressable>
               )}
@@ -140,7 +142,7 @@ export const MnpAppHeader = ({
                   style={styles.actionButton}
                   onPress={onNotificationPress}
                   accessibilityRole="button"
-                  accessibilityLabel="Notifications">
+                  accessibilityLabel={t('common.notifications')}>
                   <Bell size={controlSize.icon} color={colors.onPrimary} />
                   {hasNotification && <View style={styles.notificationDot} />}
                 </Pressable>

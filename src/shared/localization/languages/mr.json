@@ -1,4 +1,3 @@
-
 {
   "common": {
     "save": "जतन करा",
@@ -9,12 +8,48 @@
     "update": "अपडेट करा",
     "delete": "हटवा",
     "back": "मागे जा",
-    "loading": "लोड होत आहे..."
+    "loading": "लोड होत आहे...",
+    "viewAll": "सर्व पहा",
+    "retry": "पुन्हा प्रयत्न करा",
+    "logout": "लॉगआउट",
+    "edit": "बदल करा",
+    "error": "त्रुटी",
+    "success": "यशस्वी",
+    "noData": "माहिती उपलब्ध नाही",
+    "select": "निवडा",
+    "municipalLogo": "नगरपालिका परिषद चिन्ह",
+    "greeting": "नमस्कार, {{name}}",
+    "assignedZone": "नियुक्त क्षेत्र: {{zone}}",
+    "wardNumber": "प्रभाग {{number}}",
+    "id": "ओळखक्रमांक: {{id}}",
+    "gps": "GPS",
+    "gpsReady": "GPS तयार",
+    "notifications": "सूचना"
   },
   "auth": {
     "login": "लॉगिन",
     "email": "ईमेल",
     "password": "पासवर्ड"
+  },
+  "dashboard": {
+    "title": "डॅशबोर्ड आढावा",
+    "subtitle": "तुमच्या क्षेत्रीय सर्वेक्षणाचा आढावा",
+    "citizens": "नागरिक",
+    "wards": "प्रभाग",
+    "properties": "मालमत्ता",
+    "waterConnections": "पाणी जोडण्या",
+    "recentCitizens": "अलीकडील नागरिक",
+    "latestRecords": "तुम्ही अलीकडे जोडलेले रेकॉर्ड",
+    "viewAll": "सर्व पहा",
+    "addCitizen": "नागरिक जोडा",
+    "searchCitizens": "नागरिक शोधा",
+    "noRecentCitizens": "अलीकडील नागरिक उपलब्ध नाहीत",
+    "nameUnavailable": "नाव उपलब्ध नाही",
+    "mobileUnavailable": "मोबाईल नंबर उपलब्ध नाही",
+    "surveyor": "सर्वेक्षक",
+    "loadError": "डॅशबोर्ड माहिती लोड करता आली नाही. कृपया पुन्हा प्रयत्न करा.",
+    "openDirectory": "नागरिक यादी उघडा",
+    "loadingRecent": "अलीकडील नागरिक लोड होत आहेत"
   },
   "citizen": {
     "title": "नागरिक व्यवस्थापन",
@@ -33,9 +68,569 @@
     "addConnection": "नवीन कनेक्शन जोडा"
   },
   "profile": {
-    "title": "प्रोफाइल",
-    "language": "भाषा निवडा",
+    "title": "माझे प्रोफाइल",
+    "language": "अ‍ॅपची भाषा",
     "marathi": "मराठी",
-    "english": "इंग्रजी"
+    "english": "इंग्रजी",
+    "personalInformation": "वैयक्तिक माहिती",
+    "fullName": "पूर्ण नाव",
+    "mobileNumber": "मोबाईल नंबर",
+    "emailAddress": "ईमेल",
+    "designation": "पदनाम",
+    "employeeCode": "कर्मचारी कोड",
+    "employeeId": "कर्मचारी आयडी",
+    "preferences": "प्राधान्ये",
+    "edit": "बदल करा",
+    "cancel": "रद्द करा",
+    "saveChanges": "बदल जतन करा",
+    "refresh": "प्रोफाइल रिफ्रेश करा",
+    "logout": "लॉगआउट",
+    "loading": "प्रोफाइल लोड होत आहे...",
+    "notAvailable": "प्रोफाइल उपलब्ध नाही",
+    "retry": "पुन्हा प्रयत्न करा",
+    "footer": "माळेगाव नगर पंचायत",
+    "validation": {
+      "fullNameRequired": "कृपया पूर्ण नाव टाका.",
+      "mobileInvalid": "योग्य 10 अंकी मोबाईल क्रमांक टाका.",
+      "emailInvalid": "योग्य ईमेल पत्ता टाका.",
+      "designationRequired": "कृपया पदनाम टाका."
+    },
+    "alerts": {
+      "validationTitle": "तपासणी",
+      "successTitle": "यशस्वी",
+      "updated": "प्रोफाइल यशस्वीरित्या अपडेट झाले.",
+      "updateFailed": "अपडेट अयशस्वी",
+      "updateError": "प्रोफाइल अपडेट करता आले नाही.",
+      "logoutConfirm": "तुम्हाला लॉगआउट करायचे आहे का?"
+    },
+    "ward": "प्रभाग",
+    "changePassword": "पासवर्ड बदला",
+    "change": "बदला",
+    "password": {
+      "current": "सध्याचा पासवर्ड",
+      "new": "नवीन पासवर्ड",
+      "confirm": "पासवर्ड निश्चित करा",
+      "currentPlaceholder": "सध्याचा पासवर्ड टाका",
+      "newPlaceholder": "नवीन पासवर्ड टाका",
+      "confirmPlaceholder": "नवीन पासवर्ड पुन्हा टाका",
+      "submit": "पासवर्ड अपडेट करा",
+      "required": "सर्व पासवर्ड फील्ड भरणे आवश्यक आहे.",
+      "minimumLength": "पासवर्डमध्ये किमान ८ अक्षरे असणे आवश्यक आहे.",
+      "samePassword": "नवीन पासवर्ड सध्याच्या पासवर्डपेक्षा वेगळा असावा.",
+      "notMatch": "नवीन पासवर्ड आणि निश्चित केलेला पासवर्ड जुळत नाही.",
+      "success": "पासवर्ड यशस्वीरित्या बदलला.",
+      "updateFailed": "पासवर्ड बदलता आला नाही. कृपया पुन्हा प्रयत्न करा."
+    }
+  },
+  "tabs": {
+    "dashboard": "डॅशबोर्ड",
+    "search": "शोधा",
+    "addCitizen": "नागरिक जोडा",
+    "profile": "प्रोफाइल"
+  },
+  "addCitizen": {
+    "title": "नवीन नागरिक नोंदणी",
+    "subtitle": "नागरिकाची वैयक्तिक माहिती भरा",
+    "editTitle": "नागरिक माहिती अपडेट करा",
+    "editSubtitle": "नागरिकाची माहिती बदला",
+    "citizenInformation": "नागरिकाची माहिती",
+    "citizenSubtitle": "वैयक्तिक माहिती भरा",
+    "fullNameEnglish": "पूर्ण नाव (इंग्रजी)",
+    "fullNameMarathi": "पूर्ण नाव (मराठी)",
+    "enterFullName": "पूर्ण नाव टाका",
+    "enterMarathiName": "मराठीत नाव टाका",
+    "mobile": "मोबाईल नंबर",
+    "enterMobile": "मोबाईल नंबर टाका",
+    "email": "ईमेल",
+    "enterEmail": "ईमेल टाका",
+    "ward": "प्रभाग",
+    "selectWard": "प्रभाग निवडा",
+    "preferredLanguage": "प्राधान्याची भाषा",
+    "marathi": "मराठी",
+    "english": "इंग्रजी",
+    "addressInformation": "पत्त्याची माहिती",
+    "addressSubtitle": "नागरिकाचा पत्ता भरा",
+    "addressLine1": "पत्ता १",
+    "addressLine2": "पत्ता २",
+    "enterAddressLine1": "घर क्रमांक, रस्ता इत्यादी टाका",
+    "enterAddressLine2": "अतिरिक्त पत्ता टाका",
+    "addressType": "पत्त्याचा प्रकार",
+    "selectAddressType": "पत्त्याचा प्रकार निवडा",
+    "pincode": "पिनकोड",
+    "enterPincode": "पिनकोड टाका",
+    "defaultAddress": "मुख्य पत्ता",
+    "defaultAddressSubtitle": "हा मुख्य पत्ता म्हणून सेट करा",
+    "addressStatus": "पत्त्याची स्थिती",
+    "activeInactive": "सक्रिय / निष्क्रिय",
+    "updateCitizen": "नागरिक माहिती अपडेट करा",
+    "saveCitizen": "नागरिक जतन करा",
+    "validation": {
+      "nameRequired": "नागरिकाचे नाव आवश्यक आहे.",
+      "mobileRequired": "मोबाईल नंबर आवश्यक आहे.",
+      "mobileInvalid": "योग्य १० अंकी मोबाईल नंबर टाका.",
+      "emailInvalid": "योग्य ईमेल टाका.",
+      "addressRequired": "पत्ता आवश्यक आहे.",
+      "pincodeInvalid": "योग्य ६ अंकी पिनकोड टाका.",
+      "correctFields": "कृपया सर्व आवश्यक माहिती योग्य भरा.",
+      "wardRequired": "कृपया प्रभाग निवडा."
+    },
+    "messages": {
+      "loadError": "नागरिकांची माहिती लोड करता आली नाही.",
+      "photoSelectError": "फोटो निवडता आला नाही.",
+      "photoSizeError": "फोटोचा आकार ५ MB पेक्षा कमी असावा.",
+      "photoFormatError": "फक्त JPG, PNG आणि WEBP फोटो स्वीकारले जातात.",
+      "cameraPermission": "कॅमेरा वापरण्यासाठी परवानगी आवश्यक आहे.",
+      "cameraError": "कॅमेरा उघडता आला नाही.",
+      "wardLoadError": "प्रभाग लोड करता आले नाहीत. पुन्हा प्रयत्न करा.",
+      "addressTypeLoadError": "पत्त्याचे प्रकार लोड करता आले नाहीत.",
+      "successUpdated": "नागरिकाची माहिती यशस्वीरित्या अपडेट झाली.",
+      "successCreated": "नागरिकाची नोंदणी यशस्वीरित्या झाली.",
+      "submitError": "नागरिकाची माहिती जतन करता आली नाही. पुन्हा प्रयत्न करा."
+    }
+  },
+  "searchCitizen": {
+    "title": "नागरिक शोधा",
+    "subtitle": "नगर पंचायत नागरिकांची माहिती शोधा आणि पहा",
+    "searchPlaceholder": "नाव, मोबाईल...",
+    "allRecords": "सर्व नोंदी",
+    "verified": "पडताळणी पूर्ण",
+    "pending": "प्रलंबित",
+    "allWards": "सर्व प्रभाग",
+    "wardNumber": "प्रभाग {{number}}",
+    "wardUnavailable": "प्रभाग उपलब्ध नाही",
+    "directory": "नागरिक यादी",
+    "citizensCount": "{{count}} नागरिक",
+    "tryAgain": "पुन्हा प्रयत्न करा",
+    "noCitizensFound": "नागरिक सापडले नाहीत",
+    "noCitizensAvailable": "नागरिक उपलब्ध नाहीत",
+    "nameUnavailable": "नाव उपलब्ध नाही",
+    "noMobile": "मोबाईल उपलब्ध नाही",
+    "addCitizen": "नागरिक जोडा",
+    "loadError": "नागरिकांची माहिती लोड करता आली नाही. पुन्हा प्रयत्न करा.",
+    "viewDetails": "{{name}} यांची माहिती पहा"
+  },
+  "citizenDetail": {
+    "header": {
+      "title": "नागरिकाची माहिती",
+      "subtitle": "नागरिक प्रोफाइलची माहिती"
+    },
+    "tabs": {
+      "overview": "आढावा",
+      "property": "मालमत्ता",
+      "water": "पाणी सेवा",
+      "electricity": "वीज"
+    },
+    "sections": {
+      "personalInformation": "वैयक्तिक माहिती",
+      "personalInformationMr": "वैयक्तिक माहिती",
+      "addressInformation": "पत्त्याची माहिती",
+      "addressInformationMr": "पत्त्याची माहिती",
+      "electricityInformation": "वीज माहिती",
+      "electricityInformationMr": "वीज सेवा माहिती"
+    },
+    "fields": {
+      "fullNameMarathi": "पूर्ण नाव (मराठी)",
+      "fullNameEnglish": "पूर्ण नाव (इंग्रजी)",
+      "citizenId": "नागरिक क्रमांक",
+      "mobileNumber": "मोबाईल क्रमांक",
+      "emailAddress": "ईमेल पत्ता",
+      "accountStatus": "खाते स्थिती",
+      "recordStatus": "नोंद स्थिती",
+      "preferredLanguage": "प्राधान्य भाषा",
+      "address": "पत्ता",
+      "wardId": "प्रभाग क्रमांक"
+    },
+    "actions": {
+      "editCitizen": "नागरिक संपादित करा"
+    },
+    "alerts": {
+      "citizenIdNotFound": "नागरिक क्रमांक आढळला नाही.",
+      "deleteTitle": "नागरिक हटवा",
+      "deleteConfirm": "तुम्हाला हा नागरिक हटवायचा आहे का?",
+      "deleteSuccess": "नागरिक यशस्वीरित्या हटवला.",
+      "deleteFailed": "नागरिक हटवता आला नाही.",
+      "waterLoadFailed": "पाणी सेवा माहिती लोड करता आली नाही."
+    },
+    "address": {
+      "loading": "पत्ता लोड होत आहे..."
+    },
+    "water": {
+      "consumerDetails": "पाणी ग्राहकाची माहिती",
+      "consumerDetailsMr": "पाणी ग्राहकाची माहिती",
+      "servicesMr": "पाणी सेवा",
+      "connectionAddress": "जोडणीचा पत्ता",
+      "connectionType": "जोडणीचा प्रकार",
+      "meterNumber": "मीटर क्रमांक",
+      "connectionStatus": "जोडणीची स्थिती",
+      "connectionsCount": "पाणी जोडण्या: {{count}}",
+      "loadingConnections": "जोडण्या लोड होत आहेत...",
+      "addConnection": "पाणी जोडणी जोडा",
+      "loadingServices": "पाणी सेवा लोड होत आहेत...",
+      "consumerNotFound": "पाणी ग्राहक आढळला नाही",
+      "consumerNotRegistered": "या नागरिकासाठी अद्याप पाणी ग्राहकाची नोंदणी केलेली नाही. नवीन पाणी ग्राहक तयार करण्यासाठी खालील बटणावर क्लिक करा.",
+      "addConsumer": "पाणी ग्राहक जोडा"
+    },
+    "status": {
+      "active": "सक्रिय",
+      "verified": "पडताळणी पूर्ण"
+    },
+    "empty": {
+      "informationNotAvailable": "माहिती उपलब्ध नाही",
+      "electricityUnavailable": "संबंधित नोंदी उपलब्ध झाल्यावर वीज ग्राहक आणि जोडणीची माहिती येथे दिसेल."
+    }
+  },
+  "citizenProperty": {
+    "title": "मालमत्ता माहिती",
+    "subtitle": "नागरिकाच्या मालमत्ता पहा आणि व्यवस्थापित करा",
+    "addProperty": "मालमत्ता जोडा",
+    "totalProperties": "एकूण मालमत्ता",
+    "loading": "मालमत्ता लोड होत आहेत...",
+    "empty": {
+      "title": "मालमत्ता आढळल्या नाहीत",
+      "message": "या नागरिकासाठी अद्याप कोणतीही मालमत्ता नोंदणीकृत नाही.",
+      "addHint": "सुरुवात करण्यासाठी नवीन मालमत्ता जोडा."
+    },
+    "fields": {
+      "propertyType": "मालमत्तेचा प्रकार",
+      "area": "क्षेत्रफळ",
+      "propertyAddress": "मालमत्तेचा पत्ता",
+      "plotNumber": "प्लॉट क्रमांक",
+      "zoneNumber": "झोन क्रमांक",
+      "constructionType": "बांधकामाचा प्रकार",
+      "areaUnit": "चौ. फूट"
+    },
+    "actions": {
+      "edit": "मालमत्तेत बदल करा",
+      "delete": "मालमत्ता हटवा"
+    },
+    "status": {
+      "active": "सक्रिय",
+      "inactive": "निष्क्रिय",
+      "pending": "प्रलंबित"
+    },
+    "errors": {
+      "invalidCitizenId": "अवैध नागरिक क्रमांक.",
+      "loadProperties": "मालमत्ता लोड करता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा.",
+      "invalidPropertyId": "अवैध मालमत्ता क्रमांक.",
+      "propertyDetailsNotFound": "मालमत्तेची माहिती आढळली नाही.",
+      "differentPropertyId": "मालमत्ता क्रमांक जुळत नाही.",
+      "loadPropertyDetails": "मालमत्तेची माहिती लोड करता आली नाही.",
+      "deleteProperty": "मालमत्ता हटवता आली नाही. कृपया पुन्हा प्रयत्न करा."
+    },
+    "alerts": {
+      "deleteTitle": "मालमत्ता हटवा",
+      "deleteConfirm": "तुम्हाला ही मालमत्ता हटवायची आहे का?",
+      "deleteSuccess": "मालमत्ता यशस्वीरित्या हटवली."
+    },
+    "labels": {
+      "thisProperty": "ही मालमत्ता"
+    }
+  },
+  "createProperty": {
+    "header": {
+      "updateTitle": "मालमत्ता अपडेट करा",
+      "createTitle": "मालमत्ता नोंदणी",
+      "updateSubtitle": "मालमत्तेची माहिती बदला",
+      "createSubtitle": "मालमत्तेची नवीन नोंदणी"
+    },
+    "sections": {
+      "propertyInformation": "मालमत्तेची माहिती",
+      "propertyInformationSubtitle": "मालमत्तेचा तपशील",
+      "propertySettings": "मालमत्ता सेटिंग्ज",
+      "propertySettingsSubtitle": "मालमत्तेची सेटिंग्ज"
+    },
+    "fields": {
+      "propertyType": "मालमत्तेचा प्रकार",
+      "ward": "प्रभाग क्रमांक",
+      "propertyAddress": "मालमत्तेचा पत्ता",
+      "plotNumber": "प्लॉट क्रमांक",
+      "area": "क्षेत्रफळ (चौ. फूट)",
+      "constructionType": "बांधकामाचा प्रकार",
+      "occupant": "भोगवटादार",
+      "zoneNumber": "झोन क्रमांक",
+      "remark": "शेरा",
+      "lastBillPayment": "मागील बिल पेमेंट",
+      "currentBillPayment": "सध्याचे बिल पेमेंट",
+      "propertyStatus": "मालमत्तेची स्थिती",
+      "isActive": "सक्रिय"
+    },
+    "placeholders": {
+      "selectPropertyType": "मालमत्तेचा प्रकार निवडा",
+      "selectWard": "प्रभाग निवडा",
+      "propertyAddress": "मालमत्तेचा संपूर्ण पत्ता टाका",
+      "plotNumber": "प्लॉट क्रमांक टाका",
+      "area": "क्षेत्रफळ टाका",
+      "selectConstructionType": "बांधकामाचा प्रकार निवडा",
+      "selectOccupant": "भोगवटादार निवडा",
+      "selectZone": "झोन निवडा",
+      "remark": "शेरा टाका",
+      "lastBillPayment": "मागील बिल पेमेंट टाका",
+      "currentBillPayment": "सध्याचे बिल पेमेंट टाका",
+      "selectStatus": "स्थिती निवडा"
+    },
+    "options": {
+      "propertyType": {
+        "residential": "निवासी",
+        "commercial": "व्यावसायिक",
+        "industrial": "औद्योगिक",
+        "institutional": "संस्थात्मक"
+        
+      },
+      "constructionType": {
+        "rcc": "आरसीसी",
+        "load bearing":"भारवाही",
+        "steel":"स्टील",
+        "temporary":"तात्पुरते",
+        "other":"इतर"
+       
+      },
+
+ 
+      "status": {
+        "active": "सक्रिय",
+        "inactive": "निष्क्रिय",
+        "pending": "प्रलंबित",
+        "underconstruction":"बांधकाम सुरू",
+        "vacant":"रिक्त",
+        "demolished":"पाडलेले"
+      },
+      "other": "इतर",
+      "zone": "झोन {{number}}"
+    },
+    "validation": {
+      "requiredTitle": "आवश्यक",
+      "invalidTitle": "अवैध माहिती",
+      "propertyTypeRequired": "कृपया मालमत्तेचा प्रकार निवडा.",
+      "wardRequired": "कृपया प्रभाग निवडा.",
+      "addressRequired": "कृपया मालमत्तेचा पत्ता टाका.",
+      "zoneRequired": "कृपया झोन क्रमांक निवडा.",
+      "statusRequired": "कृपया मालमत्तेची स्थिती निवडा.",
+      "areaInvalid": "कृपया योग्य क्षेत्रफळ टाका.",
+      "paymentInvalid": "कृपया पेमेंटची योग्य रक्कम टाका."
+    },
+    "messages": {
+      "loadCitizensError": "नागरिकांची माहिती लोड करता आली नाही.",
+      "loadWardsError": "प्रभागांची माहिती लोड करता आली नाही.",
+      "propertyIdMissing": "मालमत्ता क्रमांक आढळला नाही. मालमत्ता अपडेट करता येणार नाही.",
+      "updateSuccess": "मालमत्ता यशस्वीरित्या अपडेट झाली.",
+      "createSuccess": "मालमत्तेची नोंद यशस्वीरित्या झाली.",
+      "updateError": "मालमत्ता अपडेट करता आली नाही.",
+      "createError": "मालमत्ता तयार करता आली नाही."
+    },
+    "buttons": {
+      "pleaseWait": "कृपया थांबा...",
+      "updateProperty": "मालमत्ता अपडेट करा",
+      "createProperty": "मालमत्ता तयार करा"
+    }
+  },
+  "addWaterConnection": {
+    "header": {
+      "title": "पाणी जोडणी जोडा",
+      "subtitle": "पाणी जोडणीची नोंदणी"
+    },
+    "sections": {
+      "consumerDetails": "पाणी ग्राहकाची माहिती",
+      "consumerDetailsSubtitle": "निवडलेल्या पाणी ग्राहकाची माहिती.",
+      "connectionInformation": "जोडणीची माहिती",
+      "connectionInformationSubtitle": "जोडणी क्रमांक, प्रकार आणि पत्ता.",
+      "meterDetails": "मीटरची माहिती",
+      "meterDetailsSubtitle": "मीटर क्रमांक आणि बसवण्याची स्थिती नोंदवा.",
+      "additionalInformation": "अतिरिक्त माहिती",
+      "additionalInformationSubtitle": "पर्यायी डिस्कनेक्शन तारीख आणि शेरा."
+    },
+    "fields": {
+      "waterConsumer": "पाणी ग्राहक",
+      "waterTariff": "पाणी दर",
+      "connectionNumber": "जोडणी क्रमांक",
+      "connectionType": "जोडणीचा प्रकार",
+      "connectionAddress": "जोडणीचा पत्ता",
+      "connectionDate": "जोडणीची तारीख",
+      "connectionStatus": "जोडणीची स्थिती",
+      "meterNumber": "मीटर क्रमांक",
+      "meterInstalled": "मीटर बसवले आहे",
+      "disconnectionDate": "डिस्कनेक्शन तारीख",
+      "remarks": "शेरा"
+    },
+    "placeholders": {
+      "selectTariffOptional": "दर निवडा - ऐच्छिक",
+      "loadingTariffs": "पाणी दर लोड होत आहेत...",
+      "selectTariff": "पाणी दर निवडा",
+      "selectConnectionType": "जोडणीचा प्रकार निवडा",
+      "connectionAddress": "जोडणीचा संपूर्ण पत्ता टाका",
+      "dateFormat": "YYYY-MM-DD",
+      "selectStatus": "स्थिती निवडा",
+      "meterNumber": "मीटर क्रमांक टाका",
+      "remarks": "अतिरिक्त माहिती टाका"
+    },
+    "options": {
+      "connectionType": {
+        "domestic": "घरगुती",
+        "commercial": "व्यावसायिक",
+        "industrial": "औद्योगिक"
+      },
+      "status": {
+        "pending": "प्रलंबित",
+        "active": "सक्रिय",
+        "disconnected": "डिस्कनेक्ट केलेले"
+      },
+      "yes": "☑ होय",
+      "no": "☐ नाही"
+    },
+    "buttons": {
+      "save": "जोडणी जतन करा"
+    },
+    "missingConsumer": {
+      "title": "पाणी ग्राहक आवश्यक आहे",
+      "subtitle": "कृपया प्रथम पाणी ग्राहक निवडा किंवा तयार करा.",
+      "message": "पाणी ग्राहकाची माहिती आढळली नाही."
+    },
+    "validation": {
+      "requiredTitle": "आवश्यक",
+      "consumerMissing": "पाणी ग्राहक उपलब्ध नाही.",
+      "connectionNumberRequired": "जोडणी क्रमांक आवश्यक आहे.",
+      "connectionTypeRequired": "जोडणीचा प्रकार आवश्यक आहे.",
+      "connectionAddressRequired": "जोडणीचा पत्ता आवश्यक आहे."
+    },
+    "messages": {
+      "loadTariffsError": "पाणी दर लोड करता आले नाहीत.",
+      "createSuccess": "पाणी जोडणी यशस्वीरित्या तयार झाली.",
+      "createFailedTitle": "तयार करणे अयशस्वी",
+      "createError": "पाणी जोडणी तयार करता आली नाही."
+    },
+    "labels": {
+      "unknownTariff": "अज्ञात दर"
+    }
+  },
+  "addWaterConsumer": {
+    "header": {
+      "title": "पाणी ग्राहक जोडा",
+      "subtitle": "पाणी ग्राहक नोंदणी"
+    },
+    "sections": {
+      "title": "पाणी ग्राहक जोडा",
+      "subtitle": "नवीन पाणी ग्राहकाची नोंदणी करण्यासाठी माहिती भरा."
+    },
+    "fields": {
+      "consumerNumber": "ग्राहक क्रमांक",
+      "fullName": "पूर्ण नाव",
+      "mobileNumber": "मोबाईल क्रमांक",
+      "email": "ईमेल पत्ता",
+      "wardName": "प्रभागाचे नाव",
+      "address": "पत्ता"
+    },
+    "placeholders": {
+      "consumerNumber": "ग्राहक क्रमांक टाका",
+      "fullName": "पूर्ण नाव टाका",
+      "mobileNumber": "मोबाईल क्रमांक टाका",
+      "email": "ईमेल पत्ता टाका",
+      "wardAutoFilled": "नागरिकाच्या माहितीतून आपोआप भरले जाईल",
+      "address": "नागरिक निवडल्यानंतर पत्ता आपोआप भरला जाईल"
+    },
+    "buttons": {
+      "createConsumer": "ग्राहक तयार करा"
+    },
+    "validation": {
+      "requiredTitle": "आवश्यक",
+      "consumerNumberRequired": "ग्राहक क्रमांक आवश्यक आहे.",
+      "fullNameRequired": "कृपया नागरिक निवडा किंवा पूर्ण नाव टाका.",
+      "citizenRequired": "कृपया नागरिक निवडा.",
+      "addressRequired": "कृपया पत्ता असलेला नागरिक निवडा किंवा पत्ता टाका.",
+      "invalidMobileTitle": "अवैध मोबाईल क्रमांक",
+      "mobileInvalid": "कृपया योग्य १० अंकी मोबाईल क्रमांक टाका."
+    },
+    "messages": {
+      "loadCitizensError": "नागरिक किंवा पत्त्याची माहिती लोड करता आली नाही. कृपया पुन्हा प्रयत्न करा.",
+      "createSuccess": "पाणी ग्राहक यशस्वीरित्या तयार झाला.",
+      "createFailedTitle": "तयार करणे अयशस्वी",
+      "createError": "पाणी ग्राहक तयार करता आला नाही. कृपया पुन्हा प्रयत्न करा."
+    }
+  },
+  "citizenPicker": {
+    "label": "नागरिक निवडा",
+    "select": "नागरिक निवडा",
+    "searchPlaceholder": "नाव किंवा मोबाईल क्रमांक शोधा",
+    "loading": "नागरिकांची माहिती लोड होत आहे...",
+    "noMobile": "मोबाईल क्रमांक उपलब्ध नाही",
+    "wardUnavailable": "प्रभाग उपलब्ध नाही",
+    "empty": "नागरिक सापडले नाहीत"
+  },
+  "photoPicker": {
+    "title": "प्रोफाइल फोटो",
+    "optional": "पर्यायी प्रोफाइल फोटो",
+    "gallery": "गॅलरी",
+    "camera": "कॅमेरा",
+    "note": "JPG, PNG, WEBP • कमाल 5 MB"
+  },
+  "welcome": {
+    "getStarted": "सुरू करा"
+  },
+  "login": {
+    "registeredMobile": "नोंदणीकृत मोबाईल क्रमांक",
+    "mobilePlaceholder": "मोबाईल क्रमांक टाका",
+    "otpInfo": "बॅकएंड OTP जोडणीनंतर OTP प्रमाणीकरण उपलब्ध होईल.",
+    "otpUnavailable": "OTP लॉगिन उपलब्ध नाही",
+    "welcomeBack": "पुन्हा स्वागत आहे!",
+    "subtitle": "तुमच्या सर्वेक्षक खात्यात साइन इन करा.",
+    "emailLabel": "ईमेल पत्ता",
+    "emailPlaceholder": "तुमचा ईमेल टाका",
+    "passwordLabel": "पासवर्ड",
+    "passwordPlaceholder": "तुमचा पासवर्ड टाका",
+    "hidePassword": "पासवर्ड लपवा",
+    "showPassword": "पासवर्ड दाखवा",
+    "submit": "सर्वेक्षण डॅशबोर्डमध्ये साइन इन करा",
+    "accessibility": "सर्वेक्षण डॅशबोर्डमध्ये लॉगिन करा",
+    "validation": {
+      "emailRequired": "कृपया तुमचा ईमेल पत्ता टाका.",
+      "emailInvalid": "कृपया योग्य ईमेल पत्ता टाका.",
+      "passwordRequired": "कृपया पासवर्ड टाका.",
+      "failed": "लॉगिन करता आले नाही. कृपया पुन्हा प्रयत्न करा."
+    },
+    "logoAlt": "माळेगाव नगर पंचायत चिन्ह",
+    "portal": "महाराष्ट्र गव्हटेक पोर्टल",
+    "appDescription": "नगर पंचायत क्षेत्रीय सर्वेक्षण आणि मालमत्ता कर अॅप",
+    "otpTitle": "मोबाईल OTP लॉगिन",
+    "emailMode": "ईमेलद्वारे लॉगिन",
+    "otpSubtitle": "नोंदणीकृत मोबाईल क्रमांकाद्वारे साइन इन करा.",
+    "securityFooter": "सुरक्षित सर्वेक्षक प्रमाणीकरण",
+    "offlineFooter": "ऑफलाइन सर्वेक्षण मोड तयार",
+    "authErrors": {
+      "failed": "लॉगिन अयशस्वी. कृपया पुन्हा प्रयत्न करा.",
+      "invalidCredentials": "ईमेल किंवा पासवर्ड चुकीचा आहे.",
+      "accessDenied": "प्रवेश नाकारला.",
+      "timedOut": "विनंतीचा वेळ संपला. पुन्हा प्रयत्न करा.",
+      "connection": "सर्व्हरशी जोडता आले नाही.",
+      "role": "या अॅपमध्ये फक्त सर्वेक्षकांना लॉगिन करता येते.",
+      "token": "लॉगिन टोकन सुरक्षितपणे जतन करता आले नाही.",
+      "session": "लॉगिन सत्र सुरक्षितपणे जतन करता आले नाही."
+    }
+  },
+  "display": {
+    "status": {
+      "active": "सक्रिय",
+      "inactive": "निष्क्रिय",
+      "pending": "प्रलंबित",
+      "verified": "पडताळलेले",
+      "disconnected": "जोडणी खंडित",
+      "deleted": "विलोपित",
+      "available": "उपलब्ध"
+    },
+    "connectionType": {
+      "domestic": "घरगुती",
+      "commercial": "व्यावसायिक",
+      "industrial": "औद्योगिक"
+    },
+    "propertyType": {
+      "residential": "निवासी",
+      "commercial": "व्यावसायिक",
+      "industrial": "औद्योगिक",
+      "institutional": "संस्थात्मक"
+    },
+    "constructionType": {
+      "rcc": "आरसीसी",
+      "load bearing":"भारवाही",
+        "steel":"स्टील",
+        "temporary":"तात्पुरते",
+        "other":"इतर"
+    }
   }
 }

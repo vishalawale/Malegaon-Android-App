@@ -1,5 +1,6 @@
 // 	Allows the user to switch between Marathi and English.
 import React from 'react';
+import {useTranslation} from 'react-i18next';
 import {View, Text, Pressable, StyleSheet} from 'react-native';
 import {colors} from '../theme';
 
@@ -9,9 +10,10 @@ type Props = {
 };
 
 export function MnpLanguageSelector({value, onChange}: Props) {
+  const {t} = useTranslation();
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Preferred Language</Text>
+      <Text style={styles.label}>{t('profile.language')}</Text>
 
       <View style={styles.row}>
         {(['mr', 'en'] as const).map(language => {
@@ -29,7 +31,7 @@ export function MnpLanguageSelector({value, onChange}: Props) {
                 styles.text,
                 selected && styles.selectedText,
               ]}>
-                {language === 'mr' ? 'मराठी' : 'English'}
+                {language === 'mr' ? t('profile.marathi') : t('profile.english')}
               </Text>
             </Pressable>
           );

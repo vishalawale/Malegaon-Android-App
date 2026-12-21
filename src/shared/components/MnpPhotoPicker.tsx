@@ -1,5 +1,6 @@
 // 	Allows users to select or capture a photo.
 import React, {useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {View, Text, Image, Pressable, StyleSheet} from 'react-native';
 import {UserRound, ImagePlus, Camera, Trash2} from 'lucide-react-native';
 import {colors, controlSize, radius, spacing, typography} from '../theme';
@@ -19,6 +20,7 @@ export function MnpPhotoPicker({
   onCameraPress,
   onRemovePress,
 }: Props) {
+  const {t} = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
@@ -40,20 +42,20 @@ export function MnpPhotoPicker({
       )}
 
       <View style={styles.details}>
-        <Text style={styles.title}>Profile Photo</Text>
+        <Text style={styles.title}>{t('photoPicker.title')}</Text>
         <Text style={styles.subtitle}>
-          {fileName || 'Optional profile photo'}
+          {fileName || t('photoPicker.optional')}
         </Text>
 
         <View style={styles.actions}>
           <Pressable style={styles.action} onPress={onGalleryPress}>
             <ImagePlus size={15} color={colors.primary} />
-            <Text style={styles.actionText}>Gallery</Text>
+            <Text style={styles.actionText}>{t('photoPicker.gallery')}</Text>
           </Pressable>
 
           <Pressable style={styles.action} onPress={onCameraPress}>
             <Camera size={15} color={colors.primary} />
-            <Text style={styles.actionText}>Camera</Text>
+            <Text style={styles.actionText}>{t('photoPicker.camera')}</Text>
           </Pressable>
 
           {!!uri && (
@@ -63,7 +65,7 @@ export function MnpPhotoPicker({
           )}
         </View>
 
-        <Text style={styles.note}>JPG, PNG, WEBP • Maximum 5 MB</Text>
+        <Text style={styles.note}>{t('photoPicker.note')}</Text>
       </View>
     </View>
   );

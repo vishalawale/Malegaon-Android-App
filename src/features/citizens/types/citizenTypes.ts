@@ -7,64 +7,42 @@ export interface ProfilePhotoFile {
 
 /* =========================================
    ADDRESS TYPE RESPONSE
-   GET: /api/AddressType
 ========================================= */
 
 export interface AddressTypeOption {
   addressTypeId: number;
   typeName: string;
-
   isActive: boolean;
   isDeleted: boolean;
 
   createdAt?: string;
   createdBy?: string | null;
-
   updatedAt?: string | null;
   updatedBy?: string | null;
-
   deletedAt?: string | null;
 }
 
 /* =========================================
    ADD CITIZEN FORM
-   Android UI Form Model
 ========================================= */
 
 export interface AddCitizenForm {
-  // Citizen Information
-
   NameMr: string;
   Name: string;
   Mobile: string;
   Email: string;
 
-  // Ward is optional
-
   WardId: number | null;
-
   PreferredLanguage: string;
-
-  // Address Information
 
   AddressLine1: string;
   AddressLine2: string;
-
-  // Selected Address Type ID
-
   AddressType: number | null;
-
   Pincode: string;
 
   IsDefault: boolean;
   AddressStatus: boolean;
-
-  // Backend currently creates citizen as active.
-  // This property is not sent in current Create API.
-
   CitizenStatus: boolean;
-
-  // Optional Profile Photo
 
   ProfilePhoto: ProfilePhotoFile | null;
 }
@@ -79,17 +57,11 @@ export interface AddressCreateRequest {
 
   AddressLine1: string;
   AddressLine2?: string | null;
-
-  // Store AddressType ID
-
   AddressType?: number | null;
 
   IsDefault: boolean;
-
   CityId: number;
-
   Pincode?: string | null;
-
   IsActive: boolean;
 }
 
@@ -101,17 +73,13 @@ export interface AddressCreateRequest {
 export interface AddressUpdateRequest {
   UserId?: string | null;
 
-  AddressLine1?: string;
+  AddressLine1: string;
   AddressLine2?: string | null;
-
   AddressType?: number | null;
 
   IsDefault?: boolean;
-
   CityId?: number | null;
-
   Pincode?: string | null;
-
   IsActive?: boolean;
 }
 
@@ -126,22 +94,17 @@ export interface AddressResponse {
 
   addressLine1: string;
   addressLine2?: string | null;
-
   addressType?: number | null;
 
   isDefault: boolean;
-
   cityId?: number | null;
-
   pincode?: string | null;
 
   isActive: boolean;
-
   isDeleted?: boolean;
 
   createdAt?: string;
   createdBy?: string | null;
-
   updatedAt?: string | null;
   updatedBy?: string | null;
 }
@@ -154,8 +117,6 @@ export interface AddressResponse {
 export interface AddCitizenRequest {
   UserId?: string;
 
-  // Required by current backend DTO
-
   CityId: number;
 
   NameMr: string;
@@ -165,9 +126,6 @@ export interface AddCitizenRequest {
   Email?: string;
 
   AddressId: number;
-
-  // Ward is optional in backend DTO
-
   WardId?: number | null;
 
   PreferredLanguage: string;
@@ -177,25 +135,29 @@ export interface AddCitizenRequest {
 
 /* =========================================
    CITIZEN UPDATE REQUEST
+   PUT: /api/Citizens/{id}
 ========================================= */
 
 export interface CitizenUpdateRequest {
+  CitizenId: number;
+
   UserId?: string;
+  CityId: number;
 
-  CityId?: number;
-
-  NameMr?: string;
-  Name?: string;
-  Mobile?: string;
+  NameMr: string;
+  Name: string;
+  Mobile: string;
 
   Email?: string | null;
 
   AddressId?: number | null;
   WardId?: number | null;
 
-  PreferredLanguage?: string;
+  PreferredLanguage: string;
 
   ProfilePhoto?: ProfilePhotoFile | null;
+
+  IsActive?: boolean;
 }
 
 /* =========================================
@@ -206,12 +168,10 @@ export interface Citizen {
   citizenId: number;
 
   userId: string;
-
   cityId: number;
 
   nameMr: string;
   name: string;
-
   mobile: string;
 
   email?: string | null;
@@ -231,19 +191,16 @@ export interface Citizen {
 
   createdAt?: string;
   createdBy?: string | null;
-
-  updatedAt?: string | null;
+  updatedAt?: string;
   updatedBy?: string | null;
 }
 
 /* =========================================
    WARD RESPONSE
-   GET: /api/Wards
 ========================================= */
 
 export interface WardResponse {
   wardId: number;
-
   cityId: number;
 
   code: string;
@@ -256,7 +213,6 @@ export interface WardResponse {
 
   createdAt?: string;
   createdBy?: string | null;
-
   updatedAt?: string | null;
   updatedBy?: string | null;
 }
@@ -267,10 +223,7 @@ export interface WardResponse {
 
 export interface ApiResponse<T> {
   success: boolean;
-
   message: string;
-
   data: T;
-
   errors?: string[];
 }

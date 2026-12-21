@@ -1,5 +1,6 @@
 
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 
 import {
   Image,
@@ -36,6 +37,7 @@ import {colors, radius, spacing, typography} from '@shared/theme';
 type LoginMode = 'otp' | 'email';
 
 export const LoginScreen = () => {
+  const {t} = useTranslation();
   // Login mode
   const [mode, setMode] = useState<LoginMode>('otp');
 
@@ -92,17 +94,17 @@ export const LoginScreen = () => {
     clearMessages();
 
     if (!trimmedEmail) {
-      setValidationError('Please enter your email address.');
+      setValidationError(t('login.validation.emailRequired'));
       return;
     }
 
     if (!isValidEmail(trimmedEmail)) {
-      setValidationError('Please enter a valid email address.');
+      setValidationError(t('login.validation.emailInvalid'));
       return;
     }
 
     if (!password) {
-      setValidationError('Please enter your password.');
+      setValidationError(t('login.validation.passwordRequired'));
       return;
     }
 
@@ -116,7 +118,7 @@ export const LoginScreen = () => {
         password,
       });
     } catch {
-      setValidationError('Unable to login. Please try again.');
+      setValidationError(t('login.validation.failed'));
     }
   };
 
@@ -124,7 +126,21 @@ export const LoginScreen = () => {
   const isPasswordFocused = focusedField === 'password';
   const isMobileFocused = focusedField === 'mobile';
 
-  const displayError = validationError || errorMessage;
+  const authErrorKeys: Record<string, string> = {
+    'Login failed. Please try again.': 'failed',
+    'Invalid email or password.': 'invalidCredentials',
+    'Access denied.': 'accessDenied',
+    'Request timed out. Please try again.': 'timedOut',
+    'Unable to connect to server.': 'connection',
+    'Only Surveyors can login to this application.': 'role',
+    'Unable to save login token securely.': 'token',
+    'Unable to save login session securely.': 'session',
+  };
+  const displayError = validationError || (errorMessage
+    ? authErrorKeys[errorMessage]
+      ? t(`login.authErrors.${authErrorKeys[errorMessage]}`)
+      : errorMessage
+    : '');
 
   return (
     <>
@@ -145,16 +161,16 @@ export const LoginScreen = () => {
                 source={require('../../../assets/img/malegaon-logo.jpeg')}
                 style={styles.loginLogo}
                 resizeMode="cover"
-                accessibilityLabel="Malegaon Nagar Panchayat logo"
+                accessibilityLabel={t('login.logoAlt')}
               />
               <View style={styles.portalBadge}>
                 <Text style={styles.portalBadgeText}>
-                  MAHARASHTRA GOVTECH PORTAL
+                  {t('login.portal')}
                 </Text>
               </View>
               <Text style={styles.loginHeaderTitle}>नगरपंचायत माळेगाव बु.</Text>
               <Text style={styles.loginHeaderSubtitle}>
-                Nagar Panchayat Field Survey &amp; Property Tax App
+                {t('login.appDescription')}
               </Text>
             </View>
 
@@ -186,7 +202,7 @@ export const LoginScreen = () => {
                   mode === 'otp' && styles.activeTabText,
                 ]}
               >
-                Mobile OTP Login
+                {t('login.otpTitle')}
               </Text>
             </TouchableOpacity>
 
@@ -213,7 +229,7 @@ export const LoginScreen = () => {
                   mode === 'email' && styles.activeTabText,
                 ]}
               >
-                Login with Email
+                {t('login.emailMode')}
               </Text>
             </TouchableOpacity>
 
@@ -235,17 +251,17 @@ export const LoginScreen = () => {
 
                   <View style={styles.headingInfo}>
                     <Text style={styles.headingTitle}>
-                      Mobile OTP Login
+                      {t('login.otpTitle')}
                     </Text>
 
                     <Text style={styles.headingSubtitle}>
-                      Sign in using your registered mobile number.
+                      {t('login.otpSubtitle')}
                     </Text>
                   </View>
                 </View>
 
                 <Text style={styles.label}>
-                  REGISTERED MOBILE NUMBER
+                  {t('login.registeredMobile')}
                 </Text>
 
                 <View
@@ -267,13 +283,13 @@ export const LoginScreen = () => {
                       );
                       clearMessages();
                     }}
-                    placeholder="Enter mobile number"
+                    placeholder={t('login.mobilePlaceholder')}
                     placeholderTextColor={colors.textSecondary}
                     keyboardType="phone-pad"
                     maxLength={10}
                     onFocus={() => setFocusedField('mobile')}
                     onBlur={() => setFocusedField(null)}
-                    accessibilityLabel="Registered mobile number"
+                    accessibilityLabel={t('login.registeredMobile')}
                   />
                 </View>
 
@@ -284,14 +300,13 @@ export const LoginScreen = () => {
                   />
 
                   <Text style={styles.infoText}>
-                    OTP authentication will be available after
-                    backend OTP integration.
+                    {t('login.otpInfo')}
                   </Text>
                 </View>
 
                 <View style={styles.disabledOtpButton}>
                   <Text style={styles.disabledOtpText}>
-                    OTP Login Not Configured
+                    {t('login.otpUnavailable')}
                   </Text>
                 </View>
               </>
@@ -308,11 +323,11 @@ export const LoginScreen = () => {
 
                   <View style={styles.headingInfo}>
                     <Text style={styles.headingTitle}>
-                      Welcome Back!
+                      {t('login.welcomeBack')}
                     </Text>
 
                     <Text style={styles.headingSubtitle}>
-                      Sign in to your Surveyor account.
+                      {t('login.subtitle')}
                     </Text>
                   </View>
                 </View>
@@ -320,7 +335,7 @@ export const LoginScreen = () => {
                 {/* Email */}
                 <View style={styles.fieldContainer}>
                   <Text style={styles.label}>
-                    EMAIL ADDRESS
+                    {t('login.emailLabel')}
                   </Text>
 
                   <View
@@ -345,7 +360,7 @@ export const LoginScreen = () => {
                         setEmail(value);
                         clearMessages();
                       }}
-                      placeholder="Enter your email"
+                      placeholder={t('login.emailPlaceholder')}
                       placeholderTextColor={colors.textSecondary}
                       keyboardType="email-address"
                       autoCapitalize="none"
@@ -356,7 +371,7 @@ export const LoginScreen = () => {
                       blurOnSubmit={false}
                       onFocus={() => setFocusedField('email')}
                       onBlur={() => setFocusedField(null)}
-                      accessibilityLabel="Email address"
+                      accessibilityLabel={t('profile.emailAddress')}
                     />
                   </View>
                 </View>
@@ -364,7 +379,7 @@ export const LoginScreen = () => {
                 {/* Password */}
                 <View style={styles.fieldContainer}>
                   <Text style={styles.label}>
-                    PASSWORD
+                    {t('login.passwordLabel')}
                   </Text>
 
                   <View
@@ -389,7 +404,7 @@ export const LoginScreen = () => {
                         setPassword(value);
                         clearMessages();
                       }}
-                      placeholder="Enter your password"
+                      placeholder={t('login.passwordPlaceholder')}
                       placeholderTextColor={colors.textSecondary}
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
@@ -400,7 +415,7 @@ export const LoginScreen = () => {
                       onFocus={() => setFocusedField('password')}
                       onBlur={() => setFocusedField(null)}
                       onSubmitEditing={handleLogin}
-                      accessibilityLabel="Password"
+                      accessibilityLabel={t('login.passwordLabel')}
                     />
 
                     <TouchableOpacity
@@ -411,8 +426,8 @@ export const LoginScreen = () => {
                       activeOpacity={0.7}
                       accessibilityLabel={
                         showPassword
-                          ? 'Hide password'
-                          : 'Show password'
+                          ? t('login.hidePassword')
+                          : t('login.showPassword')
                       }
                     >
                       {showPassword ? (
@@ -437,11 +452,11 @@ export const LoginScreen = () => {
 
                 {/* Login Button */}
                 <MnpButton
-                  title="Sign In to Survey Dashboard"
+                  title={t('login.submit')}
                   onPress={handleLogin}
                   loading={isLoading}
                   disabled={isLoading}
-                  accessibilityLabel="Login to Survey Dashboard"
+                  accessibilityLabel={t('login.accessibility')}
                   style={styles.loginButton}
                 />
 
@@ -456,7 +471,7 @@ export const LoginScreen = () => {
               />
 
               <Text style={styles.securityText}>
-                Secure Surveyor Authentication
+                {t('login.securityFooter')}
               </Text>
             </View>
 
@@ -469,7 +484,7 @@ export const LoginScreen = () => {
               <View style={styles.statusDot} />
 
               <Text style={styles.footerText}>
-                Offline Survey Mode Ready
+                {t('login.offlineFooter')}
               </Text>
             </View>
 

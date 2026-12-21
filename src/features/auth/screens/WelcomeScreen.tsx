@@ -1,5 +1,6 @@
 
 import React, { useEffect, useRef } from 'react';
+import {useTranslation} from 'react-i18next';
 import {
   Animated,
   Easing,
@@ -27,6 +28,7 @@ type Props = NativeStackScreenProps<
 export const WelcomeScreen: React.FC<Props> = ({
   navigation,
 }) => {
+  const {t} = useTranslation();
   const fadeAnim = useRef(
     new Animated.Value(0),
   ).current;
@@ -113,7 +115,7 @@ export const WelcomeScreen: React.FC<Props> = ({
           },
         ]}>
         <MnpButton
-          title="Get Started"
+          title={t('welcome.getStarted')}
           onPress={handleGetStarted}
         />
       </Animated.View>

@@ -23,4 +23,14 @@ export interface SurveyorProfileUpdateRequest {
   departmentId?: number;
   designation: string;
   isActive: boolean;
+
+  currentPassword?: string;
+  password?: string;
+  confirmPassword?: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
 }

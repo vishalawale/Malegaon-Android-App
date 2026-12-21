@@ -1,5 +1,6 @@
 // Reusable selection field for survey-related options.
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {
   View,
   Text,
@@ -21,10 +22,11 @@ type Props = {
 export const MnpSurveySelect = ({
   label,
   value,
-  placeholder = 'Select',
+  placeholder,
   options,
   onSelect,
 }: Props) => {
+  const {t} = useTranslation();
   const [visible, setVisible] = useState(false);
 
   return (
@@ -35,7 +37,7 @@ export const MnpSurveySelect = ({
         style={styles.select}
         onPress={() => setVisible(true)}>
         <Text style={!value ? styles.placeholder : styles.value}>
-          {value || placeholder}
+          {value || placeholder || t('common.select')}
         </Text>
         <Text style={styles.arrow}>⌄</Text>
       </TouchableOpacity>
@@ -67,7 +69,7 @@ export const MnpSurveySelect = ({
             <TouchableOpacity
               style={styles.cancel}
               onPress={() => setVisible(false)}>
-              <Text style={styles.cancelText}>Cancel</Text>
+        <Text style={styles.cancelText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </View>

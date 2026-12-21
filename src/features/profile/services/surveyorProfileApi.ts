@@ -4,7 +4,10 @@ import {apiClient} from '@shared/service/apiClient';
 import type {
   SurveyorProfile,
   SurveyorProfileUpdateRequest,
+  ChangePasswordRequest,
 } from '../models/surveyorProfileTypes';
+
+
 
 import {wardService} from '@features/citizens/service/wardService';
 
@@ -228,7 +231,6 @@ export const surveyorProfileApi = {
 updateProfile: async (
   profile: SurveyorProfile,
 ): Promise<SurveyorProfile> => {
-
   const employeeId = Number(profile.employeeId);
 
   if (!Number.isInteger(employeeId) || employeeId <= 0) {
@@ -246,10 +248,49 @@ updateProfile: async (
     createLoginAccount: false,
     mobileNumber: profile.mobileNumber.trim(),
     departmentId: profile.departmentId,
-    designation: profile.designation.trim(),
+
+    // Preserve existing designation; user cannot edit it.
+    designation: profile.designation,
+
     isActive: profile.isActive ?? true,
   };
 
   return surveyorProfileApi.updateEmployee(employeeId, request);
+},
+
+// PUT: Change employee login password
+changePassword: async (
+  profile: SurveyorProfile,
+  request: ChangePasswordRequest,
+): Promise<void> => {
+  const employeeId = Number(profile.employeeId);
+
+  if (!Number.isInteger(employeeId) || employeeId <= 0) {
+    throw new Error('Invalid Employee ID.');
+  }
+
+  const nameParts = profile.fullName.trim().split(/\s+/);
+
+  const payload: SurveyorProfileUpdateRequest = {
+    employeeId,
+    employeeCode: profile.employeeCode,
+    firstName: nameParts[0] ?? '',
+    lastName: nameParts.slice(1).join(' '),
+    email: profile.emailAddress.trim(),
+    createLoginAccount: false,
+    mobileNumber: profile.mobileNumber.trim(),
+    departmentId: profile.departmentId,
+    designation: profile.designation,
+    isActive: profile.isActive ?? true,
+
+    currentPassword: request.currentPassword,
+    password: request.newPassword,
+    confirmPassword: request.confirmPassword,
+  };
+
+  await apiClient.put(
+    `/api/Employees/${employeeId}`,
+    payload,
+  );
 },
 };

@@ -1,5 +1,6 @@
 
 import React, {useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 
 import {
   KeyboardAvoidingView,
@@ -20,6 +21,7 @@ import {
 } from 'react-native-image-picker';
 
 import {useNavigation, useRoute} from '@react-navigation/native';
+
 import {
   ScreenContainer,
   MnpAppHeader,
@@ -32,10 +34,17 @@ import {
   MnpPhotoPicker,
   MnpSwitchRow,
 } from '@shared/components';
-import {colors, controlSize, radius, spacing, typography} from '@shared/theme';
+
+import {
+  colors,
+  controlSize,
+  radius,
+  spacing,
+  typography,
+} from '@shared/theme';
 
 import {citizenApi} from '../service/citizenApi';
-
+import {addressService} from '../service/addressService';
 import {
   AddCitizenForm,
   WardResponse,
@@ -45,7 +54,6 @@ import {
 /**
  * Backend CitizenCreateDto requires CityId.
  * City field is hidden from the UI.
- * Confirm this ID with your backend configuration.
  */
 const CITY_ID = 1;
 
@@ -78,11 +86,14 @@ type Errors = {
 };
 
 export const AddCitizenScreen = () => {
+  const {t} = useTranslation();
+
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
 
   const editCitizen = route.params?.citizen;
   const isEditMode = route.params?.mode === 'edit';
+
   // =====================================
   // FORM STATES
   // =====================================
@@ -126,7 +137,7 @@ export const AddCitizenScreen = () => {
     setMessageType('');
   };
 
-    // =====================================
+  // =====================================
   // LOAD CITIZEN DATA FOR EDIT
   // =====================================
 
@@ -188,27 +199,33 @@ export const AddCitizenScreen = () => {
         ),
         Email: getField(editCitizen, 'email') ?? '',
         WardId: getField(editCitizen, 'wardId', 'WardId') ?? null,
+
         PreferredLanguage:
           getField(editCitizen, 'preferredLanguage') ?? 'mr',
 
         AddressLine1:
           getField(selectedAddress, 'addressLine1') ?? '',
+
         AddressLine2:
           getField(selectedAddress, 'addressLine2') ?? '',
+
         AddressType:
           getField(
             selectedAddress,
             'addressTypeId',
             'addressType',
           ) ?? null,
+
         Pincode: String(
           getField(selectedAddress, 'pincode') ?? '',
         ),
 
         IsDefault:
           getField(selectedAddress, 'isDefault') ?? true,
+
         AddressStatus:
           getField(selectedAddress, 'isActive') ?? true,
+
         CitizenStatus:
           getField(editCitizen, 'isActive') ?? true,
 
@@ -220,7 +237,7 @@ export const AddCitizenScreen = () => {
         error?.response?.data ?? error,
       );
 
-      setMessage('Unable to load citizen details.');
+      setMessage(t('addCitizen.messages.loadError'));
       setMessageType('error');
     }
   };
@@ -236,7 +253,8 @@ export const AddCitizenScreen = () => {
 
     if (response.errorCode) {
       setMessage(
-        response.errorMessage || 'Unable to select photo.',
+        response.errorMessage ||
+          t('addCitizen.messages.photoSelectError'),
       );
       setMessageType('error');
       return;
@@ -250,7 +268,7 @@ export const AddCitizenScreen = () => {
 
     // Maximum file size: 5 MB
     if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
-      setMessage('Photo size must be less than 5 MB.');
+      setMessage(t('addCitizen.messages.photoSizeError'));
       setMessageType('error');
       return;
     }
@@ -266,7 +284,7 @@ export const AddCitizenScreen = () => {
     const imageType = asset.type || 'image/jpeg';
 
     if (!allowedTypes.includes(imageType.toLowerCase())) {
-      setMessage('Only JPG, PNG and WEBP images are allowed.');
+      setMessage(t('addCitizen.messages.photoFormatError'));
       setMessageType('error');
       return;
     }
@@ -298,7 +316,7 @@ export const AddCitizenScreen = () => {
         );
 
         if (permission !== PermissionsAndroid.RESULTS.GRANTED) {
-          setMessage('Camera permission is required.');
+          setMessage(t('addCitizen.messages.cameraPermission'));
           setMessageType('error');
           return;
         }
@@ -313,7 +331,7 @@ export const AddCitizenScreen = () => {
         handleImageResponse,
       );
     } catch (error) {
-      setMessage('Unable to open camera.');
+      setMessage(t('addCitizen.messages.cameraError'));
       setMessageType('error');
     }
   };
@@ -346,7 +364,7 @@ export const AddCitizenScreen = () => {
         error?.response?.data || error,
       );
 
-      setMessage('Unable to load wards. Please try again.');
+      setMessage(t('addCitizen.messages.wardLoadError'));
       setMessageType('error');
     } finally {
       setLoadingWards(false);
@@ -370,23 +388,26 @@ export const AddCitizenScreen = () => {
         error?.response?.data || error,
       );
 
-      setMessage(
-        'Unable to load address types. Please try again.',
-      );
+      setMessage(t('addCitizen.messages.addressTypeLoadError'));
       setMessageType('error');
     } finally {
       setLoadingAddressTypes(false);
     }
   };
 
-  useEffect(() => {
-  loadWards();
-  loadAddressTypes();
+  // =====================================
+  // INITIAL LOAD
+  // =====================================
 
-  if (isEditMode) {
-    loadCitizenForEdit();
-  }
+  useEffect(() => {
+    loadWards();
+    loadAddressTypes();
+
+    if (isEditMode) {
+      loadCitizenForEdit();
+    }
   }, []);
+
   // =====================================
   // DROPDOWN OPTIONS
   // =====================================
@@ -409,38 +430,49 @@ export const AddCitizenScreen = () => {
     const newErrors: Errors = {};
 
     if (!form.Name.trim()) {
-      newErrors.Name = 'Please enter citizen name.';
+      newErrors.Name = t(
+        'addCitizen.validation.nameRequired',
+      );
     }
 
     if (!form.Mobile.trim()) {
-      newErrors.Mobile = 'Please enter mobile number.';
+      newErrors.Mobile = t(
+        'addCitizen.validation.mobileRequired',
+      );
     } else if (!/^[6-9]\d{9}$/.test(form.Mobile.trim())) {
-      newErrors.Mobile =
-        'Enter a valid 10-digit mobile number.';
+      newErrors.Mobile = t(
+        'addCitizen.validation.mobileInvalid',
+      );
     }
 
     if (
       form.Email.trim() &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.Email.trim())
     ) {
-      newErrors.Email = 'Enter a valid email address.';
+      newErrors.Email = t(
+        'addCitizen.validation.emailInvalid',
+      );
     }
 
     // Ward selection is optional.
     // Uncomment this validation if Ward becomes mandatory.
     // if (!form.WardId) {
-    //   newErrors.WardId = 'Please select a ward.';
+    //   newErrors.WardId = t('addCitizen.validation.wardRequired');
     // }
 
     if (!form.AddressLine1.trim()) {
-      newErrors.AddressLine1 = 'Address Line 1 is required.';
+      newErrors.AddressLine1 = t(
+        'addCitizen.validation.addressRequired',
+      );
     }
 
     if (
       form.Pincode.trim() &&
       !/^\d{6}$/.test(form.Pincode.trim())
     ) {
-      newErrors.Pincode = 'Pincode must contain 6 digits.';
+      newErrors.Pincode = t(
+        'addCitizen.validation.pincodeInvalid',
+      );
     }
 
     setErrors(newErrors);
@@ -452,12 +484,12 @@ export const AddCitizenScreen = () => {
   // SUBMIT CITIZEN
   // =====================================
 
-    const handleSubmit = async () => {
+  const handleSubmit = async () => {
     setMessage('');
     setMessageType('');
 
     if (!validateForm()) {
-      setMessage('Please correct the highlighted fields.');
+      setMessage(t('addCitizen.validation.correctFields'));
       setMessageType('error');
       return;
     }
@@ -466,61 +498,83 @@ export const AddCitizenScreen = () => {
       setSaving(true);
 
       if (isEditMode) {
-        const citizenId = getField(
-          editCitizen,
-          'citizenId',
-          'CitizenId',
-          'id',
-          'Id',
+        const citizenId = Number(
+          getField(editCitizen, 'citizenId', 'CitizenId', 'id', 'Id'),
         );
 
-        const addressId = getField(
-          editCitizen,
-          'addressId',
-          'AddressId',
+        const addressId = Number(
+          getField(editCitizen, 'addressId', 'AddressId'),
         );
 
-        const formData = new FormData();
+        if (!Number.isInteger(citizenId) || citizenId <= 0) {
+          throw new Error('Citizen ID is missing or invalid.');
+        }
 
-        formData.append('Name', form.Name);
-        formData.append('NameMr', form.NameMr);
-        formData.append('Mobile', form.Mobile);
-        formData.append('Email', form.Email);
-        formData.append('WardId', String(form.WardId ?? ''));
-        formData.append(
+        if (!Number.isInteger(addressId) || addressId <= 0) {
+          throw new Error('Address ID is missing or invalid.');
+        }
+
+        // =====================================
+        // 1. UPDATE CITIZEN
+        // =====================================
+
+        const citizenFormData = new FormData();
+
+        citizenFormData.append('Name', form.Name.trim());
+        citizenFormData.append('NameMr', form.NameMr.trim());
+        citizenFormData.append('Mobile', form.Mobile.trim());
+        citizenFormData.append('Email', form.Email.trim());
+        citizenFormData.append('CityId', String(CITY_ID));
+        citizenFormData.append('AddressId', String(addressId));
+        citizenFormData.append(
           'PreferredLanguage',
           form.PreferredLanguage,
         );
-        formData.append('CityId', String(CITY_ID));
-        formData.append('AddressId', String(addressId ?? ''));
+        citizenFormData.append('IsActive', String(form.CitizenStatus));
 
-        formData.append('AddressLine1', form.AddressLine1);
-        formData.append('AddressLine2', form.AddressLine2);
-        formData.append(
-          'AddressType',
-          String(form.AddressType ?? ''),
-        );
-        formData.append('Pincode', form.Pincode);
-        formData.append('IsDefault', String(form.IsDefault));
-        formData.append(
-          'AddressStatus',
-          String(form.AddressStatus),
-        );
-
-        if (form.ProfilePhoto?.uri) {
-          formData.append('ProfilePhoto', {
-            uri: form.ProfilePhoto.uri,
-            name: form.ProfilePhoto.name || 'profile.jpg',
-            type: form.ProfilePhoto.type || 'image/jpeg',
-          } as any);
+        if (form.WardId !== null) {
+          citizenFormData.append('WardId', String(form.WardId));
         }
 
-        await citizenApi.updateCitizen(
-          Number(citizenId),
-          formData,
-        );
+        if (form.ProfilePhoto?.uri) {
+          citizenFormData.append(
+            'ProfilePhoto',
+            {
+              uri: form.ProfilePhoto.uri,
+              name: form.ProfilePhoto.name || 'profile.jpg',
+              type: form.ProfilePhoto.type || 'image/jpeg',
+            } as any,
+          );
+        }
 
-        setMessage('Citizen updated successfully.');
+        console.log('Updating Citizen:', citizenId);
+
+        await citizenApi.updateCitizen(citizenId, citizenFormData);
+
+        console.log('Citizen updated successfully.');
+
+        // =====================================
+        // 2. UPDATE ADDRESS
+        // =====================================
+
+        const addressPayload = {
+          AddressLine1: form.AddressLine1.trim(),
+          AddressLine2: form.AddressLine2.trim(),
+          AddressType: form.AddressType,
+          IsDefault: form.IsDefault,
+          CityId: CITY_ID,
+          Pincode: form.Pincode.trim(),
+          IsActive: form.AddressStatus,
+        };
+
+        console.log('Updating Address:', addressId);
+        console.log('Address Payload:', addressPayload);
+
+        await addressService.updateAddress(addressId, addressPayload);
+
+        console.log('Address updated successfully.');
+
+        setMessage(t('addCitizen.messages.successUpdated'));
         setMessageType('success');
 
         setTimeout(() => {
@@ -534,39 +588,39 @@ export const AddCitizenScreen = () => {
 
         console.log('Citizen Created:', result);
 
-        setMessage('Citizen registered successfully.');
+        setMessage(t('addCitizen.messages.successCreated'));
         setMessageType('success');
 
         setForm(initialForm);
         setErrors({});
       }
-    } 
-    
-    catch (error: any) {
-  console.log('========== UPDATE CITIZEN ERROR ==========');
-  console.log('Error Message:', error?.message);
-  console.log('Status Code:', error?.response?.status);
-  console.log(
-    'API Error Response:',
-    JSON.stringify(error?.response?.data, null, 2),
-  );
-  console.log('Request URL:', error?.config?.url);
-  console.log('Request Method:', error?.config?.method);
-  console.log('==========================================');
+    } catch (error: any) {
+      console.log('========== CITIZEN SUBMIT ERROR ==========');
+      console.log('Error Message:', error?.message);
+      console.log('Status Code:', error?.response?.status);
 
-  const errorData = error?.response?.data;
+      console.log(
+        'API Error Response:',
+        JSON.stringify(error?.response?.data, null, 2),
+      );
 
-  const errorMessage =
-    errorData?.message ||
-    errorData?.title ||
-    (typeof errorData === 'string' ? errorData : null) ||
-    error?.message ||
-    'Unable to update citizen.';
+      console.log('Request URL:', error?.config?.url);
+      console.log('Request Method:', error?.config?.method);
+      console.log('==========================================');
 
-  setMessage(errorMessage);
-  setMessageType('error');
-}
-    finally {
+      // Prefer server message when available.
+      // Otherwise show localized fallback message.
+      const errorData = error?.response?.data;
+
+      const errorMessage =
+        errorData?.message ||
+        errorData?.title ||
+        (typeof errorData === 'string' ? errorData : null) ||
+        t('addCitizen.messages.submitError');
+
+      setMessage(errorMessage);
+      setMessageType('error');
+    } finally {
       setSaving(false);
     }
   };
@@ -584,11 +638,15 @@ export const AddCitizenScreen = () => {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
 
         <MnpAppHeader
-          title={isEditMode ? 'Edit Citizen' : 'Add New Citizen'}
+          title={
+            isEditMode
+              ? t('addCitizen.editTitle')
+              : t('addCitizen.title')
+          }
           subtitle={
             isEditMode
-              ? 'Update Citizen Information'
-              : 'Citizen Registration'
+              ? t('addCitizen.editSubtitle')
+              : t('addCitizen.subtitle')
           }
           showBackButton
           onBackPress={() => navigation.goBack()}
@@ -603,8 +661,8 @@ export const AddCitizenScreen = () => {
 
           <MnpCard>
             <MnpSectionTitle
-              title="Citizen Information"
-              subtitle="नागरिकांची वैयक्तिक माहिती"
+              title={t('addCitizen.citizenInformation')}
+              subtitle={t('addCitizen.citizenSubtitle')}
             />
 
             {/* PROFILE PHOTO */}
@@ -620,39 +678,39 @@ export const AddCitizenScreen = () => {
             {/* PERSONAL DETAILS */}
 
             <MnpTextInput
-              label="Full Name (English)"
+              label={t('addCitizen.fullNameEnglish')}
               required
               value={form.Name}
               onChangeText={value => updateField('Name', value)}
-              placeholder="Enter full name"
+              placeholder={t('addCitizen.enterFullName')}
               error={errors.Name}
               autoCapitalize="words"
             />
 
             <MnpTextInput
-              label="पूर्ण नाव (मराठी)"
+              label={t('addCitizen.fullNameMarathi')}
               value={form.NameMr}
               onChangeText={value => updateField('NameMr', value)}
-              placeholder="पूर्ण नाव लिहा"
+              placeholder={t('addCitizen.enterMarathiName')}
               error={errors.NameMr}
             />
 
             <MnpTextInput
-              label="Mobile Number"
+              label={t('addCitizen.mobile')}
               required
               value={form.Mobile}
               onChangeText={value => updateField('Mobile', value)}
-              placeholder="Enter 10-digit mobile number"
+              placeholder={t('addCitizen.enterMobile')}
               keyboardType="phone-pad"
               maxLength={10}
               error={errors.Mobile}
             />
 
             <MnpTextInput
-              label="Email Address"
+              label={t('addCitizen.email')}
               value={form.Email}
               onChangeText={value => updateField('Email', value)}
-              placeholder="Enter email address"
+              placeholder={t('addCitizen.enterEmail')}
               keyboardType="email-address"
               autoCapitalize="none"
               error={errors.Email}
@@ -661,13 +719,13 @@ export const AddCitizenScreen = () => {
             {/* WARD DROPDOWN */}
 
             <MnpSelectModal
-              label="Ward (Optional)"
+              label={t('addCitizen.ward')}
               options={wardOptions}
               selectedValue={form.WardId}
               onSelect={value =>
                 updateField('WardId', Number(value))
               }
-              placeholder="Select Ward"
+              placeholder={t('addCitizen.selectWard')}
               loading={loadingWards}
             />
 
@@ -675,7 +733,7 @@ export const AddCitizenScreen = () => {
 
             <View style={styles.fieldContainer}>
               <Text style={styles.label}>
-                Preferred Language
+                {t('addCitizen.preferredLanguage')}
               </Text>
 
               <View style={styles.languageRow}>
@@ -694,7 +752,7 @@ export const AddCitizenScreen = () => {
                       form.PreferredLanguage === 'mr' &&
                         styles.selectedLanguageText,
                     ]}>
-                    मराठी
+                    {t('addCitizen.marathi')}
                   </Text>
                 </Pressable>
 
@@ -713,7 +771,7 @@ export const AddCitizenScreen = () => {
                       form.PreferredLanguage === 'en' &&
                         styles.selectedLanguageText,
                     ]}>
-                    English
+                    {t('addCitizen.english')}
                   </Text>
                 </Pressable>
               </View>
@@ -724,52 +782,52 @@ export const AddCitizenScreen = () => {
 
           <MnpCard>
             <MnpSectionTitle
-              title="Address Information"
-              subtitle="पत्त्याची माहिती"
+              title={t('addCitizen.addressInformation')}
+              subtitle={t('addCitizen.addressSubtitle')}
             />
 
             <MnpTextInput
-              label="Address Line 1"
+              label={t('addCitizen.addressLine1')}
               required
               value={form.AddressLine1}
               onChangeText={value =>
                 updateField('AddressLine1', value)
               }
-              placeholder="House number, street name"
+              placeholder={t('addCitizen.enterAddressLine1')}
               error={errors.AddressLine1}
             />
 
             <MnpTextInput
-              label="Address Line 2"
+              label={t('addCitizen.addressLine2')}
               value={form.AddressLine2}
               onChangeText={value =>
                 updateField('AddressLine2', value)
               }
-              placeholder="Area, landmark (optional)"
+              placeholder={t('addCitizen.enterAddressLine2')}
               multiline
             />
 
             {/* ADDRESS TYPE DROPDOWN */}
 
             <MnpSelectModal
-              label="Address Type"
+              label={t('addCitizen.addressType')}
               options={addressTypeOptions}
               selectedValue={form.AddressType}
               onSelect={value =>
                 updateField('AddressType', Number(value))
               }
-              placeholder="Select Address Type"
+              placeholder={t('addCitizen.selectAddressType')}
               loading={loadingAddressTypes}
               error={errors.AddressType}
             />
 
             <MnpTextInput
-              label="Pincode"
+              label={t('addCitizen.pincode')}
               value={form.Pincode}
               onChangeText={value =>
                 updateField('Pincode', value)
               }
-              placeholder="Enter 6-digit pincode"
+              placeholder={t('addCitizen.enterPincode')}
               keyboardType="numeric"
               maxLength={6}
               error={errors.Pincode}
@@ -778,19 +836,23 @@ export const AddCitizenScreen = () => {
             {/* DEFAULT ADDRESS */}
 
             <MnpSwitchRow
-              title="Default Address"
-              subtitle="Set as citizen's default address"
+              title={t('addCitizen.defaultAddress')}
+              subtitle={t('addCitizen.defaultAddressSubtitle')}
               value={form.IsDefault}
-              onValueChange={value => updateField('IsDefault', value)}
+              onValueChange={value =>
+                updateField('IsDefault', value)
+              }
             />
 
             {/* ADDRESS STATUS */}
 
             <MnpSwitchRow
-              title="Address Status"
-              subtitle="Active / Inactive"
+              title={t('addCitizen.addressStatus')}
+              subtitle={t('addCitizen.activeInactive')}
               value={form.AddressStatus}
-              onValueChange={value => updateField('AddressStatus', value)}
+              onValueChange={value =>
+                updateField('AddressStatus', value)
+              }
             />
           </MnpCard>
 
@@ -806,7 +868,11 @@ export const AddCitizenScreen = () => {
           {/* SAVE BUTTON */}
 
           <MnpButton
-            title={isEditMode ? 'Update Citizen' : 'Save & Register Citizen'}
+            title={
+              isEditMode
+                ? t('addCitizen.updateCitizen')
+                : t('addCitizen.saveCitizen')
+            }
             onPress={handleSubmit}
             loading={saving}
             disabled={saving}
@@ -854,6 +920,7 @@ const styles = StyleSheet.create({
     minHeight: controlSize.touchTarget,
     paddingVertical: spacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,

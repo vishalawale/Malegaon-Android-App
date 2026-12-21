@@ -1,5 +1,6 @@
 
 import React, {useCallback, useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 
 import {
   View,
@@ -101,6 +102,7 @@ export const AddWaterConnectionScreen = ({
   onCancel,
   onCreated,
 }: AddWaterConnectionScreenProps) => {
+  const {t} = useTranslation();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
 
@@ -169,11 +171,11 @@ export const AddWaterConnectionScreen = ({
         error?.response?.data,
       );
 
-      Alert.alert('Error', 'Unable to load water tariffs.');
+      Alert.alert(t('common.error'), t('addWaterConnection.messages.loadTariffsError'));
     } finally {
       setLoadingTariffs(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadTariffs();
@@ -196,7 +198,7 @@ export const AddWaterConnectionScreen = ({
 
       return {
         id: Number(id),
-        label: String(name ?? 'Unknown Tariff'),
+        label: String(name ?? t('addWaterConnection.labels.unknownTariff')),
       };
     })
     .filter(
@@ -206,22 +208,22 @@ export const AddWaterConnectionScreen = ({
   // Save Water Connection
   const handleSave = async () => {
     if (!consumer?.waterConsumerId) {
-      Alert.alert('Required', 'Water Consumer is missing.');
+      Alert.alert(t('addWaterConnection.validation.requiredTitle'), t('addWaterConnection.validation.consumerMissing'));
       return;
     }
 
     if (!form.connectionNumber.trim()) {
-      Alert.alert('Required', 'Connection Number is required.');
+      Alert.alert(t('addWaterConnection.validation.requiredTitle'), t('addWaterConnection.validation.connectionNumberRequired'));
       return;
     }
 
     if (!form.connectionType.trim()) {
-      Alert.alert('Required', 'Connection Type is required.');
+      Alert.alert(t('addWaterConnection.validation.requiredTitle'), t('addWaterConnection.validation.connectionTypeRequired'));
       return;
     }
 
     if (!form.connectionAddress.trim()) {
-      Alert.alert('Required', 'Connection Address is required.');
+      Alert.alert(t('addWaterConnection.validation.requiredTitle'), t('addWaterConnection.validation.connectionAddressRequired'));
       return;
     }
 
@@ -259,11 +261,11 @@ export const AddWaterConnectionScreen = ({
         onCreated();
       } else {
         Alert.alert(
-          'Success',
-          'Water Connection created successfully.',
+          t('common.success'),
+          t('addWaterConnection.messages.createSuccess'),
           [
             {
-              text: 'OK',
+              text: t('common.submit'),
               onPress: () => navigation.goBack(),
             },
           ],
@@ -277,10 +279,10 @@ export const AddWaterConnectionScreen = ({
       );
 
       Alert.alert(
-        'Create Failed',
+        t('addWaterConnection.messages.createFailedTitle'),
         error?.response?.data?.message ??
           error?.response?.data?.title ??
-          'Unable to create Water Connection.',
+          t('addWaterConnection.messages.createError'),
       );
     } finally {
       setSaving(false);
@@ -292,16 +294,16 @@ export const AddWaterConnectionScreen = ({
     const missingConsumerContent = (
       <MnpCard>
         <MnpSectionTitle
-          title="Water Consumer Required"
-          subtitle="Please select or create a Water Consumer first."
+          title={t('addWaterConnection.missingConsumer.title')}
+          subtitle={t('addWaterConnection.missingConsumer.subtitle')}
         />
 
         <Text style={styles.errorText}>
-          Water Consumer details not found.
+          {t('addWaterConnection.missingConsumer.message')}
         </Text>
 
         <MnpButton
-          title="Go Back"
+          title={t('common.back')}
           variant="outline"
           onPress={handleCancel}
         />
@@ -335,11 +337,11 @@ export const AddWaterConnectionScreen = ({
         <MnpCard>
           {/* Consumer Details */}
           <MnpSectionTitle
-            title="ग्राहकाची माहिती (Consumer Details)"
-            subtitle="निवडलेल्या Water Consumer ची माहिती."
+            title={t('addWaterConnection.sections.consumerDetails')}
+            subtitle={t('addWaterConnection.sections.consumerDetailsSubtitle')}
           />
 
-          <Text style={styles.label}>Water Consumer</Text>
+          <Text style={styles.label}>{t('addWaterConnection.fields.waterConsumer')}</Text>
 
           <View style={styles.readOnly}>
             <Text style={styles.value}>
@@ -353,7 +355,7 @@ export const AddWaterConnectionScreen = ({
 
           {/* Water Tariff */}
           <Text style={styles.label}>
-            पाणी दरपत्रक (Water Tariff)
+            {t('addWaterConnection.fields.waterTariff')}
           </Text>
 
           <MnpDropdown
@@ -361,7 +363,7 @@ export const AddWaterConnectionScreen = ({
             options={[
               {
                 id: '',
-                label: 'Select Tariff - Optional',
+                label: t('addWaterConnection.placeholders.selectTariffOptional'),
               },
               ...tariffOptions,
             ]}
@@ -378,20 +380,20 @@ export const AddWaterConnectionScreen = ({
             }
             placeholder={
               loadingTariffs
-                ? 'Loading tariffs...'
-                : 'Select Tariff'
+                ? t('addWaterConnection.placeholders.loadingTariffs')
+                : t('addWaterConnection.placeholders.selectTariff')
             }
             loading={loadingTariffs}
           />
 
           {/* Connection Information */}
           <MnpSectionTitle
-            title="जोडणीची माहिती (Connection Information)"
-            subtitle="Connection number, type and address."
+            title={t('addWaterConnection.sections.connectionInformation')}
+            subtitle={t('addWaterConnection.sections.connectionInformationSubtitle')}
           />
 
           <MnpSurveyField
-            label="जोडणी क्रमांक (Connection Number)"
+            label={t('addWaterConnection.fields.connectionNumber')}
             value={form.connectionNumber}
             onChangeText={value =>
               updateField('connectionNumber', value)
@@ -400,78 +402,78 @@ export const AddWaterConnectionScreen = ({
           />
 
           <Text style={styles.label}>
-            जोडणीचा प्रकार (Connection Type)
+            {t('addWaterConnection.fields.connectionType')}
           </Text>
 
           <MnpDropdown
             label=""
             options={[
-              {id: 'Domestic', label: 'Domestic'},
-              {id: 'Commercial', label: 'Commercial'},
-              {id: 'Industrial', label: 'Industrial'},
+              {id: 'Domestic', label: t('addWaterConnection.options.connectionType.domestic')},
+              {id: 'Commercial', label: t('addWaterConnection.options.connectionType.commercial')},
+              {id: 'Industrial', label: t('addWaterConnection.options.connectionType.industrial')},
             ]}
             selectedValue={form.connectionType}
             onSelect={value =>
               updateField('connectionType', String(value))
             }
-            placeholder="Select Connection Type"
+            placeholder={t('addWaterConnection.placeholders.selectConnectionType')}
           />
 
           <MnpSurveyField
-            label="जोडणीचा पत्ता (Connection Address)"
+            label={t('addWaterConnection.fields.connectionAddress')}
             value={form.connectionAddress}
             onChangeText={value =>
               updateField('connectionAddress', value)
             }
-            placeholder="Enter full connection address"
+            placeholder={t('addWaterConnection.placeholders.connectionAddress')}
             multiline
             numberOfLines={4}
           />
 
           <MnpSurveyField
-            label="जोडणी दिनांक (Connection Date)"
+            label={t('addWaterConnection.fields.connectionDate')}
             value={form.connectionDate}
             onChangeText={value =>
               updateField('connectionDate', value)
             }
-            placeholder="YYYY-MM-DD"
+            placeholder={t('addWaterConnection.placeholders.dateFormat')}
           />
 
           <Text style={styles.label}>
-            जोडणी स्थिती (Connection Status)
+            {t('addWaterConnection.fields.connectionStatus')}
           </Text>
 
           <MnpDropdown
             label=""
             options={[
-              {id: 'Pending', label: 'Pending'},
-              {id: 'Active', label: 'Active'},
-              {id: 'Disconnected', label: 'Disconnected'},
+              {id: 'Pending', label: t('addWaterConnection.options.status.pending')},
+              {id: 'Active', label: t('addWaterConnection.options.status.active')},
+              {id: 'Disconnected', label: t('addWaterConnection.options.status.disconnected')},
             ]}
             selectedValue={form.connectionStatus}
             onSelect={value =>
               updateField('connectionStatus', String(value))
             }
-            placeholder="Select Status"
+            placeholder={t('addWaterConnection.placeholders.selectStatus')}
           />
 
           {/* Meter Details */}
           <MnpSectionTitle
-            title="मीटरची माहिती (Meter Details)"
-            subtitle="Record the meter number and installation status."
+            title={t('addWaterConnection.sections.meterDetails')}
+            subtitle={t('addWaterConnection.sections.meterDetailsSubtitle')}
           />
 
           <MnpSurveyField
-            label="मीटर क्रमांक (Meter Number)"
+            label={t('addWaterConnection.fields.meterNumber')}
             value={form.meterNumber}
             onChangeText={value =>
               updateField('meterNumber', value)
             }
-            placeholder="Enter meter number"
+            placeholder={t('addWaterConnection.placeholders.meterNumber')}
           />
 
           <View style={styles.checkboxRow}>
-            <Text style={styles.label}>Meter Installed</Text>
+            <Text style={styles.label}>{t('addWaterConnection.fields.meterInstalled')}</Text>
 
             <Text
               style={styles.toggle}
@@ -481,32 +483,32 @@ export const AddWaterConnectionScreen = ({
                   !form.meterInstalled,
                 )
               }>
-              {form.meterInstalled ? '☑ Yes' : '☐ No'}
+              {form.meterInstalled ? t('addWaterConnection.options.yes') : t('addWaterConnection.options.no')}
             </Text>
           </View>
 
           {/* Additional Information */}
           <MnpSectionTitle
-            title="अतिरिक्त माहिती (Additional Information)"
-            subtitle="Optional disconnection date and remarks."
+            title={t('addWaterConnection.sections.additionalInformation')}
+            subtitle={t('addWaterConnection.sections.additionalInformationSubtitle')}
           />
 
           <MnpSurveyField
-            label="Disconnection Date"
+            label={t('addWaterConnection.fields.disconnectionDate')}
             value={form.disconnectionDate}
             onChangeText={value =>
               updateField('disconnectionDate', value)
             }
-            placeholder="YYYY-MM-DD"
+            placeholder={t('addWaterConnection.placeholders.dateFormat')}
           />
 
           <MnpSurveyField
-            label="Remarks"
+            label={t('addWaterConnection.fields.remarks')}
             value={form.remarks}
             onChangeText={value =>
               updateField('remarks', value)
             }
-            placeholder="Enter additional notes"
+            placeholder={t('addWaterConnection.placeholders.remarks')}
             multiline
             numberOfLines={3}
           />
@@ -515,7 +517,7 @@ export const AddWaterConnectionScreen = ({
           <View style={styles.actions}>
             <View style={styles.button}>
               <MnpButton
-                title="Cancel"
+                title={t('common.cancel')}
                 variant="outline"
                 onPress={handleCancel}
                 disabled={saving}
@@ -524,7 +526,7 @@ export const AddWaterConnectionScreen = ({
 
             <View style={styles.button}>
               <MnpButton
-                title="Save Connection"
+                title={t('addWaterConnection.buttons.save')}
                 variant="primary"
                 onPress={handleSave}
                 loading={saving}
@@ -550,8 +552,8 @@ export const AddWaterConnectionScreen = ({
   return (
     <ScreenContainer>
       <MnpAppHeader
-        title="Add Water Connection"
-        subtitle="पाणी जोडणी नोंदणी"
+        title={t('addWaterConnection.header.title')}
+        subtitle={t('addWaterConnection.header.subtitle')}
         showBackButton
         onBackPress={handleCancel}
       />

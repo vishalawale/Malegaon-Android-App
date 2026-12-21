@@ -1,5 +1,5 @@
 
-import {apiClient} from './apiClient';
+import {apiClient} from '../apiClient';
 
 export type LoginRequest = {
   email: string;
@@ -29,3 +29,4 @@ export const authApi = {
     return response.data;
   },
 };
+

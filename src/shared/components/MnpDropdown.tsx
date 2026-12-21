@@ -1,5 +1,6 @@
 // Reusable dropdown for selecting an option.
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {
   View,
   Text,
@@ -33,12 +34,13 @@ export function MnpDropdown({
   options,
   selectedValue,
   onSelect,
-  placeholder = 'Select',
+  placeholder,
   error,
   required = false,
   loading = false,
   disabled = false,
 }: Props) {
+  const {t} = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
   const selectedOption = options.find(
@@ -66,7 +68,7 @@ export function MnpDropdown({
             styles.buttonText,
             !selectedOption && styles.placeholderText,
           ]}>
-          {selectedOption?.label || placeholder}
+          {selectedOption?.label || placeholder || t('common.select')}
         </Text>
 
         {loading ? (
@@ -86,7 +88,7 @@ export function MnpDropdown({
             style={styles.optionsScroll}>
             {options.length === 0 ? (
               <Text style={styles.emptyText}>
-                No data available
+                {t('common.noData')}
               </Text>
             ) : (
               options.map(option => {
