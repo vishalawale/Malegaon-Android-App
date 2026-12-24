@@ -17,6 +17,8 @@ import {
   Platform,
 } from 'react-native';
 
+import DateTimePicker from '@react-native-community/datetimepicker';
+
 import {
   useNavigation,
   useRoute,
@@ -47,7 +49,14 @@ import {
 import type {
   PropertyCreateRequest,
 } from '@features/property/models/propertyTypes';
-import {colors, radius, spacing, typography} from '@shared/theme';
+
+import {
+  colors,
+  radius,
+  spacing,
+  typography,
+} from '@shared/theme';
+
 import {useTranslation} from 'react-i18next';
 
 // --------------------------------------------------
@@ -69,6 +78,7 @@ type PropertyForm = {
   lastBillPayment: string;
   currentBillPayment: string;
   propertyStatus: string;
+  taxAssessmentEffectiveFrom: string;
 };
 
 type CitizenItem = {
@@ -101,7 +111,7 @@ const getField = (
   item: any,
   keys: string[],
   fallback: any = null,
-) => {
+): any => {
   if (!item || typeof item !== 'object') {
     return fallback;
   }
@@ -109,32 +119,22 @@ const getField = (
   for (const key of keys) {
     const value = item[key];
 
-    if (
-      value !== undefined &&
-      value !== null &&
-      value !== ''
-    ) {
+    if (value !== undefined && value !== null && value !== '') {
       return value;
     }
   }
 
-  // Also supports PascalCase / camelCase differences.
   const itemKeys = Object.keys(item);
 
   for (const key of keys) {
     const matchedKey = itemKeys.find(
-      itemKey =>
-        itemKey.toLowerCase() === key.toLowerCase(),
+      itemKey => itemKey.toLowerCase() === key.toLowerCase(),
     );
 
     if (matchedKey) {
       const value = item[matchedKey];
 
-      if (
-        value !== undefined &&
-        value !== null &&
-        value !== ''
-      ) {
+      if (value !== undefined && value !== null && value !== '') {
         return value;
       }
     }
@@ -154,7 +154,7 @@ const extractList = (
   if (
     !response ||
     typeof response !== 'object' ||
-    depth > 4
+    depth > 5
   ) {
     return [];
   }
@@ -166,13 +166,14 @@ const extractList = (
     'results',
     'records',
     'value',
+    'properties',
+    'citizens',
+    'wards',
   ];
 
   for (const key of possibleKeys) {
-    const value = response[key];
-
-    if (Array.isArray(value)) {
-      return value;
+    if (Array.isArray(response[key])) {
+      return response[key];
     }
   }
 
@@ -191,7 +192,7 @@ const extractList = (
   return [];
 };
 
-const generatePropertyNumber = () => {
+const generatePropertyNumber = (): string => {
   const date = new Date();
 
   const datePart = [
@@ -206,54 +207,31 @@ const generatePropertyNumber = () => {
 const getNumericValue = (
   value: any,
 ): number | null => {
-  if (
-    value === undefined ||
-    value === null ||
-    value === ''
-  ) {
+  if (value === undefined || value === null || value === '') {
     return null;
   }
 
   const numberValue = Number(value);
 
-  return Number.isFinite(numberValue)
-    ? numberValue
-    : null;
+  return Number.isFinite(numberValue) ? numberValue : null;
 };
 
-const getCitizenId = (
-  citizen: any,
-): number | null => {
+const getCitizenId = (citizen: any): number | null => {
   return getNumericValue(
-    getField(citizen, [
-      'citizenId',
-      'CitizenId',
-      'id',
-      'Id',
-    ]),
+    getField(citizen, ['citizenId', 'CitizenId', 'id', 'Id']),
   );
 };
 
-const getWardId = (
-  citizen: any,
-): number | null => {
+const getWardId = (citizen: any): number | null => {
   return getNumericValue(
-    getField(citizen, [
-      'wardId',
-      'WardId',
-    ]),
+    getField(citizen, ['wardId', 'WardId']),
   );
 };
 
-const getPropertyId = (
-  property: any,
-): number | string | null => {
-  return getField(property, [
-    'propertyId',
-    'PropertyId',
-    'id',
-    'Id',
-  ]);
+const getPropertyId = (property: any): number | null => {
+  return getNumericValue(
+    getField(property, ['propertyId', 'PropertyId', 'id', 'Id']),
+  );
 };
 
 const getBooleanValue = (
@@ -270,13 +248,10 @@ const getBooleanValue = (
 
   const normalized = String(value).toLowerCase();
 
-  return (
-    normalized === 'true' ||
-    normalized === '1'
-  );
+  return normalized === 'true' || normalized === '1';
 };
 
-const isAvailable = (item: any) => {
+const isAvailable = (item: any): boolean => {
   const deleted = getBooleanValue(
     getField(item, ['isDeleted', 'IsDeleted'], false),
     false,
@@ -290,8 +265,69 @@ const isAvailable = (item: any) => {
   return !deleted && active;
 };
 
+const getErrorMessage = (error: any): string => {
+  const data = error?.response?.data;
+
+  if (typeof data === 'string') {
+    return data;
+  }
+
+  return (
+    data?.message ||
+    data?.title ||
+    data?.detail ||
+    error?.message ||
+    'Something went wrong. Please try again.'
+  );
+};
+
+// Convert date to YYYY-MM-DD without UTC timezone shifting.
+const formatDateForApi = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+};
+
+const parseDate = (value: string): Date => {
+  if (!value) {
+    return new Date();
+  }
+
+  const parts = value.split('T')[0].split('-');
+
+  if (parts.length === 3) {
+    const year = Number(parts[0]);
+    const month = Number(parts[1]);
+    const day = Number(parts[2]);
+
+    if (year && month && day) {
+      return new Date(year, month - 1, day);
+    }
+  }
+
+  const parsed = new Date(value);
+
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+};
+
+const formatDateForDisplay = (value: string): string => {
+  if (!value) {
+    return 'Select Date';
+  }
+
+  const date = parseDate(value);
+
+  return [
+    String(date.getDate()).padStart(2, '0'),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    date.getFullYear(),
+  ].join('-');
+};
+
 // --------------------------------------------------
-// FORM INITIAL VALUES
+// INITIAL FORM
 // --------------------------------------------------
 
 const createInitialForm = (
@@ -308,123 +344,75 @@ const createInitialForm = (
     ),
 
     propertyType: String(
-      getField(
-        property,
-        ['propertyType', 'PropertyType'],
-        '',
-      ),
+      getField(property, ['propertyType', 'PropertyType'], ''),
     ),
 
     ownerCitizenId:
       getNumericValue(
-        getField(
-          property,
-          ['ownerCitizenId', 'OwnerCitizenId'],
-        ),
+        getField(property, ['ownerCitizenId', 'OwnerCitizenId']),
       ) ?? getCitizenId(citizen),
 
     wardId:
       getNumericValue(
-        getField(
-          property,
-          ['wardId', 'WardId'],
-        ),
+        getField(property, ['wardId', 'WardId']),
       ) ?? getWardId(citizen),
 
     address: String(
       getField(
         property,
-        [
-          'propertyAddress',
-          'PropertyAddress',
-          'address',
-          'Address',
-        ],
+        ['propertyAddress', 'PropertyAddress', 'address', 'Address'],
         '',
       ),
     ),
 
     plotNumber: String(
-      getField(
-        property,
-        ['plotNumber', 'PlotNumber'],
-        '',
-      ),
+      getField(property, ['plotNumber', 'PlotNumber'], ''),
     ),
 
     area: String(
+      getField(property, ['areaSqFt', 'AreaSqFt', 'area', 'Area'], ''),
+    ),
+
+    constructionType: String(
+      getField(property, ['constructionType', 'ConstructionType'], ''),
+    ),
+
+    occupantId: getNumericValue(
+      getField(property, ['occupantId', 'OccupantId']),
+    ),
+
+    zoneNumber: String(
+      getField(property, ['zoneNumber', 'ZoneNumber'], ''),
+    ),
+
+    remark: String(
+      getField(property, ['remark', 'Remark'], ''),
+    ),
+
+    lastBillPayment: String(
+      getField(property, ['lastBillPayment', 'LastBillPayment'], ''),
+    ),
+
+    currentBillPayment: String(
+      getField(property, ['currentBillPayment', 'CurrentBillPayment'], ''),
+    ),
+
+    propertyStatus: String(
+      getField(property, ['propertyStatus', 'PropertyStatus'], 'Active'),
+    ),
+
+    taxAssessmentEffectiveFrom: String(
       getField(
         property,
         [
-          'areaSqFt',
-          'AreaSqFt',
-          'area',
-          'Area',
+          'taxAssessmentEffectiveFrom',
+          'TaxAssessmentEffectiveFrom',
         ],
         '',
       ),
     ),
-
-    constructionType: String(
-      getField(
-        property,
-        ['constructionType', 'ConstructionType'],
-        '',
-      ),
-    ),
-
-    occupantId: getNumericValue(
-      getField(
-        property,
-        ['occupantId', 'OccupantId'],
-      ),
-    ),
-
-    zoneNumber: String(
-      getField(
-        property,
-        ['zoneNumber', 'ZoneNumber'],
-        '',
-      ),
-    ),
-
-    remark: String(
-      getField(
-        property,
-        ['remark', 'Remark'],
-        '',
-      ),
-    ),
-
-    lastBillPayment: String(
-      getField(
-        property,
-        ['lastBillPayment', 'LastBillPayment'],
-        '',
-      ),
-    ),
-
-    currentBillPayment: String(
-      getField(
-        property,
-        ['currentBillPayment', 'CurrentBillPayment'],
-        '',
-      ),
-    ),
-
-    propertyStatus: String(
-      getField(
-        property,
-        ['propertyStatus', 'PropertyStatus'],
-        'Active',
-      ),
-    ),
   };
 };
-
-// --------------------------------------------------
-// DROPDOWN OPTIONS
-// --------------------------------------------------
 
 // --------------------------------------------------
 // SCREEN
@@ -440,6 +428,15 @@ export function CreatePropertyScreen({
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const {t} = useTranslation();
+
+  const citizen = citizenProp ?? route.params?.citizen;
+
+  const isEditing = Boolean(initialProperty);
+  const propertyId = getPropertyId(initialProperty);
+
+  // ------------------------------------------------
+  // DROPDOWN OPTIONS
+  // ------------------------------------------------
 
   const propertyTypeOptions: DropdownOption[] = [
     {id: 'Residential', label: t('createProperty.options.propertyType.residential')},
@@ -471,17 +468,11 @@ export function CreatePropertyScreen({
     {id: 'Under Construction', label: t('createProperty.options.status.underconstruction')},
     {id: 'Vacant', label: t('createProperty.options.status.vacant')},
     {id: 'Demolished', label: t('createProperty.options.status.demolished')},
-
-
-
   ];
 
-  const citizen =
-    citizenProp ?? route.params?.citizen;
-
-  const isEditing = Boolean(initialProperty);
-
-  const propertyId = getPropertyId(initialProperty);
+  // ------------------------------------------------
+  // STATES
+  // ------------------------------------------------
 
   const [form, setForm] = useState<PropertyForm>(
     () => createInitialForm(citizen, initialProperty),
@@ -494,13 +485,11 @@ export function CreatePropertyScreen({
   const [loadingWards, setLoadingWards] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
   const [isActive, setIsActive] = useState(
     getBooleanValue(
-      getField(
-        initialProperty,
-        ['isActive', 'IsActive'],
-        true,
-      ),
+      getField(initialProperty, ['isActive', 'IsActive'], true),
       true,
     ),
   );
@@ -527,12 +516,11 @@ export function CreatePropertyScreen({
     try {
       setLoadingCitizens(true);
 
-      const response =
-        await citizenApi.getAllCitizens();
+      const response = await citizenApi.getAllCitizens();
 
       console.log(
-        'Citizen API Response:',
-        response,
+        'CITIZEN API RESPONSE:',
+        JSON.stringify(response, null, 2),
       );
 
       const list = extractList(response);
@@ -541,23 +529,13 @@ export function CreatePropertyScreen({
         .filter(isAvailable)
         .map((item: any) => ({
           citizenId: Number(
-            getField(item, [
-              'citizenId',
-              'CitizenId',
-              'id',
-              'Id',
-            ]),
+            getField(item, ['citizenId', 'CitizenId', 'id', 'Id']),
           ),
 
           name: String(
             getField(
               item,
-              [
-                'name',
-                'Name',
-                'fullName',
-                'FullName',
-              ],
+              ['name', 'Name', 'fullName', 'FullName'],
               'Unknown Citizen',
             ),
           ),
@@ -571,22 +549,15 @@ export function CreatePropertyScreen({
             false,
           ),
         }))
-        .filter(
-          item =>
-            Number.isFinite(item.citizenId) &&
-            item.citizenId > 0,
-        );
+        .filter(item => Number.isFinite(item.citizenId) && item.citizenId > 0);
 
       setCitizens(mappedCitizens);
 
-      console.log(
-        'Mapped Citizens:',
-        mappedCitizens,
-      );
+      console.log('MAPPED CITIZENS:', mappedCitizens);
     } catch (error: any) {
-      console.error(
-        'Citizen API Error:',
-        error?.response?.data ?? error,
+      console.log(
+        'LOAD CITIZENS ERROR:',
+        error?.response?.data ?? error?.message,
       );
 
       Alert.alert(
@@ -606,12 +577,11 @@ export function CreatePropertyScreen({
     try {
       setLoadingWards(true);
 
-      const response =
-        await citizenApi.getWards();
+      const response = await citizenApi.getWards();
 
       console.log(
-        'Ward API Response:',
-        response,
+        'WARD API RESPONSE:',
+        JSON.stringify(response, null, 2),
       );
 
       const list = extractList(response);
@@ -620,23 +590,13 @@ export function CreatePropertyScreen({
         .filter(isAvailable)
         .map((item: any) => ({
           wardId: Number(
-            getField(item, [
-              'wardId',
-              'WardId',
-              'id',
-              'Id',
-            ]),
+            getField(item, ['wardId', 'WardId', 'id', 'Id']),
           ),
 
           name: String(
             getField(
               item,
-              [
-                'name',
-                'Name',
-                'wardName',
-                'WardName',
-              ],
+              ['name', 'Name', 'wardName', 'WardName'],
               'Unknown Ward',
             ),
           ),
@@ -650,22 +610,15 @@ export function CreatePropertyScreen({
             false,
           ),
         }))
-        .filter(
-          item =>
-            Number.isFinite(item.wardId) &&
-            item.wardId > 0,
-        );
+        .filter(item => Number.isFinite(item.wardId) && item.wardId > 0);
 
       setWards(mappedWards);
 
-      console.log(
-        'Mapped Wards:',
-        mappedWards,
-      );
+      console.log('MAPPED WARDS:', mappedWards);
     } catch (error: any) {
-      console.error(
-        'Ward API Error:',
-        error?.response?.data ?? error,
+      console.log(
+        'LOAD WARDS ERROR:',
+        error?.response?.data ?? error?.message,
       );
 
       Alert.alert(
@@ -686,26 +639,19 @@ export function CreatePropertyScreen({
     loadWards();
   }, [loadCitizens, loadWards]);
 
-  // Update form when selected property changes.
   useEffect(() => {
-    setForm(
-      createInitialForm(citizen, initialProperty),
-    );
+    setForm(createInitialForm(citizen, initialProperty));
 
     setIsActive(
       getBooleanValue(
-        getField(
-          initialProperty,
-          ['isActive', 'IsActive'],
-          true,
-        ),
+        getField(initialProperty, ['isActive', 'IsActive'], true),
         true,
       ),
     );
   }, [citizen, initialProperty]);
 
   // ------------------------------------------------
-  // DROPDOWN OPTIONS
+  // DROPDOWN DATA
   // ------------------------------------------------
 
   const citizenOptions: DropdownOption[] = useMemo(
@@ -727,25 +673,45 @@ export function CreatePropertyScreen({
   );
 
   // ------------------------------------------------
+  // DATE PICKER
+  // ------------------------------------------------
+
+  const handleDateChange = (
+    event: any,
+    selectedDate?: Date,
+  ) => {
+    if (Platform.OS === 'android') {
+      setShowDatePicker(false);
+    }
+
+    if (event.type === 'dismissed' || !selectedDate) {
+      return;
+    }
+
+    updateField(
+      'taxAssessmentEffectiveFrom',
+      formatDateForApi(selectedDate),
+    );
+  };
+
+  // ------------------------------------------------
   // VALIDATION
   // ------------------------------------------------
 
-  const validateForm = () => {
+  const validateForm = (): boolean => {
     if (!form.propertyType) {
       Alert.alert(
         t('createProperty.validation.requiredTitle'),
         t('createProperty.validation.propertyTypeRequired'),
       );
-
       return false;
     }
 
-    if (!form.wardId) {
+    if (!form.wardId || form.wardId <= 0) {
       Alert.alert(
         t('createProperty.validation.requiredTitle'),
         t('createProperty.validation.wardRequired'),
       );
-
       return false;
     }
 
@@ -754,16 +720,18 @@ export function CreatePropertyScreen({
         t('createProperty.validation.requiredTitle'),
         t('createProperty.validation.addressRequired'),
       );
-
       return false;
     }
 
-    if (!form.zoneNumber) {
+    if (
+      !form.zoneNumber ||
+      !Number.isFinite(Number(form.zoneNumber)) ||
+      Number(form.zoneNumber) <= 0
+    ) {
       Alert.alert(
         t('createProperty.validation.requiredTitle'),
         t('createProperty.validation.zoneRequired'),
       );
-
       return false;
     }
 
@@ -772,52 +740,43 @@ export function CreatePropertyScreen({
         t('createProperty.validation.requiredTitle'),
         t('createProperty.validation.statusRequired'),
       );
-
       return false;
     }
 
     if (
       form.area.trim() &&
-      (
-        !Number.isFinite(Number(form.area)) ||
-        Number(form.area) <= 0
-      )
+      (!Number.isFinite(Number(form.area)) || Number(form.area) <= 0)
     ) {
       Alert.alert(
         t('createProperty.validation.invalidTitle'),
         t('createProperty.validation.areaInvalid'),
       );
-
       return false;
     }
 
-    // const amounts = [
-    //   form.lastBillPayment,
-    //   form.currentBillPayment,
-    // ];
+    const paymentAmounts = [
+      form.lastBillPayment,
+      form.currentBillPayment,
+    ];
 
-    // for (const amount of amounts) {
-    //   if (
-    //     amount.trim() &&
-    //     (
-    //       !Number.isFinite(Number(amount)) ||
-    //       Number(amount) < 0
-    //     )
-    //   ) {
-    //     Alert.alert(
-    //       t('createProperty.validation.invalidTitle'),
-    //       t('createProperty.validation.paymentInvalid'),
-    //     );
-
-    //     return false;
-    //   }
-    // }
+    for (const amount of paymentAmounts) {
+      if (
+        amount.trim() &&
+        (!Number.isFinite(Number(amount)) || Number(amount) < 0)
+      ) {
+        Alert.alert(
+          t('createProperty.validation.invalidTitle'),
+          t('createProperty.validation.paymentInvalid'),
+        );
+        return false;
+      }
+    }
 
     return true;
   };
 
   // ------------------------------------------------
-  // SAVE PROPERTY - CREATE / UPDATE
+  // SAVE PROPERTY
   // ------------------------------------------------
 
   const handleSave = async () => {
@@ -834,29 +793,25 @@ export function CreatePropertyScreen({
         t('common.error'),
         t('createProperty.messages.propertyIdMissing'),
       );
-
       return;
     }
 
     const payload: PropertyCreateRequest = {
-      propertyNumber: form.propertyNumber,
+      propertyNumber: form.propertyNumber.trim(),
 
       propertyType: form.propertyType,
 
       ownerCitizenId: form.ownerCitizenId,
 
-      wardId: form.wardId!,
+      wardId: Number(form.wardId),
 
       propertyAddress: form.address.trim(),
 
       plotNumber: form.plotNumber.trim() || null,
 
-      areaSqFt: form.area.trim()
-        ? Number(form.area)
-        : null,
+      areaSqFt: form.area.trim() ? Number(form.area) : null,
 
-      constructionType:
-        form.constructionType || null,
+      constructionType: form.constructionType || null,
 
       occupantId: form.occupantId,
 
@@ -875,15 +830,19 @@ export function CreatePropertyScreen({
       propertyStatus: form.propertyStatus,
 
       isActive,
+
+      taxAssessmentEffectiveFrom:
+        form.taxAssessmentEffectiveFrom || null,
     };
 
     try {
       setSaving(true);
 
+      console.log('========== PROPERTY SAVE ==========');
+      console.log('Mode:', isEditing ? 'UPDATE' : 'CREATE');
+
       console.log(
-        isEditing
-          ? 'Update Property Payload:'
-          : 'Create Property Payload:',
+        'Payload:',
         JSON.stringify(payload, null, 2),
       );
 
@@ -894,19 +853,21 @@ export function CreatePropertyScreen({
           propertyId as number,
           payload,
         );
-
-        console.log(
-          'Update Property Response:',
-          response,
-        );
       } else {
-        response = await propertyApi.createProperty(
-          payload,
-        );
+        response = await propertyApi.createProperty(payload);
+      }
 
-        console.log(
-          'Create Property Response:',
-          response,
+      console.log(
+        'PROPERTY SAVE RESPONSE:',
+        JSON.stringify(response, null, 2),
+      );
+
+      if (
+        response?.success === false ||
+        response?.isSuccess === false
+      ) {
+        throw new Error(
+          response?.message || 'Property could not be saved.',
         );
       }
 
@@ -919,9 +880,7 @@ export function CreatePropertyScreen({
           {
             text: 'OK',
             onPress: () => {
-              if (onSaved) {
-                onSaved();
-              }
+              onSaved?.();
 
               if (!embedded) {
                 navigation.goBack();
@@ -931,23 +890,30 @@ export function CreatePropertyScreen({
         ],
       );
     } catch (error: any) {
-  console.log('========== PROPERTY API ERROR ==========');
-  console.log('Status:', error?.response?.status);
-  console.log('Error Data:', JSON.stringify(error?.response?.data, null, 2));
-  console.log('Error Message:', error?.message);
-  console.log('Request Payload:', JSON.stringify(payload, null, 2));
-  console.log('========================================');
+      console.log('========== PROPERTY SAVE ERROR ==========');
 
-  const message =
-    error?.response?.data?.message ||
-    error?.response?.data?.title ||
-    error?.message ||
-    t('createProperty.messages.createError');
+      console.log('Base URL:', error?.config?.baseURL);
+      console.log('Request URL:', error?.config?.url);
+      console.log('Method:', error?.config?.method);
+      console.log('HTTP Status:', error?.response?.status);
 
-  Alert.alert(t('common.error'), message);
-} finally {
-  setSaving(false);
-}
+      console.log(
+        'Response:',
+        JSON.stringify(error?.response?.data, null, 2),
+      );
+
+      console.log('Payload:', JSON.stringify(payload, null, 2));
+      console.log('Error Message:', error?.message);
+
+      console.log('=========================================');
+
+      Alert.alert(
+        t('common.error'),
+        getErrorMessage(error),
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   // ------------------------------------------------
@@ -970,11 +936,8 @@ export function CreatePropertyScreen({
   const formContent = (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={
-        Platform.OS === 'ios'
-          ? 'padding'
-          : undefined
-      }>
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled={embedded}
@@ -996,10 +959,7 @@ export function CreatePropertyScreen({
             selectedValue={form.propertyType || null}
             placeholder={t('createProperty.placeholders.selectPropertyType')}
             onSelect={value =>
-              updateField(
-                'propertyType',
-                String(value),
-              )
+              updateField('propertyType', String(value))
             }
           />
 
@@ -1011,10 +971,7 @@ export function CreatePropertyScreen({
             placeholder={t('createProperty.placeholders.selectWard')}
             loading={loadingWards}
             onSelect={value =>
-              updateField(
-                'wardId',
-                Number(value),
-              )
+              updateField('wardId', Number(value))
             }
           />
 
@@ -1029,6 +986,62 @@ export function CreatePropertyScreen({
             multiline
             numberOfLines={3}
           />
+
+          {/* TAX ASSESSMENT EFFECTIVE DATE */}
+
+          <View style={styles.dateContainer}>
+            <Text style={styles.dateLabel}>
+              Tax Assessment Effective From
+            </Text>
+
+            <Pressable
+              style={styles.dateInput}
+              onPress={() => setShowDatePicker(true)}>
+
+              <Text
+                style={[
+                  styles.dateText,
+                  !form.taxAssessmentEffectiveFrom &&
+                    styles.datePlaceholder,
+                ]}>
+                {formatDateForDisplay(
+                  form.taxAssessmentEffectiveFrom,
+                )}
+              </Text>
+
+              <Text style={styles.calendarIcon}>
+                📅
+              </Text>
+            </Pressable>
+
+            <Text style={styles.helperText}>
+              Select the date from which property tax assessment is effective.
+            </Text>
+
+            {showDatePicker && (
+              <DateTimePicker
+                value={parseDate(
+                  form.taxAssessmentEffectiveFrom,
+                )}
+                mode="date"
+                display={
+                  Platform.OS === 'ios' ? 'spinner' : 'default'
+                }
+                maximumDate={new Date()}
+                onChange={handleDateChange}
+              />
+            )}
+
+            {Platform.OS === 'ios' && showDatePicker && (
+              <Pressable
+                style={styles.dateDoneButton}
+                onPress={() => setShowDatePicker(false)}>
+                <Text style={styles.dateDoneText}>
+                  Done
+                </Text>
+              </Pressable>
+            )}
+          </View>
 
           <MnpSurveyField
             label={t('createProperty.fields.plotNumber')}
@@ -1052,15 +1065,10 @@ export function CreatePropertyScreen({
           <MnpDropdown
             label={t('createProperty.fields.constructionType')}
             options={constructionOptions}
-            selectedValue={
-              form.constructionType || null
-            }
+            selectedValue={form.constructionType || null}
             placeholder={t('createProperty.placeholders.selectConstructionType')}
             onSelect={value =>
-              updateField(
-                'constructionType',
-                String(value),
-              )
+              updateField('constructionType', String(value))
             }
           />
 
@@ -1071,10 +1079,7 @@ export function CreatePropertyScreen({
             placeholder={t('createProperty.placeholders.selectOccupant')}
             loading={loadingCitizens}
             onSelect={value =>
-              updateField(
-                'occupantId',
-                Number(value),
-              )
+              updateField('occupantId', Number(value))
             }
           />
 
@@ -1083,16 +1088,11 @@ export function CreatePropertyScreen({
             required
             options={zoneOptions}
             selectedValue={
-              form.zoneNumber
-                ? Number(form.zoneNumber)
-                : null
+              form.zoneNumber ? Number(form.zoneNumber) : null
             }
             placeholder={t('createProperty.placeholders.selectZone')}
             onSelect={value =>
-              updateField(
-                'zoneNumber',
-                String(value),
-              )
+              updateField('zoneNumber', String(value))
             }
           />
 
@@ -1107,26 +1107,6 @@ export function CreatePropertyScreen({
             numberOfLines={3}
           />
 
-        {/*<MnpSurveyField
-          label={t('createProperty.fields.lastBillPayment')}
-          value={form.lastBillPayment}
-          onChangeText={value =>
-            updateField('lastBillPayment', value)
-          }
-          placeholder={t('createProperty.placeholders.lastBillPayment')}
-          keyboardType="decimal-pad"
-        />
-
-          <MnpSurveyField
-            label={t('createProperty.fields.currentBillPayment')}
-            value={form.currentBillPayment}
-            onChangeText={value =>
-              updateField('currentBillPayment', value)
-            }
-            placeholder={t('createProperty.placeholders.currentBillPayment')}
-            keyboardType="decimal-pad"
-          /> */}
-
           <MnpDropdown
             label={t('createProperty.fields.propertyStatus')}
             required
@@ -1134,10 +1114,7 @@ export function CreatePropertyScreen({
             selectedValue={form.propertyStatus}
             placeholder={t('createProperty.placeholders.selectStatus')}
             onSelect={value =>
-              updateField(
-                'propertyStatus',
-                String(value),
-              )
+              updateField('propertyStatus', String(value))
             }
           />
         </MnpCard>
@@ -1151,14 +1128,10 @@ export function CreatePropertyScreen({
           />
 
           <Pressable
-            onPress={() =>
-              setIsActive(previous => !previous)
-            }
+            onPress={() => setIsActive(previous => !previous)}
             style={styles.checkboxRow}
             accessibilityRole="checkbox"
-            accessibilityState={{
-              checked: isActive,
-            }}>
+            accessibilityState={{checked: isActive}}>
 
             <View
               style={[
@@ -1167,9 +1140,7 @@ export function CreatePropertyScreen({
               ]}>
 
               {isActive && (
-                <Text style={styles.checkmark}>
-                  ✓
-                </Text>
+                <Text style={styles.checkmark}>✓</Text>
               )}
             </View>
 
@@ -1268,6 +1239,60 @@ const styles = StyleSheet.create({
   content: {
     padding: 14,
     paddingBottom: 35,
+  },
+
+  dateContainer: {
+    marginBottom: 16,
+  },
+
+  dateLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginBottom: 8,
+  },
+
+  dateInput: {
+    minHeight: 50,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+  },
+
+  dateText: {
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+
+  datePlaceholder: {
+    color: colors.textSecondary,
+  },
+
+  calendarIcon: {
+    fontSize: 19,
+  },
+
+  helperText: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 6,
+  },
+
+  dateDoneButton: {
+    alignSelf: 'flex-end',
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+  },
+
+  dateDoneText: {
+    color: colors.primary,
+    fontSize: 15,
+    fontWeight: '600',
   },
 
   checkboxRow: {

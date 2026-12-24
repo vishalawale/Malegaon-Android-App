@@ -195,70 +195,36 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
     }
   },
-  initializeAuth: async () => {
-    try {
-      const tokenCredentials =
-        await Keychain.getGenericPassword({
-          service: TOKEN_SERVICE,
-        });
-      const sessionCredentials =
-        await Keychain.getGenericPassword({
-          service: SESSION_SERVICE,
-        });
+  
+initializeAuth: async () => {
+  try {
+    // Clear previous login session whenever app starts
+    await Keychain.resetGenericPassword({
+      service: TOKEN_SERVICE,
+    });
 
-      if (!tokenCredentials) {
-        set({
-          user: null,
-          isAuthenticated: false,
-          isInitializing: false,
-        });
-        return;
-      }
+    await Keychain.resetGenericPassword({
+      service: SESSION_SERVICE,
+    });
 
-      let restoredUser: LoginResponse | null = null;
+    set({
+      user: null,
+      isAuthenticated: false,
+      isInitializing: false,
+      isLoading: false,
+      errorMessage: null,
+    });
+  } catch {
+    set({
+      user: null,
+      isAuthenticated: false,
+      isInitializing: false,
+      isLoading: false,
+      errorMessage: null,
+    });
+  }
+},
 
-      if (sessionCredentials) {
-        try {
-          restoredUser = JSON.parse(
-            sessionCredentials.password,
-          ) as LoginResponse;
-        } catch {
-          restoredUser = null;
-        }
-      }
-
-      if (!restoredUser) {
-        restoredUser = {
-          token: tokenCredentials.password,
-          accessToken: tokenCredentials.password,
-          userId: '',
-          email: tokenCredentials.username,
-          fullName: tokenCredentials.username,
-          tenantId: 0,
-          roles: ['Surveyor'],
-        };
-      }
-
-      set({
-        user: {
-          ...restoredUser,
-          token: restoredUser.token ?? tokenCredentials.password,
-          accessToken:
-            restoredUser.accessToken ?? tokenCredentials.password,
-        },
-        isAuthenticated: true,
-        isInitializing: false,
-        isLoading: false,
-        errorMessage: null,
-      });
-    } catch {
-      set({
-        user: null,
-        isAuthenticated: false,
-        isInitializing: false,
-      });
-    }
-  },
 
   clearError: () => {
     set({

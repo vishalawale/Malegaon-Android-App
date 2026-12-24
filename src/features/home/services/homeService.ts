@@ -64,7 +64,7 @@ export const homeService = {
     return {
       totalCitizens: citizens.length,
       totalWards: wards.length,
-      totalProperties: properties.length,
+     totalProperties: properties.length,
       totalWaterConnections: waterConnections.length,
     };
   },
