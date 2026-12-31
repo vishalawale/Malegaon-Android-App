@@ -1,5 +1,5 @@
 
-import React, {useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 
 import {
@@ -10,10 +10,12 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Keyboard,
   StatusBar,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import type {ScrollViewInstance} from 'react-native';
 
 import {
   Eye,
@@ -38,6 +40,15 @@ type LoginMode = 'otp' | 'email';
 
 export const LoginScreen = () => {
   const {t} = useTranslation();
+  const scrollViewRef = useRef<ScrollViewInstance | null>(null);
+  const mobileInputRef =
+    useRef<React.ComponentRef<typeof TextInput>>(null);
+  const emailFieldRef = useRef<React.ComponentRef<typeof View>>(null);
+  const passwordFieldRef = useRef<React.ComponentRef<typeof View>>(null);
+  const focusedFieldRef =
+    useRef<React.ComponentRef<typeof View> | null>(null);
+  const scrollOffsetRef = useRef(0);
+
   // Login mode
   const [mode, setMode] = useState<LoginMode>('otp');
 
@@ -64,6 +75,42 @@ export const LoginScreen = () => {
     errorMessage,
     clearError,
   } = useAuthStore();
+
+  const scrollFocusedInputIntoView = useCallback(() => {
+    requestAnimationFrame(() => {
+      const keyboard = Keyboard.metrics();
+      const scrollView = scrollViewRef.current;
+      const focusedField = focusedFieldRef.current;
+
+      if (!keyboard || !scrollView || !focusedField) {
+        return;
+      }
+
+      focusedField.measureInWindow((_x, inputY, _width, inputHeight) => {
+        scrollView.measureInWindow((_x, scrollY, _width, scrollHeight) => {
+          const visibleBottom =
+            Math.min(scrollY + scrollHeight, keyboard.screenY) - 16;
+          const overflow = inputY + inputHeight - visibleBottom;
+
+          if (overflow > 0) {
+            scrollView.scrollTo({
+              y: scrollOffsetRef.current + overflow,
+              animated: true,
+            });
+          }
+        });
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    const keyboardSubscription = Keyboard.addListener(
+      'keyboardDidShow',
+      scrollFocusedInputIntoView,
+    );
+
+    return () => keyboardSubscription.remove();
+  }, [scrollFocusedInputIntoView]);
 
   // Clear messages
   const clearMessages = () => {
@@ -148,9 +195,15 @@ export const LoginScreen = () => {
       <ScreenContainer statusBarBackgroundColor={colors.brand}>
         <KeyboardAvoidingView
           style={styles.container}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <ScrollView
+            ref={scrollViewRef}
+            onScroll={event => {
+              scrollOffsetRef.current =
+                event.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={16}
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
@@ -275,6 +328,7 @@ export const LoginScreen = () => {
                   </View>
 
                   <TextInput
+                    ref={mobileInputRef}
                     style={styles.input}
                     value={mobile}
                     onChangeText={value => {
@@ -339,6 +393,7 @@ export const LoginScreen = () => {
                   </Text>
 
                   <View
+                    ref={emailFieldRef}
                     style={[
                       styles.inputContainer,
                       isEmailFocused && styles.inputFocused,
@@ -369,7 +424,13 @@ export const LoginScreen = () => {
                       textContentType="emailAddress"
                       returnKeyType="next"
                       blurOnSubmit={false}
-                      onFocus={() => setFocusedField('email')}
+                      onFocus={() => {
+                        focusedFieldRef.current = emailFieldRef.current;
+                        setFocusedField('email');
+                        if (Keyboard.isVisible()) {
+                          scrollFocusedInputIntoView();
+                        }
+                      }}
                       onBlur={() => setFocusedField(null)}
                       accessibilityLabel={t('profile.emailAddress')}
                     />
@@ -383,6 +444,7 @@ export const LoginScreen = () => {
                   </Text>
 
                   <View
+                    ref={passwordFieldRef}
                     style={[
                       styles.inputContainer,
                       isPasswordFocused && styles.inputFocused,
@@ -412,7 +474,13 @@ export const LoginScreen = () => {
                       autoComplete="current-password"
                       textContentType="password"
                       returnKeyType="done"
-                      onFocus={() => setFocusedField('password')}
+                      onFocus={() => {
+                        focusedFieldRef.current = passwordFieldRef.current;
+                        setFocusedField('password');
+                        if (Keyboard.isVisible()) {
+                          scrollFocusedInputIntoView();
+                        }
+                      }}
                       onBlur={() => setFocusedField(null)}
                       onSubmitEditing={handleLogin}
                       accessibilityLabel={t('login.passwordLabel')}
