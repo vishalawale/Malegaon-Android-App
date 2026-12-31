@@ -196,69 +196,35 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
   initializeAuth: async () => {
-    try {
-      const tokenCredentials =
-        await Keychain.getGenericPassword({
-          service: TOKEN_SERVICE,
-        });
-      const sessionCredentials =
-        await Keychain.getGenericPassword({
-          service: SESSION_SERVICE,
-        });
+  try {
+    // Clear previous login credentials whenever app starts
+    await Keychain.resetGenericPassword({
+      service: TOKEN_SERVICE,
+    });
 
-      if (!tokenCredentials) {
-        set({
-          user: null,
-          isAuthenticated: false,
-          isInitializing: false,
-        });
-        return;
-      }
+    await Keychain.resetGenericPassword({
+      service: SESSION_SERVICE,
+    });
 
-      let restoredUser: LoginResponse | null = null;
+    set({
+      user: null,
+      isAuthenticated: false,
+      isInitializing: false,
+      isLoading: false,
+      errorMessage: null,
+    });
+  } catch (error) {
+    console.log('Auth initialization error:', error);
 
-      if (sessionCredentials) {
-        try {
-          restoredUser = JSON.parse(
-            sessionCredentials.password,
-          ) as LoginResponse;
-        } catch {
-          restoredUser = null;
-        }
-      }
-
-      if (!restoredUser) {
-        restoredUser = {
-          token: tokenCredentials.password,
-          accessToken: tokenCredentials.password,
-          userId: '',
-          email: tokenCredentials.username,
-          fullName: tokenCredentials.username,
-          tenantId: 0,
-          roles: ['Surveyor'],
-        };
-      }
-
-      set({
-        user: {
-          ...restoredUser,
-          token: restoredUser.token ?? tokenCredentials.password,
-          accessToken:
-            restoredUser.accessToken ?? tokenCredentials.password,
-        },
-        isAuthenticated: true,
-        isInitializing: false,
-        isLoading: false,
-        errorMessage: null,
-      });
-    } catch {
-      set({
-        user: null,
-        isAuthenticated: false,
-        isInitializing: false,
-      });
-    }
-  },
+    set({
+      user: null,
+      isAuthenticated: false,
+      isInitializing: false,
+      isLoading: false,
+      errorMessage: null,
+    });
+  }
+},
 
   clearError: () => {
     set({

@@ -60,6 +60,7 @@ type PropertyForm = {
   ownerCitizenId: number | null;
   wardId: number | null;
   address: string;
+  taxAssessmentEffectiveFrom: string;
   plotNumber: string;
   area: string;
   constructionType: string;
@@ -221,6 +222,52 @@ const getNumericValue = (
     : null;
 };
 
+const formatDateForForm = (value: any): string => {
+  const date = String(value ?? '').trim();
+  const isoDate = date.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
+
+  if (isoDate) {
+    return `${isoDate[3]}-${isoDate[2]}-${isoDate[1]}`;
+  }
+
+  return date;
+};
+
+const isValidDDMMYYYY = (value: string): boolean => {
+  const match = value.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+
+  if (!match) {
+    return false;
+  }
+
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const isLeapYear =
+    year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [
+    31,
+    isLeapYear ? 29 : 28,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ];
+
+  return (
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= daysInMonth[month - 1]
+  );
+};
+
 const getCitizenId = (
   citizen: any,
 ): number | null => {
@@ -340,6 +387,14 @@ const createInitialForm = (
           'address',
           'Address',
         ],
+        '',
+      ),
+    ),
+
+    taxAssessmentEffectiveFrom: formatDateForForm(
+      getField(
+        property,
+        ['taxAssessmentEffectiveFrom', 'TaxAssessmentEffectiveFrom'],
         '',
       ),
     ),
@@ -758,6 +813,18 @@ export function CreatePropertyScreen({
       return false;
     }
 
+    if (
+      form.taxAssessmentEffectiveFrom.trim() &&
+      !isValidDDMMYYYY(form.taxAssessmentEffectiveFrom.trim())
+    ) {
+      Alert.alert(
+        t('createProperty.validation.invalidTitle'),
+        t('createProperty.validation.taxAssessmentEffectiveFromInvalid'),
+      );
+
+      return false;
+    }
+
     if (!form.zoneNumber) {
       Alert.alert(
         t('createProperty.validation.requiredTitle'),
@@ -848,6 +915,9 @@ export function CreatePropertyScreen({
       wardId: form.wardId!,
 
       propertyAddress: form.address.trim(),
+
+      taxAssessmentEffectiveFrom:
+        form.taxAssessmentEffectiveFrom.trim() || null,
 
       plotNumber: form.plotNumber.trim() || null,
 
@@ -1028,6 +1098,17 @@ export function CreatePropertyScreen({
             placeholder={t('createProperty.placeholders.propertyAddress')}
             multiline
             numberOfLines={3}
+          />
+
+          <MnpSurveyField
+            label={t('createProperty.fields.taxAssessmentEffectiveFrom')}
+            value={form.taxAssessmentEffectiveFrom}
+            onChangeText={value =>
+              updateField('taxAssessmentEffectiveFrom', value)
+            }
+            placeholder={t('createProperty.placeholders.taxAssessmentEffectiveFrom')}
+            keyboardType="numbers-and-punctuation"
+            maxLength={10}
           />
 
           <MnpSurveyField

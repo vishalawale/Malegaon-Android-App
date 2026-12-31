@@ -5,6 +5,7 @@ export interface PropertyCreateRequest {
   propertyType: string;
   wardId: number;
   propertyAddress: string;
+  taxAssessmentEffectiveFrom: string | null;
 
   // Nullable fields
   ownerCitizenId: number | null;
