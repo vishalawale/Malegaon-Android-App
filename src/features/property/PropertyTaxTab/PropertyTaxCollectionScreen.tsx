@@ -1,32 +1,58 @@
+
 import React from 'react';
-import {Text} from 'react-native';
+import {View, Text, StyleSheet} from 'react-native';
+
 import {TaxTabLayout} from '@shared/components/MnpTaxTabLayout';
-import {colors} from '@shared/theme';
+import {colors, spacing, radius} from '@shared/theme';
 
 type Props = {
-  demands: any;
-  payments: any;
-  renderApiData: (data: any) => React.ReactNode;
+  collectionSummary: any;
 };
 
 const PropertyTaxCollectionScreen = ({
-  demands,
-  payments,
-  renderApiData,
+  collectionSummary,
 }: Props) => {
-  return (
-    <TaxTabLayout title="कर वसुली (Collection)">
-      <Text style={{color: colors.header, fontWeight: '800'}}>
-        Annual Demands
-      </Text>
-      {renderApiData(demands)}
+  const netCollection =
+    collectionSummary?.netCollection ??
+    collectionSummary?.confirmedNetAllocations ??
+    collectionSummary?.genuineConfirmedNetAllocations ??
+    0;
 
-      <Text style={{color: colors.header, fontWeight: '800'}}>
-        Payments
-      </Text>
-      {renderApiData(payments)}
+  return (
+    <TaxTabLayout title="Collection">
+      <View style={styles.card}>
+        <Text style={styles.label}>Net Collection</Text>
+
+        <Text style={styles.amount}>
+          ₹{Number(netCollection).toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
+        </Text>
+      </View>
     </TaxTabLayout>
   );
 };
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: spacing.md,
+  },
+  label: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  amount: {
+    fontSize: 22,
+    color: colors.primary,
+    fontWeight: '900',
+    marginTop: 8,
+  },
+});
 
 export default PropertyTaxCollectionScreen;
