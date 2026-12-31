@@ -822,7 +822,8 @@ const tabsScrollRef = useRef<ScrollViewInstance | null>(null);
   // LOAD PROPERTY LIST + TAX APIS
   // ------------------------------------------------
 
- const loadProperties = useCallback(
+ 
+const loadProperties = useCallback(
   async (showLoader = true) => {
     if (!Number.isFinite(citizenId) || citizenId <= 0) {
       setProperties([]);
@@ -840,54 +841,122 @@ const tabsScrollRef = useRef<ScrollViewInstance | null>(null);
       }
 
       setError('');
-
       setProperties([]);
       setPropertyTaxBills({});
       setPropertyTaxConfigurations({});
 
-      // Get Property API response.
-      const response = await propertyApi.getAllProperties();
+      // Step 1: Fetch Property and Ownership History.
+      const [propertyResponse, ownershipResponse] =
+        await Promise.all([
+          propertyApi.getAllProperties(),
+          propertyApi.getAllPropertyOwnershipHistory(),
+        ]);
 
-      const propertyList = extractArray(response);
+      const propertyList = extractArray(propertyResponse);
+      const ownershipList = extractArray(ownershipResponse);
 
       if (propertyList.length === 0) {
         setProperties([]);
+        setError('No property records found.');
+        return;
+      }
+
+      if (ownershipList.length === 0) {
+        setProperties([]);
         setError(
-          'Property API returned no property records.',
+          'No property ownership records found for this citizen.',
         );
         return;
       }
 
-      // Filter properties by actual citizen owner ID.
-     const validProperties = propertyList.filter((property: any) => {
-  if (!property || isDeletedProperty(property)) {
-    return false;
-  }
+      // Step 2: Filter ownership history by logged-in Citizen ID.
+      const citizenOwnershipRecords = ownershipList.filter(
+        (history: any) => {
+          if (!history || typeof history !== 'object') {
+            return false;
+          }
 
-  const ownerId = getPropertyOwnerId(property);
+          const historyCitizenId = Number(
+            getField(history, ['citizenId'], 0),
+          );
 
-  // OwnerCitizenId available असल्यास citizen match करा.
-  if (ownerId > 0) {
-    return ownerId === citizenId;
-  }
+          const isActive = getField(
+            history,
+            ['isActive'],
+            true,
+          );
 
-  // Ward-based API response मध्ये OwnerCitizenId येत नसल्यास
-  // property list दाखवा.
-  return true;
-});
+          const isDeleted = getField(
+            history,
+            ['isDeleted'],
+            false,
+          );
+
+          return (
+            historyCitizenId === citizenId &&
+            isActive !== false &&
+            String(isActive).toLowerCase() !== 'false' &&
+            isDeleted !== true &&
+            String(isDeleted).toLowerCase() !== 'true'
+          );
+        },
+      );
+
+      // Step 3: Get only matching Property IDs.
+      const citizenPropertyIds = [
+        ...new Set(
+          citizenOwnershipRecords
+            .map((history: any) =>
+              Number(
+                getField(history, ['propertyId'], 0),
+              ),
+            )
+            .filter(
+              (id: number) =>
+                Number.isFinite(id) && id > 0,
+            ),
+        ),
+      ];
+
+      if (citizenPropertyIds.length === 0) {
+        setProperties([]);
+        setError(
+          'No property is linked to this citizen.',
+        );
+        return;
+      }
+
+      // Step 4: Display only properties owned by this citizen.
+      const validProperties = propertyList.filter(
+        (property: any) => {
+          if (!property || isDeletedProperty(property)) {
+            return false;
+          }
+
+          const propertyId = Number(
+            getField(property, ['propertyId', 'id'], 0),
+          );
+
+          return (
+            Number.isFinite(propertyId) &&
+            citizenPropertyIds.includes(propertyId)
+          );
+        },
+      );
+
       if (validProperties.length === 0) {
         setProperties([]);
         setError(
-          'No property is linked to this citizen. Please verify the property owner details.',
+          'No property is linked to this citizen.',
         );
         return;
       }
 
-      // Display properties immediately.
+      // Step 5: Display matching properties immediately.
       setProperties(validProperties);
       setError('');
 
-      // Get all property tax bills.
+      // Step 6: Fetch Property Tax Bills.
       let allBills: any[] = [];
 
       try {
@@ -896,11 +965,10 @@ const tabsScrollRef = useRef<ScrollViewInstance | null>(null);
 
         allBills = extractArray(billsResponse);
       } catch {
-        // Property list should remain visible if bills API fails.
         allBills = [];
       }
 
-      // Map bills to their respective properties.
+      // Step 7: Map bills to matching properties only.
       const billsMap: Record<string, any[]> = {};
 
       validProperties.forEach((property: any) => {
@@ -928,7 +996,7 @@ const tabsScrollRef = useRef<ScrollViewInstance | null>(null);
 
       setPropertyTaxBills(billsMap);
 
-      // Load tax configuration separately.
+      // Step 8: Fetch Tax Configuration for matching properties.
       const configurationResults = await Promise.all(
         validProperties.map(async (property: any) => {
           const propertyId = Number(
@@ -978,7 +1046,7 @@ const tabsScrollRef = useRef<ScrollViewInstance | null>(null);
           : status === 403
             ? 'You do not have permission to view these properties.'
             : apiError?.message ||
-              'Unable to load properties.');
+              'Unable to load citizen properties.');
 
       setProperties([]);
       setPropertyTaxBills({});
@@ -991,6 +1059,7 @@ const tabsScrollRef = useRef<ScrollViewInstance | null>(null);
   },
   [citizenId],
 );
+
 
   useEffect(() => {
     loadProperties();

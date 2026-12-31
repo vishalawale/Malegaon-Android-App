@@ -74,4 +74,12 @@ export const propertyApi = {
 
     return response.data;
   },
+  // GET: All Property Ownership History
+getAllPropertyOwnershipHistory: async () => {
+  const response = await apiClient.get(
+    '/api/PropertyOwnershipHistory',
+  );
+
+  return response.data;
+},
 };
