@@ -15,11 +15,23 @@ import {wardService} from './wardService';
 
 const BASE_ENDPOINT = '/api/Citizens';
 
+// const getResponseData = (response: any): any => {
+//   const body = response?.data;
+
+//   if (body?.success === false) {
+//     throw new Error(body?.message || 'Request failed.');
+//   }
+
+//   return body?.data ?? body;
+// };
+
 const getResponseData = (response: any): any => {
   const body = response?.data;
 
   if (body?.success === false) {
-    throw new Error(body?.message || 'Request failed.');
+    throw new Error(
+      body?.message || 'API request failed.',
+    );
   }
 
   return body?.data ?? body;

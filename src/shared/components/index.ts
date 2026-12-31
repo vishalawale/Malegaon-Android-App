@@ -13,3 +13,4 @@ export * from './MnpAvatar';
 export * from './MnpMessage';
 export * from './MnpPhotoPicker';
 export * from './MnpSwitchRow';
+export * from './MnpTaxTabLayout'

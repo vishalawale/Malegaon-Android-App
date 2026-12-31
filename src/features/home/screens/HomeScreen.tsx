@@ -85,6 +85,7 @@ export const HomeScreen = () => {
       const counts = await homeService.getDashboardCounts();
       setDashboardCounts(counts);
       setIsRecentLoading(true);
+      
       const recent = await homeService.getRecentCitizens(user?.userId ?? '');
       setRecentCitizens(recent);
     } catch (error: unknown) {

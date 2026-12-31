@@ -1,5 +1,4 @@
-
-import {
+import React, {
   useCallback,
   useEffect,
   useMemo,
@@ -98,7 +97,6 @@ type WardItem = {
 type CreatePropertyScreenProps = {
   citizen?: any;
   embedded?: boolean;
-  initialProperty?: any;
   onSaved?: () => void;
   onCancel?: () => void;
 };
@@ -228,12 +226,6 @@ const getWardId = (citizen: any): number | null => {
   );
 };
 
-const getPropertyId = (property: any): number | null => {
-  return getNumericValue(
-    getField(property, ['propertyId', 'PropertyId', 'id', 'Id']),
-  );
-};
-
 const getBooleanValue = (
   value: any,
   fallback = true,
@@ -281,7 +273,6 @@ const getErrorMessage = (error: any): string => {
   );
 };
 
-// Convert date to YYYY-MM-DD without UTC timezone shifting.
 const formatDateForApi = (date: Date): string => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -330,87 +321,23 @@ const formatDateForDisplay = (value: string): string => {
 // INITIAL FORM
 // --------------------------------------------------
 
-const createInitialForm = (
-  citizen: any,
-  property?: any,
-): PropertyForm => {
+const createInitialForm = (citizen: any): PropertyForm => {
   return {
-    propertyNumber: String(
-      getField(
-        property,
-        ['propertyNumber', 'PropertyNumber'],
-        generatePropertyNumber(),
-      ),
-    ),
-
-    propertyType: String(
-      getField(property, ['propertyType', 'PropertyType'], ''),
-    ),
-
-    ownerCitizenId:
-      getNumericValue(
-        getField(property, ['ownerCitizenId', 'OwnerCitizenId']),
-      ) ?? getCitizenId(citizen),
-
-    wardId:
-      getNumericValue(
-        getField(property, ['wardId', 'WardId']),
-      ) ?? getWardId(citizen),
-
-    address: String(
-      getField(
-        property,
-        ['propertyAddress', 'PropertyAddress', 'address', 'Address'],
-        '',
-      ),
-    ),
-
-    plotNumber: String(
-      getField(property, ['plotNumber', 'PlotNumber'], ''),
-    ),
-
-    area: String(
-      getField(property, ['areaSqFt', 'AreaSqFt', 'area', 'Area'], ''),
-    ),
-
-    constructionType: String(
-      getField(property, ['constructionType', 'ConstructionType'], ''),
-    ),
-
-    occupantId: getNumericValue(
-      getField(property, ['occupantId', 'OccupantId']),
-    ),
-
-    zoneNumber: String(
-      getField(property, ['zoneNumber', 'ZoneNumber'], ''),
-    ),
-
-    remark: String(
-      getField(property, ['remark', 'Remark'], ''),
-    ),
-
-    lastBillPayment: String(
-      getField(property, ['lastBillPayment', 'LastBillPayment'], ''),
-    ),
-
-    currentBillPayment: String(
-      getField(property, ['currentBillPayment', 'CurrentBillPayment'], ''),
-    ),
-
-    propertyStatus: String(
-      getField(property, ['propertyStatus', 'PropertyStatus'], 'Active'),
-    ),
-
-    taxAssessmentEffectiveFrom: String(
-      getField(
-        property,
-        [
-          'taxAssessmentEffectiveFrom',
-          'TaxAssessmentEffectiveFrom',
-        ],
-        '',
-      ),
-    ),
+    propertyNumber: generatePropertyNumber(),
+    propertyType: '',
+    ownerCitizenId: getCitizenId(citizen),
+    wardId: getWardId(citizen),
+    address: '',
+    plotNumber: '',
+    area: '',
+    constructionType: '',
+    occupantId: null,
+    zoneNumber: '',
+    remark: '',
+    lastBillPayment: '',
+    currentBillPayment: '',
+    propertyStatus: 'Active',
+    taxAssessmentEffectiveFrom: '',
   };
 };
 
@@ -421,7 +348,6 @@ const createInitialForm = (
 export function CreatePropertyScreen({
   citizen: citizenProp,
   embedded = false,
-  initialProperty,
   onSaved,
   onCancel,
 }: CreatePropertyScreenProps) {
@@ -430,9 +356,6 @@ export function CreatePropertyScreen({
   const {t} = useTranslation();
 
   const citizen = citizenProp ?? route.params?.citizen;
-
-  const isEditing = Boolean(initialProperty);
-  const propertyId = getPropertyId(initialProperty);
 
   // ------------------------------------------------
   // DROPDOWN OPTIONS
@@ -475,7 +398,7 @@ export function CreatePropertyScreen({
   // ------------------------------------------------
 
   const [form, setForm] = useState<PropertyForm>(
-    () => createInitialForm(citizen, initialProperty),
+    () => createInitialForm(citizen),
   );
 
   const [citizens, setCitizens] = useState<CitizenItem[]>([]);
@@ -486,13 +409,7 @@ export function CreatePropertyScreen({
   const [saving, setSaving] = useState(false);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
-
-  const [isActive, setIsActive] = useState(
-    getBooleanValue(
-      getField(initialProperty, ['isActive', 'IsActive'], true),
-      true,
-    ),
-  );
+  const [isActive, setIsActive] = useState(true);
 
   // ------------------------------------------------
   // UPDATE FORM FIELD
@@ -640,15 +557,9 @@ export function CreatePropertyScreen({
   }, [loadCitizens, loadWards]);
 
   useEffect(() => {
-    setForm(createInitialForm(citizen, initialProperty));
-
-    setIsActive(
-      getBooleanValue(
-        getField(initialProperty, ['isActive', 'IsActive'], true),
-        true,
-      ),
-    );
-  }, [citizen, initialProperty]);
+    setForm(createInitialForm(citizen));
+    setIsActive(true);
+  }, [citizen]);
 
   // ------------------------------------------------
   // DROPDOWN DATA
@@ -776,7 +687,7 @@ export function CreatePropertyScreen({
   };
 
   // ------------------------------------------------
-  // SAVE PROPERTY
+  // SAVE PROPERTY - CREATE ONLY
   // ------------------------------------------------
 
   const handleSave = async () => {
@@ -788,49 +699,36 @@ export function CreatePropertyScreen({
       return;
     }
 
-    if (isEditing && propertyId === null) {
+    const selectedCitizenId = getCitizenId(citizen);
+
+    if (!selectedCitizenId || selectedCitizenId <= 0) {
       Alert.alert(
         t('common.error'),
-        t('createProperty.messages.propertyIdMissing'),
+        'Citizen ID is missing. Please open a valid citizen.',
       );
       return;
     }
 
     const payload: PropertyCreateRequest = {
       propertyNumber: form.propertyNumber.trim(),
-
       propertyType: form.propertyType,
-
-      ownerCitizenId: form.ownerCitizenId,
-
+      ownerCitizenId: selectedCitizenId,
       wardId: Number(form.wardId),
-
       propertyAddress: form.address.trim(),
-
       plotNumber: form.plotNumber.trim() || null,
-
       areaSqFt: form.area.trim() ? Number(form.area) : null,
-
       constructionType: form.constructionType || null,
-
       occupantId: form.occupantId,
-
       zoneNumber: Number(form.zoneNumber),
-
       remark: form.remark.trim() || null,
-
       lastBillPayment: form.lastBillPayment.trim()
         ? Number(form.lastBillPayment)
         : null,
-
       currentBillPayment: form.currentBillPayment.trim()
         ? Number(form.currentBillPayment)
         : null,
-
       propertyStatus: form.propertyStatus,
-
       isActive,
-
       taxAssessmentEffectiveFrom:
         form.taxAssessmentEffectiveFrom || null,
     };
@@ -838,27 +736,16 @@ export function CreatePropertyScreen({
     try {
       setSaving(true);
 
-      console.log('========== PROPERTY SAVE ==========');
-      console.log('Mode:', isEditing ? 'UPDATE' : 'CREATE');
-
+      console.log('========== PROPERTY CREATE ==========');
       console.log(
         'Payload:',
         JSON.stringify(payload, null, 2),
       );
 
-      let response: any;
-
-      if (isEditing) {
-        response = await propertyApi.updateProperty(
-          propertyId as number,
-          payload,
-        );
-      } else {
-        response = await propertyApi.createProperty(payload);
-      }
+      const response = await propertyApi.createProperty(payload);
 
       console.log(
-        'PROPERTY SAVE RESPONSE:',
+        'PROPERTY CREATE RESPONSE:',
         JSON.stringify(response, null, 2),
       );
 
@@ -867,15 +754,13 @@ export function CreatePropertyScreen({
         response?.isSuccess === false
       ) {
         throw new Error(
-          response?.message || 'Property could not be saved.',
+          response?.message || 'Property could not be created.',
         );
       }
 
       Alert.alert(
         t('common.success'),
-        isEditing
-          ? t('createProperty.messages.updateSuccess')
-          : t('createProperty.messages.createSuccess'),
+        t('createProperty.messages.createSuccess'),
         [
           {
             text: 'OK',
@@ -890,8 +775,7 @@ export function CreatePropertyScreen({
         ],
       );
     } catch (error: any) {
-      console.log('========== PROPERTY SAVE ERROR ==========');
-
+      console.log('========== PROPERTY CREATE ERROR ==========');
       console.log('Base URL:', error?.config?.baseURL);
       console.log('Request URL:', error?.config?.url);
       console.log('Method:', error?.config?.method);
@@ -904,8 +788,7 @@ export function CreatePropertyScreen({
 
       console.log('Payload:', JSON.stringify(payload, null, 2));
       console.log('Error Message:', error?.message);
-
-      console.log('=========================================');
+      console.log('==========================================');
 
       Alert.alert(
         t('common.error'),
@@ -1167,9 +1050,7 @@ export function CreatePropertyScreen({
               title={
                 saving
                   ? t('createProperty.buttons.pleaseWait')
-                  : isEditing
-                    ? t('createProperty.buttons.updateProperty')
-                    : t('createProperty.buttons.createProperty')
+                  : t('createProperty.buttons.createProperty')
               }
               variant="primary"
               onPress={handleSave}
@@ -1202,16 +1083,8 @@ export function CreatePropertyScreen({
   return (
     <ScreenContainer>
       <MnpAppHeader
-        title={
-          isEditing
-            ? t('createProperty.header.updateTitle')
-            : t('createProperty.header.createTitle')
-        }
-        subtitle={
-          isEditing
-            ? t('createProperty.header.updateSubtitle')
-            : t('createProperty.header.createSubtitle')
-        }
+        title={t('createProperty.header.createTitle')}
+        subtitle={t('createProperty.header.createSubtitle')}
         showBackButton
         onBackPress={() => navigation.goBack()}
       />

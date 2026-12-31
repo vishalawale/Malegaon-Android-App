@@ -4,6 +4,8 @@ import {wardService} from '@features/citizens/service/wardService';
 import {propertyApi} from '../../property/services/propertyApi';
 import {waterConnectionApi} from '../../water/services/waterConnectionApi';
 
+
+
 const extractArray = (response: any): any[] => {
   let data = response;
 
@@ -23,6 +25,9 @@ const extractArray = (response: any): any[] => {
   return Array.isArray(data) ? data : [];
 };
 
+
+
+
 const filterDeletedRecords = (records: any[]) => {
   return records.filter(
     item =>
@@ -30,6 +35,8 @@ const filterDeletedRecords = (records: any[]) => {
       item?.IsDeleted !== true,
   );
 };
+
+
 
 export const homeService = {
   getDashboardCounts: async () => {
@@ -70,33 +77,72 @@ export const homeService = {
   },
 
   // Logged-in surveyor's latest 5 citizens
-  getRecentCitizens: async (userId: string) => {
-    if (!userId) {
-      return [];
-    }
 
-    const response = await citizenApi.getAllCitizens();
+// getRecentCitizens: async (userId: string) => {
+//   if (!userId) {
+//     return [];
+//   }
 
-    const citizens = filterDeletedRecords(
-      extractArray(response),
-    );
+//   const response = await citizenApi.getAllCitizens();
 
-    return citizens
-      .filter(
-        citizen =>
-          (citizen.createdBy ?? citizen.CreatedBy) === userId,
-      )
-      .sort((a, b) => {
-        const dateA = new Date(
-          a.createdAt ?? a.CreatedAt ?? 0,
-        ).getTime();
+//   const citizens = filterDeletedRecords(
+//     extractArray(response),
+//   );
 
-        const dateB = new Date(
-          b.createdAt ?? b.CreatedAt ?? 0,
-        ).getTime();
+//   return citizens
+//     .filter(citizen => {
+//       const createdBy =
+//         citizen.createdBy ?? citizen.CreatedBy;
 
-        return dateB - dateA;
-      })
-      .slice(0, 5);
-  },
+//       return String(createdBy) === String(userId);
+//     })
+//     .sort((a, b) => {
+//       const dateA = new Date(
+//         a.createdAt ?? a.CreatedAt ?? 0,
+//       ).getTime();
+
+//       const dateB = new Date(
+//         b.createdAt ?? b.CreatedAt ?? 0,
+//       ).getTime();
+
+//       return dateB - dateA;
+//     })
+//     .slice(0, 3);
+// },
+
+
+getRecentCitizens: async (_userId?: string) => {
+  const response = await citizenApi.getAllCitizens();
+
+  console.log('FULL CITIZEN RESPONSE:', JSON.stringify(response));
+
+  const citizens = filterDeletedRecords(
+    extractArray(response),
+  );
+
+  console.log('EXTRACTED CITIZENS:', citizens.length);
+
+  const latestCitizens = [...citizens]
+    .sort((a, b) => {
+      const dateA = new Date(
+        a.createdAt ?? a.CreatedAt ?? 0,
+      ).getTime();
+
+      const dateB = new Date(
+        b.createdAt ?? b.CreatedAt ?? 0,
+      ).getTime();
+
+      return dateB - dateA;
+    })
+    .slice(0, 3);
+
+  console.log('LATEST 3 CITIZENS:', latestCitizens);
+
+  return latestCitizens;
+},
+
+
+
+
+
 };
