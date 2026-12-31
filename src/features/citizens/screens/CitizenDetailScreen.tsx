@@ -70,7 +70,7 @@ type DetailTab =
   | 'overview'
   | 'property'
   | 'water'
-  | 'electricity';
+ 
 
 type TabItem = {
   key: DetailTab;
@@ -83,7 +83,7 @@ const TABS: TabItem[] = [
   {key: 'overview', labelKey: 'citizenDetail.tabs.overview'},
   {key: 'property', labelKey: 'citizenDetail.tabs.property'},
   {key: 'water', labelKey: 'citizenDetail.tabs.water'},
-  {key: 'electricity', labelKey: 'citizenDetail.tabs.electricity'},
+
 ];
 
 // --------------------------------------------------
@@ -1056,14 +1056,7 @@ export const CitizenDetailScreen = () => {
       case 'water':
         return renderWaterServices();
 
-      case 'electricity':
-        return (
-          <ServiceEmptyState
-            title={t("citizenDetail.sections.electricityInformation")}
-            subtitle={t("citizenDetail.sections.electricityInformationMr")}
-            message={t('citizenDetail.empty.electricityUnavailable')}
-          />
-        );
+     
 
       default:
         return null;
@@ -1263,28 +1256,7 @@ const DetailRow = ({
 // EMPTY STATE
 // --------------------------------------------------
 
-const ServiceEmptyState = ({
-  title,
-  subtitle,
-  message,
-}: {
-  title: string;
-  subtitle: string;
-  message: string;
-}) => {
-  const {t} = useTranslation();
-  return (
-    <MnpCard>
-      <MnpSectionTitle title={title} subtitle={subtitle} />
-      <View style={styles.emptyState}>
-        <Text style={styles.emptyStateTitle}>
-          {t('citizenDetail.empty.informationNotAvailable')}
-        </Text>
-        <Text style={styles.emptyStateMessage}>{message}</Text>
-      </View>
-    </MnpCard>
-  );
-};
+
 
 // --------------------------------------------------
 // STYLES

@@ -1,11 +1,6 @@
 
-import React, {
-  useCallback,
-  useEffect,
-  useState,
-  useRef,
-} from 'react';
-
+import React, {useCallback, useEffect, useState} from 'react';
+import {useNavigation} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
 
 import {
@@ -14,17 +9,11 @@ import {
   StyleSheet,
   ActivityIndicator,
   Pressable,
-  ScrollView,
-  type ScrollViewInstance,
 } from 'react-native';
 
 import {
   RefreshCw,
   Plus,
-  ChevronDown,
-  ChevronUp,
-  ChevronLeft,
-  ChevronRight,
   Building2,
   ReceiptText,
 } from 'lucide-react-native';
@@ -53,26 +42,11 @@ import {propertyApi} from
 import {propertyCitizenTaxApi} from
   '@features/property/services/propertyCitizenTaxApi';
 
+import {propertyTaxCollectionApi} from
+  '@features/property/services/propertyTaxCollectionApi';
+
 import {CreatePropertyScreen} from
   '@features/property/screens/CreatePropertyScreen';
-
-import PropertyTaxOverviewScreen from
-  '@features/property/PropertyTaxTab/PropertyTaxOverviewScreen';
-
-import PropertyTaxAssessmentScreen from
-  '@features/property/PropertyTaxTab/PropertyTaxAssessmentScreen';
-
-import PropertyTaxCollectionScreen from
-  '@features/property/PropertyTaxTab/PropertyTaxCollectionScreen';
-
-import PropertyTaxRecordsScreen from
-  '@features/property/PropertyTaxTab/PropertyTaxRecordsScreen';
-
-import PropertyTaxCorrectionsScreen from
-  '@features/property/PropertyTaxTab/PropertyTaxCorrectionsScreen';
-
-  import {propertyTaxCollectionApi} from
-  '@features/property/services/propertyTaxCollectionApi';
 
 type Props = {
   citizen: any;
@@ -80,29 +54,10 @@ type Props = {
 
 type PropertyRecord = Record<string, any>;
 
-type TaxTab =
-  | 'overview'
-  | 'assessment'
-  | 'collection'
-  | 'records'
-  | 'corrections';
-
-const TAX_TABS: {key: TaxTab; label: string}[] = [
-  {key: 'overview', label: 'सारांश (Overview)'},
-  {key: 'assessment', label: 'कर आकारणी (Assessment)'},
-  {key: 'collection', label: 'वसुली (Collection)'},
-  {key: 'records', label: 'नोंदी (Records)'},
-  {key: 'corrections', label: 'दुरुस्ती (Corrections)'},
-];
-
-// --------------------------------------------------
-// HELPERS
-// --------------------------------------------------
-
 const getField = (
   item: any,
   keys: string[],
-  fallback: any = '-',
+  fallback: any = '—',
 ): any => {
   if (!item || typeof item !== 'object') {
     return fallback;
@@ -143,7 +98,6 @@ const extractArray = (response: any): any[] => {
     'value',
   ];
 
-  // First check common API response properties.
   for (const expectedKey of priorityKeys) {
     const actualKey = Object.keys(response).find(
       key => key.toLowerCase() === expectedKey.toLowerCase(),
@@ -168,7 +122,6 @@ const extractArray = (response: any): any[] => {
     }
   }
 
-  // Check remaining nested objects.
   for (const value of Object.values(response)) {
     if (value && typeof value === 'object') {
       const nested = extractArray(value);
@@ -189,67 +142,6 @@ const isDeletedProperty = (property: any) => {
     value === true ||
     String(value).toLowerCase() === 'true'
   );
-};
-
-const getPropertyOwnerId = (property: any): number => {
-  if (!property || typeof property !== 'object') {
-    return 0;
-  }
-
-  const directOwnerId = getField(
-    property,
-    [
-      'ownerCitizenId',
-      'OwnerCitizenId',
-      'citizenId',
-      'CitizenId',
-    ],
-    0,
-  );
-
-  const directId = Number(directOwnerId);
-
-  if (Number.isFinite(directId) && directId > 0) {
-    return directId;
-  }
-
-  const ownerKeys = [
-    'owner',
-    'citizen',
-    'ownerCitizen',
-    'propertyOwner',
-    'ownerDetails',
-  ];
-
-  for (const key of ownerKeys) {
-    const actualKey = Object.keys(property).find(
-      item => item.toLowerCase() === key.toLowerCase(),
-    );
-
-    if (!actualKey) {
-      continue;
-    }
-
-    const owner = property[actualKey];
-
-    if (!owner || typeof owner !== 'object') {
-      continue;
-    }
-
-    const ownerId = Number(
-      getField(
-        owner,
-        ['citizenId', 'id', 'ownerCitizenId'],
-        0,
-      ),
-    );
-
-    if (Number.isFinite(ownerId) && ownerId > 0) {
-      return ownerId;
-    }
-  }
-
-  return 0;
 };
 
 const findNestedValue = (
@@ -279,10 +171,9 @@ const findNestedValue = (
         rawValue !== undefined &&
         typeof rawValue !== 'object'
       ) {
-        const cleanedValue = String(rawValue)
-          .replace(/[₹,\s]/g, '');
-
-        const value = Number(cleanedValue);
+        const value = Number(
+          String(rawValue).replace(/[₹,\s]/g, ''),
+        );
 
         if (Number.isFinite(value)) {
           return value;
@@ -291,12 +182,10 @@ const findNestedValue = (
     }
   }
 
-  for (const key of Object.keys(source)) {
-    const child = source[key];
-
-    if (child && typeof child === 'object') {
+  for (const value of Object.values(source)) {
+    if (value && typeof value === 'object') {
       const result = findNestedValue(
-        child,
+        value,
         keys,
         depth + 1,
       );
@@ -309,225 +198,6 @@ const findNestedValue = (
 
   return null;
 };
-
-const findNestedField = (
-  source: any,
-  keys: string[],
-  depth = 0,
-): any => {
-  if (
-    source === null ||
-    source === undefined ||
-    typeof source !== 'object' ||
-    depth > 7
-  ) {
-    return null;
-  }
-
-  for (const key of Object.keys(source)) {
-    if (
-      keys.some(
-        expected => key.toLowerCase() === expected.toLowerCase(),
-      )
-    ) {
-      const value = source[key];
-
-      if (
-        value !== null &&
-        value !== undefined &&
-        typeof value !== 'object' &&
-        String(value).trim() !== ''
-      ) {
-        return value;
-      }
-    }
-  }
-
-  for (const key of Object.keys(source)) {
-    const child = source[key];
-
-    if (child && typeof child === 'object') {
-      const result = findNestedField(
-        child,
-        keys,
-        depth + 1,
-      );
-
-      if (result !== null) {
-        return result;
-      }
-    }
-  }
-
-  return null;
-};
-
-const getWardDisplayName = (
-  property: any,
-  citizen: any,
-): string => {
-  const wardKeys = [
-    'wardName',
-    'wardNumber',
-    'wardNo',
-    'wardTitle',
-    'nameEnglish',
-    'nameMarathi',
-  ];
-
-  const propertyWard = findNestedField(
-    property,
-    wardKeys,
-  );
-
-  if (propertyWard !== null && propertyWard !== undefined) {
-    return String(propertyWard);
-  }
-
-  const citizenWard = findNestedField(
-    citizen,
-    wardKeys,
-  );
-
-  if (citizenWard !== null && citizenWard !== undefined) {
-    return String(citizenWard);
-  }
-
-  const wardId =
-    getField(property, ['wardId'], null) ??
-    getField(citizen, ['wardId'], null);
-
-  if (wardId !== null && wardId !== undefined) {
-    return `Ward ID: ${wardId}`;
-  }
-
-  return '—';
-};
-
-const formatDate = (value: any): string => {
-  if (!value) {
-    return '—';
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
-
-  return date.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-};
-
-const formatCurrency = (
-  value: number | null,
-  language: string,
-) => {
-  if (value === null) {
-    return '—';
-  }
-
-  return `₹${value.toLocaleString(
-    language === 'mr' ? 'mr-IN' : 'en-IN',
-    {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    },
-  )}`;
-};
-
-const formatLabel = (value: string) => {
-  return value
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/_/g, ' ')
-    .replace(/^./, character => character.toUpperCase());
-};
-
-const formatValue = (value: any): string => {
-  if (value === null || value === undefined) {
-    return '—';
-  }
-
-  if (typeof value === 'boolean') {
-    return value ? 'Yes' : 'No';
-  }
-
-  if (typeof value === 'object') {
-    return Array.isArray(value)
-      ? `${value.length} records`
-      : '[Details]';
-  }
-
-  return String(value);
-};
-
-const flattenData = (
-  source: any,
-  prefix = '',
-  depth = 0,
-): Array<{label: string; value: string}> => {
-  if (
-    source === null ||
-    source === undefined ||
-    depth > 3
-  ) {
-    return [];
-  }
-
-  if (Array.isArray(source)) {
-    return source.flatMap((item, index) =>
-      flattenData(
-        item,
-        `${prefix}${prefix ? ' ' : ''}${index + 1}`,
-        depth + 1,
-      ),
-    );
-  }
-
-  if (typeof source !== 'object') {
-    return prefix
-      ? [{label: prefix, value: formatValue(source)}]
-      : [];
-  }
-
-  const rows: Array<{label: string; value: string}> = [];
-
-  Object.entries(source).forEach(([key, value]) => {
-    if (
-      value === null ||
-      value === undefined ||
-      typeof value === 'function'
-    ) {
-      return;
-    }
-
-    const label = prefix
-      ? `${prefix} / ${formatLabel(key)}`
-      : formatLabel(key);
-
-    if (typeof value === 'object') {
-      if (Array.isArray(value) && value.length === 0) {
-        return;
-      }
-
-      rows.push(...flattenData(value, label, depth + 1));
-    } else {
-      rows.push({
-        label,
-        value: formatValue(value),
-      });
-    }
-  });
-
-  return rows;
-};
-
-// --------------------------------------------------
-// APPROVED ANNUAL TAX
-// --------------------------------------------------
 
 const findNestedArray = (
   source: any,
@@ -552,11 +222,9 @@ const findNestedArray = (
     }
   }
 
-  for (const key of Object.keys(source)) {
-    const child = source[key];
-
-    if (child && typeof child === 'object') {
-      const result = findNestedArray(child, keys, depth + 1);
+  for (const value of Object.values(source)) {
+    if (value && typeof value === 'object') {
+      const result = findNestedArray(value, keys, depth + 1);
 
       if (result !== null) {
         return result;
@@ -567,9 +235,7 @@ const findNestedArray = (
   return null;
 };
 
-const getApprovedAnnualTax = (
-  response: any,
-): number | null => {
+const getApprovedAnnualTax = (response: any): number | null => {
   if (!response || typeof response !== 'object') {
     return null;
   }
@@ -592,34 +258,48 @@ const getApprovedAnnualTax = (
     return null;
   }
 
-  const approvedConfigurations = configurations.filter(item => {
-    const isApplicable = getField(item, ['isApplicable'], false);
-    const approvalStatus = getField(item, ['approvalStatus'], '');
+  const approved = configurations.filter(item => {
+    const applicable = getField(item, ['isApplicable'], false);
+    const status = getField(item, ['approvalStatus'], '');
 
     return (
-      (isApplicable === true ||
-        String(isApplicable).toLowerCase() === 'true') &&
-      String(approvalStatus).toLowerCase() === 'approved'
+      (applicable === true ||
+        String(applicable).toLowerCase() === 'true') &&
+      String(status).toLowerCase() === 'approved'
     );
   });
 
-  if (approvedConfigurations.length === 0) {
+  if (approved.length === 0) {
     return null;
   }
 
-  return approvedConfigurations.reduce((total, item) => {
-    const amount = findNestedValue(item, ['annualAmount']);
-
-    return total + (amount ?? 0);
+  return approved.reduce((total, item) => {
+    return total + (
+      findNestedValue(item, ['annualAmount']) ?? 0
+    );
   }, 0);
 };
 
-// --------------------------------------------------
-// COMPONENT
-// --------------------------------------------------
+const formatCurrency = (
+  value: number | null,
+  language: string,
+) => {
+  if (value === null || value === undefined) {
+    return '—';
+  }
+
+  return `₹${value.toLocaleString(
+    language === 'mr' ? 'mr-IN' : 'en-IN',
+    {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    },
+  )}`;
+};
 
 export const CitizenPropertySection = ({citizen}: Props) => {
   const {t, i18n} = useTranslation();
+  const navigation = useNavigation<any>();
 
   const citizenId = Number(
     getField(citizen, ['citizenId', 'id'], 0),
@@ -631,650 +311,223 @@ export const CitizenPropertySection = ({citizen}: Props) => {
   const [propertyTaxConfigurations, setPropertyTaxConfigurations] =
     useState<Record<string, any>>({});
 
-  const [propertyTaxBills, setPropertyTaxBills] =
-    useState<Record<string, any[]>>({});
-
-    const [propertyTaxCollectionSummaries, setPropertyTaxCollectionSummaries] =
-  useState<Record<string, any>>({});
+  const [propertyTaxCollectionSummaries, setPropertyTaxCollectionSummaries] =
+    useState<Record<string, any>>({});
 
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [showPropertyForm, setShowPropertyForm] = useState(false);
 
-  const [showPropertyForm, setShowPropertyForm] =
-    useState(false);
-
-  const [expandedPropertyId, setExpandedPropertyId] =
-    useState<string | null>(null);
-
-  const [activeTab, setActiveTab] =
-    useState<TaxTab>('overview');
-
-  const [taxDetails, setTaxDetails] =
-    useState<any>({});
-
-  const [detailsLoading, setDetailsLoading] =
-    useState(false);
-
-  const [detailsError, setDetailsError] =
-    useState('');
-
-  // ------------------------------------------------
-  // TAB ARROW REFS AND STATES
-  // ------------------------------------------------
-
-const tabsScrollRef = useRef<ScrollViewInstance | null>(null);
-  const tabsScrollOffset = useRef(0);
-
-  const [showLeftArrow, setShowLeftArrow] = useState(false);
-  const [showRightArrow, setShowRightArrow] = useState(false);
-
-  const [tabsContentWidth, setTabsContentWidth] = useState(0);
-  const [tabsVisibleWidth, setTabsVisibleWidth] = useState(0);
-
-  // ------------------------------------------------
-  // UPDATE TAB ARROWS
-  // ------------------------------------------------
-
-  const updateTabArrows = useCallback(
-    (
-      offset: number,
-      contentWidth: number,
-      visibleWidth: number,
-    ) => {
-      const maxOffset = Math.max(
-        0,
-        contentWidth - visibleWidth,
-      );
-
-      const canScroll = maxOffset > 5;
-
-      setShowLeftArrow(canScroll && offset > 5);
-      setShowRightArrow(canScroll && offset < maxOffset - 5);
-    },
-    [],
-  );
-
-  // ------------------------------------------------
-  // TAB SCROLL EVENT
-  // ------------------------------------------------
-
-  const handleTabsScroll = (event: any) => {
-    const offset = event.nativeEvent.contentOffset.x;
-
-    tabsScrollOffset.current = offset;
-
-    updateTabArrows(
-      offset,
-      tabsContentWidth,
-      tabsVisibleWidth,
-    );
-  };
-
-  // ------------------------------------------------
-  // TAB LAYOUT EVENT
-  // ------------------------------------------------
-
-  const handleTabsLayout = (event: any) => {
-    const width = event.nativeEvent.layout.width;
-
-    setTabsVisibleWidth(width);
-
-    updateTabArrows(
-      tabsScrollOffset.current,
-      tabsContentWidth,
-      width,
-    );
-  };
-
-  // ------------------------------------------------
-  // TAB CONTENT SIZE EVENT
-  // ------------------------------------------------
-
-  const handleTabsContentSizeChange = (width: number) => {
-    setTabsContentWidth(width);
-
-    updateTabArrows(
-      tabsScrollOffset.current,
-      width,
-      tabsVisibleWidth,
-    );
-  };
-
-  // ------------------------------------------------
-  // SCROLL TABS LEFT / RIGHT
-  // ------------------------------------------------
-
-  const scrollTabs = (direction: 'left' | 'right') => {
-    const scrollAmount = 150;
-
-    const maxOffset = Math.max(
-      0,
-      tabsContentWidth - tabsVisibleWidth,
-    );
-
-    const currentOffset = tabsScrollOffset.current;
-
-    const finalOffset =
-      direction === 'right'
-        ? Math.min(currentOffset + scrollAmount, maxOffset)
-        : Math.max(currentOffset - scrollAmount, 0);
-
-    tabsScrollOffset.current = finalOffset;
-
-    tabsScrollRef.current?.scrollTo({
-      x: finalOffset,
-      y: 0,
-      animated: true,
-    });
-  };
-
-  // ------------------------------------------------
-  // RESET TAB SCROLL ON PROPERTY CHANGE
-  // ------------------------------------------------
-
- useEffect(() => {
-  tabsScrollOffset.current = 0;
-
-  tabsScrollRef.current?.scrollTo({
-    x: 0,
-    y: 0,
-    animated: false,
-  });
-
-  setShowLeftArrow(false);
-
-  const maxOffset = Math.max(
-    0,
-    tabsContentWidth - tabsVisibleWidth,
-  );
-
-  setShowRightArrow(maxOffset > 5);
-}, [expandedPropertyId, tabsContentWidth, tabsVisibleWidth]);
-  // ------------------------------------------------
-  // OUTSTANDING FROM PROPERTY TAX BILL API
-  // ------------------------------------------------
-// ------------------------------------------------
-// OUTSTANDING FROM PROPERTY TAX COLLECTION SUMMARY API
-// ------------------------------------------------
-
-const getPropertyOutstanding = (
-  propertyId: number,
-): number | null => {
-  const collectionSummary =
-    propertyTaxCollectionSummaries[String(propertyId)];
-
-  if (!collectionSummary) {
-    return null;
-  }
-
-  return findNestedValue(
-    collectionSummary,
-    [
-      'authoritativeOutstanding',
-      'currentOutstanding',
-    ],
-  );
-};
-  // ------------------------------------------------
-  // LOAD PROPERTY LIST + TAX APIS
-  // ------------------------------------------------
-
-// --------------------------------------------------
-// LOAD PROPERTY LIST + TAX APIS
-// --------------------------------------------------
-
-const loadProperties = useCallback(
-  async (showLoader = true) => {
-    if (!Number.isFinite(citizenId) || citizenId <= 0) {
-      setProperties([]);
-      setError(
-        'Citizen ID is missing. Please check citizen information.',
-      );
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-
-    try {
-      if (showLoader) {
-        setLoading(true);
-      }
-
-      setError('');
-      setProperties([]);
-      setPropertyTaxBills({});
-      setPropertyTaxConfigurations({});
-      setPropertyTaxCollectionSummaries({});
-
-      // Step 1: Fetch Property and Ownership History.
-      const [propertyResponse, ownershipResponse] =
-        await Promise.all([
-          propertyApi.getAllProperties(),
-          propertyApi.getAllPropertyOwnershipHistory(),
-        ]);
-
-      const propertyList = extractArray(propertyResponse);
-      const ownershipList = extractArray(ownershipResponse);
-
-      if (propertyList.length === 0) {
+  const loadProperties = useCallback(
+    async (showLoader = true) => {
+      if (!Number.isFinite(citizenId) || citizenId <= 0) {
         setProperties([]);
-        setError('No property records found.');
+        setError('Citizen ID is missing.');
+        setLoading(false);
+        setRefreshing(false);
         return;
       }
-
-      if (ownershipList.length === 0) {
-        setProperties([]);
-        setError(
-          'No property ownership records found for this citizen.',
-        );
-        return;
-      }
-
-      // Step 2: Filter ownership history by Citizen ID.
-      const citizenOwnershipRecords = ownershipList.filter(
-        (history: any) => {
-          if (!history || typeof history !== 'object') {
-            return false;
-          }
-
-          const historyCitizenId = Number(
-            getField(history, ['citizenId'], 0),
-          );
-
-          const isActive = getField(
-            history,
-            ['isActive'],
-            true,
-          );
-
-          const isDeleted = getField(
-            history,
-            ['isDeleted'],
-            false,
-          );
-
-          return (
-            historyCitizenId === citizenId &&
-            isActive !== false &&
-            String(isActive).toLowerCase() !== 'false' &&
-            isDeleted !== true &&
-            String(isDeleted).toLowerCase() !== 'true'
-          );
-        },
-      );
-
-      // Step 3: Get matching Property IDs.
-      const citizenPropertyIds = [
-        ...new Set(
-          citizenOwnershipRecords
-            .map((history: any) =>
-              Number(
-                getField(history, ['propertyId'], 0),
-              ),
-            )
-            .filter(
-              (id: number) =>
-                Number.isFinite(id) && id > 0,
-            ),
-        ),
-      ];
-
-      if (citizenPropertyIds.length === 0) {
-        setProperties([]);
-        setError(
-          'No property is linked to this citizen.',
-        );
-        return;
-      }
-
-      // Step 4: Filter properties belonging to this citizen.
-      const validProperties = propertyList.filter(
-        (property: any) => {
-          if (!property || isDeletedProperty(property)) {
-            return false;
-          }
-
-          const propertyId = Number(
-            getField(property, ['propertyId', 'id'], 0),
-          );
-
-          return (
-            Number.isFinite(propertyId) &&
-            citizenPropertyIds.includes(propertyId)
-          );
-        },
-      );
-
-      if (validProperties.length === 0) {
-        setProperties([]);
-        setError(
-          'No property is linked to this citizen.',
-        );
-        return;
-      }
-
-      // Step 5: Display properties immediately.
-      setProperties(validProperties);
-      setError('');
-
-      // Step 6: Fetch Property Tax Bills.
-      let allBills: any[] = [];
 
       try {
-        const billsResponse =
-          await propertyTaxBillApi.getAllPropertyTaxBills();
-
-        allBills = extractArray(billsResponse);
-      } catch (billError) {
-        console.log(
-          'PROPERTY TAX BILL API ERROR:',
-          billError,
-        );
-
-        allBills = [];
-      }
-
-      // Step 7: Map bills property-wise.
-      const billsMap: Record<string, any[]> = {};
-
-      validProperties.forEach((property: any) => {
-        const propertyId = Number(
-          getField(property, ['propertyId', 'id'], 0),
-        );
-
-        if (!Number.isFinite(propertyId) || propertyId <= 0) {
-          return;
+        if (showLoader) {
+          setLoading(true);
         }
 
-        billsMap[String(propertyId)] = allBills.filter(
-          (bill: any) => {
-            const billPropertyId = Number(
-              getField(bill, ['propertyId'], 0),
+        setError('');
+
+        const [propertyResponse, ownershipResponse] =
+          await Promise.all([
+            propertyApi.getAllProperties(),
+            propertyApi.getAllPropertyOwnershipHistory(),
+          ]);
+
+        const propertyList = extractArray(propertyResponse);
+        const ownershipList = extractArray(ownershipResponse);
+
+        const citizenOwnershipRecords = ownershipList.filter(
+          (history: any) => {
+            const historyCitizenId = Number(
+              getField(history, ['citizenId'], 0),
+            );
+
+            const isActive = getField(
+              history,
+              ['isActive'],
+              true,
+            );
+
+            const isDeleted = getField(
+              history,
+              ['isDeleted'],
+              false,
             );
 
             return (
-              billPropertyId === propertyId &&
-              !isDeletedProperty(bill)
+              historyCitizenId === citizenId &&
+              String(isActive).toLowerCase() !== 'false' &&
+              String(isDeleted).toLowerCase() !== 'true'
             );
           },
         );
-      });
 
-      setPropertyTaxBills(billsMap);
+        const citizenPropertyIds = [
+          ...new Set(
+            citizenOwnershipRecords
+              .map(history =>
+                Number(getField(history, ['propertyId'], 0)),
+              )
+              .filter(id => Number.isFinite(id) && id > 0),
+          ),
+        ];
 
-      // Step 8: Fetch Tax Configuration.
-      const configurationResults = await Promise.all(
-        validProperties.map(async (property: any) => {
-          const propertyId = Number(
-            getField(property, ['propertyId', 'id'], 0),
-          );
+        const validProperties = propertyList.filter(
+          (property: any) => {
+            if (!property || isDeletedProperty(property)) {
+              return false;
+            }
 
-          if (!Number.isFinite(propertyId) || propertyId <= 0) {
-            return null;
-          }
+            const propertyId = Number(
+              getField(property, ['propertyId', 'id'], 0),
+            );
 
-          try {
-            const configuration =
-              await propertyCitizenTaxApi.getPropertyTaxConfiguration(
+            return citizenPropertyIds.includes(propertyId);
+          },
+        );
+
+        setProperties(validProperties);
+
+        if (validProperties.length === 0) {
+          setError('No property is linked to this citizen.');
+          setPropertyTaxConfigurations({});
+          setPropertyTaxCollectionSummaries({});
+          return;
+        }
+
+        // Load tax configuration for each property.
+        const configurationResults = await Promise.all(
+          validProperties.map(async property => {
+            const propertyId = Number(
+              getField(property, ['propertyId', 'id'], 0),
+            );
+
+            try {
+              const configuration =
+                await propertyCitizenTaxApi.getPropertyTaxConfiguration(
+                  propertyId,
+                );
+
+              return {
+                id: String(propertyId),
+                data: configuration,
+              };
+            } catch (apiError) {
+              console.log(
+                'PROPERTY TAX CONFIGURATION ERROR:',
                 propertyId,
+                apiError,
               );
 
-            return {
-              id: String(propertyId),
-              configuration,
-            };
-          } catch (configurationError) {
-            console.log(
-              'PROPERTY TAX CONFIGURATION ERROR:',
-              propertyId,
-              configurationError,
+              return {
+                id: String(propertyId),
+                data: null,
+              };
+            }
+          }),
+        );
+
+        const configurationMap: Record<string, any> = {};
+
+        configurationResults.forEach(item => {
+          configurationMap[item.id] = item.data;
+        });
+
+        setPropertyTaxConfigurations(configurationMap);
+
+        // Load collection summary for each property.
+        const collectionResults = await Promise.all(
+          validProperties.map(async property => {
+            const propertyId = Number(
+              getField(property, ['propertyId', 'id'], 0),
             );
 
-            return {
-              id: String(propertyId),
-              configuration: null,
-            };
-          }
-        }),
-      );
+            try {
+              const summary =
+                await propertyTaxCollectionApi.getPropertyCollectionSummary(
+                  propertyId,
+                );
 
-      const configurationMap: Record<string, any> = {};
-
-      configurationResults.forEach(item => {
-        if (item) {
-          configurationMap[item.id] = item.configuration;
-        }
-      });
-
-      setPropertyTaxConfigurations(configurationMap);
-
-      // Step 9: Fetch Property Tax Collection Summary.
-      const collectionResults = await Promise.all(
-        validProperties.map(async (property: any) => {
-          const propertyId = Number(
-            getField(property, ['propertyId', 'id'], 0),
-          );
-
-          if (!Number.isFinite(propertyId) || propertyId <= 0) {
-            return null;
-          }
-
-          try {
-            const summary =
-              await propertyTaxCollectionApi.getPropertyCollectionSummary(
+              return {
+                id: String(propertyId),
+                data: summary,
+              };
+            } catch (apiError: any) {
+              console.log(
+                'PROPERTY COLLECTION SUMMARY ERROR:',
                 propertyId,
+                apiError?.response?.data ?? apiError,
               );
 
-            console.log(
-              `PROPERTY ${propertyId} COLLECTION SUMMARY:`,
-              summary,
-            );
+              return {
+                id: String(propertyId),
+                data: null,
+              };
+            }
+          }),
+        );
 
-            return {
-              id: String(propertyId),
-              summary,
-            };
-          } catch (collectionError: any) {
-            console.log(
-              `PROPERTY ${propertyId} COLLECTION API ERROR:`,
-              collectionError?.response?.data ??
-                collectionError?.message ??
-                collectionError,
-            );
+        const collectionMap: Record<string, any> = {};
 
-            return {
-              id: String(propertyId),
-              summary: null,
-            };
-          }
-        }),
-      );
+        collectionResults.forEach(item => {
+          collectionMap[item.id] = item.data;
+        });
 
-      const collectionSummaryMap: Record<string, any> = {};
+        setPropertyTaxCollectionSummaries(collectionMap);
+      } catch (apiError: any) {
+        const status = apiError?.response?.status;
 
-      collectionResults.forEach(item => {
-        if (item) {
-          collectionSummaryMap[item.id] = item.summary;
-        }
-      });
+        const message =
+          apiError?.response?.data?.message ||
+          apiError?.response?.data?.title ||
+          (status === 401
+            ? 'Session expired. Please login again.'
+            : status === 403
+              ? 'You do not have permission to view these properties.'
+              : apiError?.message ||
+                'Unable to load citizen properties.');
 
-      setPropertyTaxCollectionSummaries(
-        collectionSummaryMap,
-      );
+        setProperties([]);
+        setPropertyTaxConfigurations({});
+        setPropertyTaxCollectionSummaries({});
+        setError(message);
 
-    } catch (apiError: any) {
-      const status = apiError?.response?.status;
-
-      const message =
-        apiError?.response?.data?.message ||
-        apiError?.response?.data?.title ||
-        (status === 401
-          ? 'Session expired. Please login again.'
-          : status === 403
-            ? 'You do not have permission to view these properties.'
-            : apiError?.message ||
-              'Unable to load citizen properties.');
-
-      setProperties([]);
-      setPropertyTaxBills({});
-      setPropertyTaxConfigurations({});
-      setPropertyTaxCollectionSummaries({});
-      setError(message);
-
-      console.log(
-        'LOAD PROPERTIES ERROR:',
-        apiError?.response?.data ?? apiError,
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  },
-  [citizenId],
-);
-
+        console.log(
+          'LOAD PROPERTIES ERROR:',
+          apiError?.response?.data ?? apiError,
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [citizenId],
+  );
 
   useEffect(() => {
     loadProperties();
   }, [loadProperties]);
 
-  // ------------------------------------------------
-  // LOAD TAX TAB DATA
-  // ------------------------------------------------
-
-  const loadTaxDetails = async (
-    propertyId: number,
-    tab: TaxTab,
-  ) => {
-    if (!propertyId) {
-      return;
-    }
-
-    setActiveTab(tab);
-    setDetailsError('');
-
-    if (tab === 'overview') {
-      setDetailsLoading(false);
-      return;
-    }
-
-    setDetailsLoading(true);
-
-    try {
-      let result: any = {};
-
-      switch (tab) {
-        case 'assessment': {
-          const property = properties.find(item =>
-            Number(getField(item, ['propertyId', 'id'], 0)) ===
-            propertyId,
-          );
-
-          result = {
-            summary:
-              propertyTaxConfigurations[String(propertyId)] ?? null,
-            property,
-            demands: propertyTaxBills[String(propertyId)] ?? [],
-            years: [],
-          };
-
-          break;
-        }
-
-        case 'collection': {
-          // Collection API integration pending.
-          break;
-        }
-
-        case 'records': {
-          // Records API integration pending.
-          break;
-        }
-
-        case 'corrections': {
-          // Corrections API integration pending.
-          break;
-        }
-
-        default:
-          break;
-      }
-
-      setTaxDetails((previous: any) => ({
-        ...previous,
-        [propertyId]: {
-          ...(previous[propertyId] || {}),
-          [tab]: result,
-        },
-      }));
-    } catch (apiError: any) {
-      console.error(
-        `PROPERTY TAX ${tab.toUpperCase()} ERROR:`,
-        apiError?.response?.data ??
-          apiError?.message ??
-          apiError,
-      );
-
-      setDetailsError(
-        apiError?.message ||
-          apiError?.response?.data?.message ||
-          apiError?.response?.data?.title ||
-          'Unable to load tax details',
-      );
-    } finally {
-      setDetailsLoading(false);
-    }
+  const handleReviewTax = (property: PropertyRecord) => {
+    navigation.navigate('PropertyTaxDetails', {
+      property,
+      citizen,
+    });
   };
 
-  // ------------------------------------------------
-  // REVIEW TAX
-  // ------------------------------------------------
-
-  const handleReviewTax = (propertyId: number) => {
-    if (expandedPropertyId === String(propertyId)) {
-      setExpandedPropertyId(null);
-      return;
-    }
-
-    setExpandedPropertyId(String(propertyId));
-    setActiveTab('overview');
-    setDetailsError('');
-    setDetailsLoading(false);
+  const handlePropertySaved = async () => {
+    setShowPropertyForm(false);
+    await loadProperties(true);
   };
-
-  const handleTabChange = (
-    propertyId: number,
-    tab: TaxTab,
-  ) => {
-    setActiveTab(tab);
-
-    if (tab === 'overview') {
-      setDetailsError('');
-      setDetailsLoading(false);
-      return;
-    }
-
-    const existing = taxDetails[propertyId]?.[tab];
-
-    if (!existing) {
-      loadTaxDetails(propertyId, tab);
-    }
-  };
-
-  // ------------------------------------------------
-  // PROPERTY FORM
-  // ------------------------------------------------
-
- const handlePropertySaved = async () => {
-  setShowPropertyForm(false);
-  setTaxDetails({});
-  setPropertyTaxConfigurations({});
-  setPropertyTaxBills({});
-  setExpandedPropertyId(null);
-
-  await loadProperties(true);
-};
 
   if (showPropertyForm) {
     return (
@@ -1288,10 +541,6 @@ const loadProperties = useCallback(
     );
   }
 
-  // ------------------------------------------------
-  // LOADING
-  // ------------------------------------------------
-
   if (loading) {
     return (
       <MnpCard>
@@ -1300,7 +549,6 @@ const loadProperties = useCallback(
             size="large"
             color={colors.primary}
           />
-
           <Text style={styles.loadingText}>
             {t('citizenProperty.loading')}
           </Text>
@@ -1308,353 +556,6 @@ const loadProperties = useCallback(
       </MnpCard>
     );
   }
-
-  // ------------------------------------------------
-  // API DATA DISPLAY
-  // ------------------------------------------------
-
-  const renderApiData = (data: any) => {
-    if (data === undefined || data === null) {
-      return (
-        <Text style={styles.emptyDetailText}>
-          No information available.
-        </Text>
-      );
-    }
-
-    const rows = flattenData(data);
-
-    if (rows.length === 0) {
-      return (
-        <Text style={styles.emptyDetailText}>
-          No records available.
-        </Text>
-      );
-    }
-
-    return (
-      <View style={styles.dataContainer}>
-        {rows.map((item, index) => (
-          <View
-            key={`${item.label}-${index}`}
-            style={styles.dataRow}
-          >
-            <Text style={styles.dataLabel}>
-              {item.label}
-            </Text>
-
-            <Text style={styles.dataValue}>
-              {item.value}
-            </Text>
-          </View>
-        ))}
-      </View>
-    );
-  };
-
-  // ------------------------------------------------
-  // PROPERTY OVERVIEW
-  // ------------------------------------------------
-
-  const renderPropertyOverview = (propertyId: number) => {
-    const property = properties.find(item =>
-      Number(getField(item, ['propertyId', 'id'], 0)) ===
-      propertyId,
-    );
-
-    if (!property) {
-      return (
-        <Text style={styles.emptyDetailText}>
-          Property information not available.
-        </Text>
-      );
-    }
-
-    const configuration =
-      propertyTaxConfigurations[String(propertyId)];
-
-    const owner = getField(
-      property,
-      ['owner', 'citizen', 'ownerCitizen'],
-      {},
-    );
-
-    const ownerName = getField(
-      property,
-      ['ownerName', 'citizenName', 'fullName', 'name'],
-      getField(
-        owner,
-        ['name', 'citizenName', 'fullName'],
-        getField(citizen, ['name', 'citizenName', 'fullName'], '—'),
-      ),
-    );
-
-    const wardName = getWardDisplayName(property, citizen);
-
-    const propertyNumber = getField(property, ['propertyNumber']);
-    const propertyType = getField(property, ['propertyType']);
-
-    const propertyStatus = getField(
-      property,
-      ['propertyStatus'],
-      String(getField(property, ['isActive'], true)).toLowerCase() ===
-        'false'
-        ? 'Inactive'
-        : 'Active',
-    );
-
-    const address = getField(
-      property,
-      ['propertyAddress', 'address', 'addressLine1'],
-    );
-
-   const area = findNestedField(
-  property,
-  [
-    'areaSqFt',
-    'areaInSqFt',
-    'areaInSquareFeet',
-    'propertyArea',
-    'propertyAreaSqFt',
-    'plotArea',
-    'plotAreaSqFt',
-    'builtUpArea',
-    'builtUpAreaSqFt',
-    'carpetArea',
-    'carpetAreaSqFt',
-    'totalArea',
-    'measurementArea',
-  ],
-);
-
-console.log('PROPERTY AREA DATA:', property);
-console.log('PROPERTY AREA VALUE:', area);
-
-    const effectiveFrom = findNestedField(
-      configuration,
-      ['effectiveFrom', 'effectiveDate'],
-    );
-
-    const annualTax = getApprovedAnnualTax(configuration);
-
-    const bills = propertyTaxBills[String(propertyId)] ?? [];
-
-    const netCollection = findNestedValue(
-      bills,
-      [
-        'netCollection',
-        'totalCollection',
-        'paidAmount',
-        'totalPaid',
-        'collectionAmount',
-      ],
-    );
-
-    const outstanding = getPropertyOutstanding(propertyId);
-
-    const configList = findNestedArray(
-      configuration,
-      ['configurations'],
-    ) ?? [];
-
-    const pendingCount = configList.filter(item =>
-      String(getField(item, ['approvalStatus'], '')).toLowerCase() ===
-      'pending',
-    ).length;
-
-    const taxStatus = configList.some(item => {
-      const applicable = getField(item, ['isApplicable'], false);
-      const approval = getField(item, ['approvalStatus'], '');
-
-      return (
-        (applicable === true ||
-          String(applicable).toLowerCase() === 'true') &&
-        String(approval).toLowerCase() === 'approved'
-      );
-    })
-      ? 'Current'
-      : 'Not Applicable';
-
-    const rows = [
-      {label: 'मालक (Owner)', value: String(ownerName)},
-      {label: 'प्रभाग (Ward)', value: String(wardName)},
-      {label: 'Property Number', value: String(propertyNumber)},
-      {label: 'Property Type', value: String(propertyType)},
-      {label: 'Status', value: String(propertyStatus)},
-      {label: 'Address', value: String(address)},
-     {
-  label: 'क्षेत्रफळ (Sq. ft.)',
-  value:
-    area !== null && area !== undefined
-      ? `${area} Sq. ft.`
-      : '—',
-},
-      {
-        label: 'Tax Assessment Effective From',
-        value: formatDate(effectiveFrom),
-      },
-      {label: 'Tax Status', value: taxStatus},
-      {
-        label: 'मंजूर वार्षिक मालमत्ता कर',
-        value: formatCurrency(annualTax, i18n.language),
-      },
-      {
-        label: 'Net Collection',
-        value: formatCurrency(netCollection, i18n.language),
-      },
-      {
-        label: 'Outstanding',
-        value: formatCurrency(outstanding, i18n.language),
-      },
-      {
-        label: 'Pending',
-        value: String(pendingCount),
-      },
-    ];
-
-    return (
-      <View style={styles.detailContent}>
-        <Text style={styles.detailHeading}>
-          नागरिक माहिती (Citizen Information)
-        </Text>
-
-        {rows.slice(0, 2).map((item, index) => (
-          <View key={index} style={styles.dataRow}>
-            <Text style={styles.dataLabel}>{item.label}</Text>
-            <Text style={styles.dataValue}>{item.value}</Text>
-          </View>
-        ))}
-
-        <Text style={styles.detailHeading}>
-          मालमत्ता माहिती (Property Information)
-        </Text>
-
-        {rows.slice(2, 8).map((item, index) => (
-          <View key={index} style={styles.dataRow}>
-            <Text style={styles.dataLabel}>{item.label}</Text>
-            <Text style={styles.dataValue}>{item.value}</Text>
-          </View>
-        ))}
-
-        <Text style={styles.detailHeading}>
-          मालमत्ता कर (Property Tax)
-        </Text>
-
-        {rows.slice(8).map((item, index) => (
-          <View key={index} style={styles.dataRow}>
-            <Text style={styles.dataLabel}>{item.label}</Text>
-            <Text style={styles.dataValue}>{item.value}</Text>
-          </View>
-        ))}
-
-        {outstanding === 0 && (
-          <View style={styles.successBox}>
-            <Text style={styles.successText}>
-              No outstanding balance to collect.
-            </Text>
-          </View>
-        )}
-
-        {configuration === null && (
-          <Text style={styles.emptyDetailText}>
-            Property tax configuration is not available.
-          </Text>
-        )}
-      </View>
-    );
-  };
-
-  // ------------------------------------------------
-  // TAX DETAIL PANEL
-  // ------------------------------------------------
-
-  const renderTaxPanel = (propertyId: number) => {
-    const details = taxDetails[propertyId]?.[activeTab];
-
-    if (activeTab === 'overview') {
-      return (
-        <PropertyTaxOverviewScreen>
-          {renderPropertyOverview(propertyId)}
-        </PropertyTaxOverviewScreen>
-      );
-    }
-
-    if (detailsLoading && !details) {
-      return (
-        <View style={styles.detailLoader}>
-          <ActivityIndicator
-            size="large"
-            color={colors.primary}
-          />
-
-          <Text style={styles.loadingText}>
-            Loading tax details...
-          </Text>
-        </View>
-      );
-    }
-
-    if (detailsError && !details) {
-      return (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>
-            {detailsError}
-          </Text>
-
-          <Pressable
-            onPress={() => loadTaxDetails(propertyId, activeTab)}
-          >
-            <Text style={styles.retryText}>Retry</Text>
-          </Pressable>
-        </View>
-      );
-    }
-
-    if (!details && activeTab !== 'corrections') {
-      return null;
-    }
-
-    switch (activeTab) {
-      case 'assessment':
-        return (
-          <PropertyTaxAssessmentScreen
-            summary={details?.summary ?? null}
-            property={details?.property ?? null}
-            demands={details?.demands ?? []}
-            years={details?.years ?? []}
-            renderApiData={renderApiData}
-          />
-        );
-
-      case 'collection':
-        return (
-          <PropertyTaxCollectionScreen
-            demands={details?.demands ?? []}
-            payments={details?.payments ?? []}
-            renderApiData={renderApiData}
-          />
-        );
-
-      case 'records':
-        return (
-          <PropertyTaxRecordsScreen
-            payments={details?.payments ?? []}
-            receipts={details?.receipts ?? []}
-            renderApiData={renderApiData}
-          />
-        );
-
-      case 'corrections':
-        return <PropertyTaxCorrectionsScreen />;
-
-      default:
-        return null;
-    }
-  };
-
-  // ------------------------------------------------
-  // MAIN UI
-  // ------------------------------------------------
 
   return (
     <View style={styles.container}>
@@ -1672,10 +573,6 @@ console.log('PROPERTY AREA VALUE:', area);
             disabled={refreshing}
             onPress={() => {
               setRefreshing(true);
-              setTaxDetails({});
-              setPropertyTaxConfigurations({});
-              setPropertyTaxBills({});
-              setExpandedPropertyId(null);
               loadProperties(false);
             }}
           >
@@ -1698,7 +595,6 @@ console.log('PROPERTY AREA VALUE:', area);
           onPress={() => setShowPropertyForm(true)}
         >
           <Plus size={18} color={colors.onPrimary} />
-
           <Text style={styles.addPropertyButtonText}>
             {t('citizenProperty.addProperty')}
           </Text>
@@ -1770,64 +666,63 @@ console.log('PROPERTY AREA VALUE:', area);
           const status = getField(
             property,
             ['propertyStatus'],
-            String(getField(property, ['isActive'], true)).toLowerCase() ===
-              'false'
+            String(
+              getField(property, ['isActive'], true),
+            ).toLowerCase() === 'false'
               ? 'Inactive'
               : 'Active',
           );
 
-          const taxConfiguration =
+          const configuration =
             propertyTaxConfigurations[idString];
 
-          const annualTax = getApprovedAnnualTax(taxConfiguration);
+          const collectionSummary =
+            propertyTaxCollectionSummaries[idString];
 
-        // Property Tax Collection Summary
-const collectionSummary =
-  propertyTaxCollectionSummaries[idString];
+          const annualTax =
+            getApprovedAnnualTax(configuration);
 
-// Net Collection
-const netCollection = Number(
-  collectionSummary?.genuineConfirmedNetAllocations ??
-  0
-);
+          const netCollection =
+            findNestedValue(
+              collectionSummary,
+              ['genuineConfirmedNetAllocations'],
+            );
 
-// Outstanding
-const outstanding = Number(
-  collectionSummary?.authoritativeOutstanding ??
-  collectionSummary?.currentOutstanding ??
-  0
-);
-
-          const isExpanded =
-            expandedPropertyId === idString;
+          const outstanding =
+            findNestedValue(
+              collectionSummary,
+              [
+                'authoritativeOutstanding',
+                'currentOutstanding',
+              ],
+            );
 
           return (
             <View
               key={`${idString}-${index}`}
               style={styles.propertyCard}
             >
-              <View style={styles.propertyHeader}>
-                <View style={styles.propertyHeading}>
-                  <Text style={styles.propertyNumber}>
-                    {String(propertyNumber)}
-                  </Text>
+              <View style={styles.propertyHeading}>
+                <Text style={styles.propertyNumber}>
+                  {String(propertyNumber)}
+                </Text>
 
-                  <Text style={styles.propertySubHeader}>
-                    {translateDisplayValue(status, t)}
-                    {' · '}
-                    {translateDisplayValue(propertyType, t)}
-                  </Text>
+                <Text style={styles.propertySubHeader}>
+                  {translateDisplayValue(status, t)}
+                  {' · '}
+                  {translateDisplayValue(propertyType, t)}
+                </Text>
 
-                  <Text style={styles.propertyAddress}>
-                    {String(propertyAddress)}
-                  </Text>
-                </View>
+                <Text style={styles.propertyAddress}>
+                  {String(propertyAddress)}
+                </Text>
+              </View>
 
+              <View style={styles.summaryRow}>
                 <View style={styles.taxItem}>
                   <Text style={styles.taxLabel}>
                     मंजूर कर (Annual Tax)
                   </Text>
-
                   <Text style={styles.taxValue}>
                     {formatCurrency(annualTax, i18n.language)}
                   </Text>
@@ -1837,7 +732,6 @@ const outstanding = Number(
                   <Text style={styles.taxLabel}>
                     निव्वळ वसुली (Net)
                   </Text>
-
                   <Text style={styles.taxValue}>
                     {formatCurrency(netCollection, i18n.language)}
                   </Text>
@@ -1847,105 +741,25 @@ const outstanding = Number(
                   <Text style={styles.taxLabel}>
                     थकबाकी (Outstanding)
                   </Text>
-
                   <Text style={styles.taxValue}>
                     {formatCurrency(outstanding, i18n.language)}
                   </Text>
                 </View>
-
-                <Pressable
-                  style={styles.reviewTaxButton}
-                  onPress={() => handleReviewTax(propertyId)}
-                >
-                  <ReceiptText
-                    size={16}
-                    color="#FFFFFF"
-                  />
-
-                  <Text style={styles.reviewTaxText}>
-                    कर तपासणी (Review Tax)
-                  </Text>
-                </Pressable>
-
-               
               </View>
 
-              {isExpanded && (
-                <View style={styles.expandedPanel}>
-                  <View style={styles.tabsContainer}>
-                    {showLeftArrow && (
-                      <Pressable
-                        style={styles.tabArrowButton}
-                        onPress={() => scrollTabs('left')}
-                      >
-                        <ChevronLeft
-                          size={22}
-                          color={colors.primary}
-                          strokeWidth={2.5}
-                        />
-                      </Pressable>
-                    )}
+              <Pressable
+                style={styles.reviewTaxButton}
+                onPress={() => handleReviewTax(property)}
+              >
+                <ReceiptText
+                  size={16}
+                  color="#FFFFFF"
+                />
 
-                    <ScrollView
-                      ref={tabsScrollRef}
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      style={styles.tabsScroll}
-                      contentContainerStyle={styles.tabsContent}
-                      onLayout={handleTabsLayout}
-                      onContentSizeChange={
-                        handleTabsContentSizeChange
-                      }
-                      onScroll={handleTabsScroll}
-                      scrollEventThrottle={16}
-                    >
-                      {TAX_TABS.map(tab => {
-                        const selected = activeTab === tab.key;
-
-                        return (
-                          <Pressable
-                            key={tab.key}
-                            style={[
-                              styles.tabButton,
-                              selected && styles.activeTab,
-                            ]}
-                            onPress={() =>
-                              handleTabChange(propertyId, tab.key)
-                            }
-                          >
-                            <Text
-                              style={[
-                                styles.tabText,
-                                selected && styles.activeTabText,
-                              ]}
-                              numberOfLines={1}
-                            >
-                              {tab.label}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </ScrollView>
-
-                    {showRightArrow && (
-                      <Pressable
-                        style={styles.tabArrowButton}
-                        onPress={() => scrollTabs('right')}
-                      >
-                        <ChevronRight
-                          size={22}
-                          color={colors.primary}
-                          strokeWidth={2.5}
-                        />
-                      </Pressable>
-                    )}
-                  </View>
-
-                  <View style={styles.panelDivider} />
-
-                  {renderTaxPanel(propertyId)}
-                </View>
-              )}
+                <Text style={styles.reviewTaxText}>
+                  कर तपासणी (Review Tax)
+                </Text>
+              </Pressable>
             </View>
           );
         })}
@@ -1953,10 +767,6 @@ const outstanding = Number(
     </View>
   );
 };
-
-// --------------------------------------------------
-// STYLES
-// --------------------------------------------------
 
 const styles = StyleSheet.create({
   container: {
@@ -2108,16 +918,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
 
-  propertyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-
   propertyHeading: {
-    flex: 1,
-    minWidth: 150,
+    width: '100%',
   },
 
   propertyNumber: {
@@ -2138,6 +940,13 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
+  summaryRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginTop: 14,
+  },
+
   taxItem: {
     flex: 1,
     minWidth: 90,
@@ -2151,7 +960,7 @@ const styles = StyleSheet.create({
   },
 
   taxValue: {
-    fontSize: 15,
+    fontSize: 14,
     color: colors.textPrimary,
     fontWeight: '900',
     marginTop: 5,
@@ -2167,6 +976,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 10,
     borderRadius: 9,
+    marginTop: 14,
   },
 
   reviewTaxText: {
@@ -2174,148 +984,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
   },
-
-  collapseButton: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-  },
-
-  collapseText: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-
-  expandedPanel: {
-    marginTop: 16,
-  },
-
-  tabsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    minHeight: 48,
-  },
-
-  tabsScroll: {
-    flex: 1,
-  },
-
-  tabsContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  tabArrowButton: {
-    width: 32,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primaryLight,
-    borderRadius: 7,
-    marginHorizontal: 2,
-  },
-
-  tabButton: {
-    paddingHorizontal: 13,
-    paddingVertical: 13,
-    borderBottomWidth: 3,
-    borderBottomColor: 'transparent',
-  },
-
-  activeTab: {
-    borderBottomColor: '#1976D2',
-  },
-
-  tabText: {
-    color: colors.textPrimary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-
-  activeTabText: {
-    color: '#1976D2',
-    fontWeight: '900',
-  },
-
-  panelDivider: {
-    height: 1,
-    backgroundColor: colors.divider,
-  },
-
-  detailContent: {
-    paddingVertical: 14,
-    gap: 12,
-  },
-
-  detailHeading: {
-    fontSize: 14,
-    color: colors.textPrimary,
-    fontWeight: '900',
-    marginTop: 7,
-  },
-
-  detailSubHeading: {
-    fontSize: 13,
-    color: colors.textPrimary,
-    fontWeight: '800',
-    marginTop: 8,
-  },
-
-  dataContainer: {
-    gap: 9,
-  },
-
-  dataRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 12,
-    paddingVertical: 5,
-    borderBottomWidth: 0.5,
-    borderBottomColor: colors.divider,
-  },
-
-  dataLabel: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-
-  dataValue: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.textPrimary,
-    fontWeight: '700',
-    textAlign: 'right',
-  },
-
-  detailLoader: {
-    minHeight: 130,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  emptyDetailText: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    lineHeight: 20,
-  },
-
-  successBox: {
-    backgroundColor: '#E8F5E9',
-    borderRadius: 8,
-    padding: 12,
-    marginTop: 8,
-    marginBottom: 8,
-  },
-
-  successText: {
-    color: '#2E7D32',
-    fontSize: 14,
-    fontWeight: '500',
-  },
 });
+
+export default CitizenPropertySection;

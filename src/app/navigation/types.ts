@@ -35,6 +35,11 @@ export type RootStackParamList = {
       fullName: string;
     };
   };
+
+  PropertyTaxDetails: {
+  property: any;
+  citizen: any;
+};
 };
 
 // Bottom Tab Navigation Types
