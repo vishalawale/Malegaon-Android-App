@@ -71,6 +71,9 @@ import PropertyTaxRecordsScreen from
 import PropertyTaxCorrectionsScreen from
   '@features/property/PropertyTaxTab/PropertyTaxCorrectionsScreen';
 
+  import {propertyTaxCollectionApi} from
+  '@features/property/services/propertyTaxCollectionApi';
+
 type Props = {
   citizen: any;
 };
@@ -631,6 +634,9 @@ export const CitizenPropertySection = ({citizen}: Props) => {
   const [propertyTaxBills, setPropertyTaxBills] =
     useState<Record<string, any[]>>({});
 
+    const [propertyTaxCollectionSummaries, setPropertyTaxCollectionSummaries] =
+  useState<Record<string, any>>({});
+
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -788,41 +794,36 @@ const tabsScrollRef = useRef<ScrollViewInstance | null>(null);
   // ------------------------------------------------
   // OUTSTANDING FROM PROPERTY TAX BILL API
   // ------------------------------------------------
+// ------------------------------------------------
+// OUTSTANDING FROM PROPERTY TAX COLLECTION SUMMARY API
+// ------------------------------------------------
 
-  const getPropertyOutstanding = (propertyId: number): number | null => {
-    const bills = propertyTaxBills[String(propertyId)] ?? [];
+const getPropertyOutstanding = (
+  propertyId: number,
+): number | null => {
+  const collectionSummary =
+    propertyTaxCollectionSummaries[String(propertyId)];
 
-    if (bills.length === 0) {
-      return null;
-    }
+  if (!collectionSummary) {
+    return null;
+  }
 
-    let totalOutstanding = 0;
-    let foundOutstanding = false;
-
-    bills.forEach(bill => {
-      const amount = findNestedValue(bill, [
-        'outstandingAmount',
-        'outstanding',
-        'balanceAmount',
-        'remainingAmount',
-        'pendingAmount',
-        'totalOutstanding',
-      ]);
-
-      if (amount !== null) {
-        totalOutstanding += amount;
-        foundOutstanding = true;
-      }
-    });
-
-    return foundOutstanding ? totalOutstanding : null;
-  };
-
+  return findNestedValue(
+    collectionSummary,
+    [
+      'authoritativeOutstanding',
+      'currentOutstanding',
+    ],
+  );
+};
   // ------------------------------------------------
   // LOAD PROPERTY LIST + TAX APIS
   // ------------------------------------------------
 
- 
+// --------------------------------------------------
+// LOAD PROPERTY LIST + TAX APIS
+// --------------------------------------------------
+
 const loadProperties = useCallback(
   async (showLoader = true) => {
     if (!Number.isFinite(citizenId) || citizenId <= 0) {
@@ -844,6 +845,7 @@ const loadProperties = useCallback(
       setProperties([]);
       setPropertyTaxBills({});
       setPropertyTaxConfigurations({});
+      setPropertyTaxCollectionSummaries({});
 
       // Step 1: Fetch Property and Ownership History.
       const [propertyResponse, ownershipResponse] =
@@ -869,7 +871,7 @@ const loadProperties = useCallback(
         return;
       }
 
-      // Step 2: Filter ownership history by logged-in Citizen ID.
+      // Step 2: Filter ownership history by Citizen ID.
       const citizenOwnershipRecords = ownershipList.filter(
         (history: any) => {
           if (!history || typeof history !== 'object') {
@@ -902,7 +904,7 @@ const loadProperties = useCallback(
         },
       );
 
-      // Step 3: Get only matching Property IDs.
+      // Step 3: Get matching Property IDs.
       const citizenPropertyIds = [
         ...new Set(
           citizenOwnershipRecords
@@ -926,7 +928,7 @@ const loadProperties = useCallback(
         return;
       }
 
-      // Step 4: Display only properties owned by this citizen.
+      // Step 4: Filter properties belonging to this citizen.
       const validProperties = propertyList.filter(
         (property: any) => {
           if (!property || isDeletedProperty(property)) {
@@ -952,7 +954,7 @@ const loadProperties = useCallback(
         return;
       }
 
-      // Step 5: Display matching properties immediately.
+      // Step 5: Display properties immediately.
       setProperties(validProperties);
       setError('');
 
@@ -964,11 +966,16 @@ const loadProperties = useCallback(
           await propertyTaxBillApi.getAllPropertyTaxBills();
 
         allBills = extractArray(billsResponse);
-      } catch {
+      } catch (billError) {
+        console.log(
+          'PROPERTY TAX BILL API ERROR:',
+          billError,
+        );
+
         allBills = [];
       }
 
-      // Step 7: Map bills to matching properties only.
+      // Step 7: Map bills property-wise.
       const billsMap: Record<string, any[]> = {};
 
       validProperties.forEach((property: any) => {
@@ -996,7 +1003,7 @@ const loadProperties = useCallback(
 
       setPropertyTaxBills(billsMap);
 
-      // Step 8: Fetch Tax Configuration for matching properties.
+      // Step 8: Fetch Tax Configuration.
       const configurationResults = await Promise.all(
         validProperties.map(async (property: any) => {
           const propertyId = Number(
@@ -1017,7 +1024,13 @@ const loadProperties = useCallback(
               id: String(propertyId),
               configuration,
             };
-          } catch {
+          } catch (configurationError) {
+            console.log(
+              'PROPERTY TAX CONFIGURATION ERROR:',
+              propertyId,
+              configurationError,
+            );
+
             return {
               id: String(propertyId),
               configuration: null,
@@ -1035,6 +1048,61 @@ const loadProperties = useCallback(
       });
 
       setPropertyTaxConfigurations(configurationMap);
+
+      // Step 9: Fetch Property Tax Collection Summary.
+      const collectionResults = await Promise.all(
+        validProperties.map(async (property: any) => {
+          const propertyId = Number(
+            getField(property, ['propertyId', 'id'], 0),
+          );
+
+          if (!Number.isFinite(propertyId) || propertyId <= 0) {
+            return null;
+          }
+
+          try {
+            const summary =
+              await propertyTaxCollectionApi.getPropertyCollectionSummary(
+                propertyId,
+              );
+
+            console.log(
+              `PROPERTY ${propertyId} COLLECTION SUMMARY:`,
+              summary,
+            );
+
+            return {
+              id: String(propertyId),
+              summary,
+            };
+          } catch (collectionError: any) {
+            console.log(
+              `PROPERTY ${propertyId} COLLECTION API ERROR:`,
+              collectionError?.response?.data ??
+                collectionError?.message ??
+                collectionError,
+            );
+
+            return {
+              id: String(propertyId),
+              summary: null,
+            };
+          }
+        }),
+      );
+
+      const collectionSummaryMap: Record<string, any> = {};
+
+      collectionResults.forEach(item => {
+        if (item) {
+          collectionSummaryMap[item.id] = item.summary;
+        }
+      });
+
+      setPropertyTaxCollectionSummaries(
+        collectionSummaryMap,
+      );
+
     } catch (apiError: any) {
       const status = apiError?.response?.status;
 
@@ -1051,7 +1119,13 @@ const loadProperties = useCallback(
       setProperties([]);
       setPropertyTaxBills({});
       setPropertyTaxConfigurations({});
+      setPropertyTaxCollectionSummaries({});
       setError(message);
+
+      console.log(
+        'LOAD PROPERTIES ERROR:',
+        apiError?.response?.data ?? apiError,
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -1334,10 +1408,27 @@ const loadProperties = useCallback(
       ['propertyAddress', 'address', 'addressLine1'],
     );
 
-    const area = getField(
-      property,
-      ['areaSqFt', 'area', 'propertyArea', 'builtUpArea'],
-    );
+   const area = findNestedField(
+  property,
+  [
+    'areaSqFt',
+    'areaInSqFt',
+    'areaInSquareFeet',
+    'propertyArea',
+    'propertyAreaSqFt',
+    'plotArea',
+    'plotAreaSqFt',
+    'builtUpArea',
+    'builtUpAreaSqFt',
+    'carpetArea',
+    'carpetAreaSqFt',
+    'totalArea',
+    'measurementArea',
+  ],
+);
+
+console.log('PROPERTY AREA DATA:', property);
+console.log('PROPERTY AREA VALUE:', area);
 
     const effectiveFrom = findNestedField(
       configuration,
@@ -1391,7 +1482,13 @@ const loadProperties = useCallback(
       {label: 'Property Type', value: String(propertyType)},
       {label: 'Status', value: String(propertyStatus)},
       {label: 'Address', value: String(address)},
-      {label: 'क्षेत्रफळ (Sq. ft.)', value: String(area)},
+     {
+  label: 'क्षेत्रफळ (Sq. ft.)',
+  value:
+    area !== null && area !== undefined
+      ? `${area} Sq. ft.`
+      : '—',
+},
       {
         label: 'Tax Assessment Effective From',
         value: formatDate(effectiveFrom),
@@ -1684,20 +1781,22 @@ const loadProperties = useCallback(
 
           const annualTax = getApprovedAnnualTax(taxConfiguration);
 
-          const bills = propertyTaxBills[idString] ?? [];
+        // Property Tax Collection Summary
+const collectionSummary =
+  propertyTaxCollectionSummaries[idString];
 
-          const netCollection = findNestedValue(
-            bills,
-            [
-              'netCollection',
-              'totalCollection',
-              'paidAmount',
-              'totalPaid',
-              'collectionAmount',
-            ],
-          );
+// Net Collection
+const netCollection = Number(
+  collectionSummary?.genuineConfirmedNetAllocations ??
+  0
+);
 
-          const outstanding = getPropertyOutstanding(propertyId);
+// Outstanding
+const outstanding = Number(
+  collectionSummary?.authoritativeOutstanding ??
+  collectionSummary?.currentOutstanding ??
+  0
+);
 
           const isExpanded =
             expandedPropertyId === idString;
@@ -1768,28 +1867,7 @@ const loadProperties = useCallback(
                   </Text>
                 </Pressable>
 
-                <Pressable
-                  style={styles.collapseButton}
-                  onPress={() => handleReviewTax(propertyId)}
-                >
-                  <Text style={styles.collapseText}>
-                    {isExpanded
-                      ? 'बंद (Collapse)'
-                      : 'पहा (Review)'}
-                  </Text>
-
-                  {isExpanded ? (
-                    <ChevronUp
-                      size={18}
-                      color={colors.primary}
-                    />
-                  ) : (
-                    <ChevronDown
-                      size={18}
-                      color={colors.primary}
-                    />
-                  )}
-                </Pressable>
+               
               </View>
 
               {isExpanded && (
