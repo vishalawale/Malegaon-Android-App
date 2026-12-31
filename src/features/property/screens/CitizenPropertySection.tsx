@@ -859,18 +859,22 @@ const tabsScrollRef = useRef<ScrollViewInstance | null>(null);
       }
 
       // Filter properties by actual citizen owner ID.
-      const validProperties = propertyList.filter(
-        (property: any) => {
-          if (!property || isDeletedProperty(property)) {
-            return false;
-          }
+     const validProperties = propertyList.filter((property: any) => {
+  if (!property || isDeletedProperty(property)) {
+    return false;
+  }
 
-          const ownerId = getPropertyOwnerId(property);
+  const ownerId = getPropertyOwnerId(property);
 
-          return ownerId === citizenId;
-        },
-      );
+  // OwnerCitizenId available असल्यास citizen match करा.
+  if (ownerId > 0) {
+    return ownerId === citizenId;
+  }
 
+  // Ward-based API response मध्ये OwnerCitizenId येत नसल्यास
+  // property list दाखवा.
+  return true;
+});
       if (validProperties.length === 0) {
         setProperties([]);
         setError(
