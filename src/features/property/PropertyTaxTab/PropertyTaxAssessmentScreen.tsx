@@ -242,7 +242,7 @@ const PropertyTaxAssessmentScreen = ({
           कर स्थिती (Tax status) · {taxStatus}
         </Text>
 
-        <View style={styles.actionRow}>
+        {/* <View style={styles.actionRow}>
           <Pressable
             style={styles.actionButton}
             onPress={onViewTax}
@@ -262,7 +262,7 @@ const PropertyTaxAssessmentScreen = ({
               कर सुधारणा (Revise Tax)
             </Text>
           </Pressable>
-        </View>
+        </View> */}
 
         {configurations.length > 0 ? (
           configurations.map((item: any, index: number) => {
