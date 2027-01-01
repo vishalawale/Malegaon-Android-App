@@ -131,21 +131,77 @@ export const MainTabNavigator = () => {
   );
 };
 
+// const styles = StyleSheet.create({
+//   tabBar: {
+//     minHeight: 76,
+//     paddingTop: spacing.xs,
+//     paddingBottom: spacing.sm,
+
+//     backgroundColor: colors.surface,
+
+//     borderTopWidth: 1,
+//     borderTopColor: colors.border,
+
+//     elevation: 10,
+
+//     shadowColor: colors.shadow,
+//     shadowOpacity: 0.06,
+//     shadowRadius: 8,
+//     shadowOffset: {
+//       width: 0,
+//       height: -3,
+//     },
+//   },
+
+//   tabBarItem: {
+//     minHeight: controlSize.touchTarget,
+//     paddingHorizontal: spacing.xxs,
+//   },
+
+//   tabBarLabel: {
+//     fontSize: typography.fontSize.xs,
+//     fontWeight: typography.fontWeight.semibold,
+//     marginTop: spacing.xxs,
+//   },
+
+//   iconContainer: {
+//     width: controlSize.touchTarget,
+//     height: controlSize.touchTarget,
+
+//     alignItems: 'center',
+//     justifyContent: 'center',
+
+//     borderRadius: radius.lg,
+//   },
+
+//   activeIconContainer: {
+//     backgroundColor: colors.primaryLight,
+//   },
+//   tabBarIcon: {
+//     marginTop: spacing.xxs,
+//   },
+// });
+
 const styles = StyleSheet.create({
   tabBar: {
+    position: 'absolute',
+    bottom: 15,
+    left: 12,
+    right: 12,
+
     minHeight: 76,
     paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
 
     backgroundColor: colors.surface,
 
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopWidth: 0,
+    borderRadius: radius.xl,
 
     elevation: 10,
 
     shadowColor: colors.shadow,
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.12,
     shadowRadius: 8,
     shadowOffset: {
       width: 0,
@@ -167,16 +223,15 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: controlSize.touchTarget,
     height: controlSize.touchTarget,
-
     alignItems: 'center',
     justifyContent: 'center',
-
     borderRadius: radius.lg,
   },
 
   activeIconContainer: {
     backgroundColor: colors.primaryLight,
   },
+
   tabBarIcon: {
     marginTop: spacing.xxs,
   },

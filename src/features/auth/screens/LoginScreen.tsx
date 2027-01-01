@@ -42,8 +42,10 @@ export const LoginScreen = () => {
   const [mode, setMode] = useState<LoginMode>('otp');
 
   // Email login states
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  // const [email, setEmail] = useState('');
+  // const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('veee@gmail.com');
+const [password, setPassword] = useState('Vee@1234');
   const [showPassword, setShowPassword] = useState(false);
 
   // Mobile OTP states
@@ -163,11 +165,11 @@ export const LoginScreen = () => {
                 resizeMode="cover"
                 accessibilityLabel={t('login.logoAlt')}
               />
-              <View style={styles.portalBadge}>
+              {/* <View style={styles.portalBadge}>
                 <Text style={styles.portalBadgeText}>
                   {t('login.portal')}
                 </Text>
-              </View>
+              </View> */}
               <Text style={styles.loginHeaderTitle}>नगरपंचायत माळेगाव बु.</Text>
               <Text style={styles.loginHeaderSubtitle}>
                 {t('login.appDescription')}
@@ -292,8 +294,7 @@ export const LoginScreen = () => {
                     accessibilityLabel={t('login.registeredMobile')}
                   />
                 </View>
-
-                <View style={styles.infoBox}>
+                {/* <View style={styles.infoBox}>
                   <ShieldCheck
                     size={19}
                     color={colors.primary}
@@ -302,7 +303,7 @@ export const LoginScreen = () => {
                   <Text style={styles.infoText}>
                     {t('login.otpInfo')}
                   </Text>
-                </View>
+                </View>  */}
 
                 <View style={styles.disabledOtpButton}>
                   <Text style={styles.disabledOtpText}>
@@ -464,21 +465,21 @@ export const LoginScreen = () => {
             )}
 
             {/* Security Footer */}
-            <View style={styles.securityContainer}>
+            {/* <View style={styles.securityContainer}>
               <ShieldCheck
                 size={16}
                 color={colors.success}
-              />
+              /> */}
 
-              <Text style={styles.securityText}>
+              {/* <Text style={styles.securityText}>
                 {t('login.securityFooter')}
               </Text>
-            </View>
+            </View> */}
 
           </MnpCard>
 
           {/* Offline Footer */}
-          <View style={styles.footer}>
+          {/* <View style={styles.footer}>
 
             <View style={styles.footerLeft}>
               <View style={styles.statusDot} />
@@ -492,7 +493,7 @@ export const LoginScreen = () => {
               v2.4.1 • MNP
             </Text>
 
-          </View>
+           </View>  */}
 
         </View>
           </ScrollView>
