@@ -6,7 +6,9 @@ import {
   authApi,
   LoginRequest,
   LoginResponse,
+  MobileOtpResponse,
 } from '@shared/service/auth/authApi';
+
 import {setUnauthorizedHandler} from '@shared/service/apiClient';
 
 const TOKEN_SERVICE = 'citizen-services-auth';
@@ -31,6 +33,20 @@ type AuthState = {
   errorMessage: string | null;
 
   login: (credentials: LoginRequest) => Promise<boolean>;
+
+  sendSurveyorOtp: (
+    mobileNumber: string,
+  ) => Promise<MobileOtpResponse | null>;
+
+  resendSurveyorOtp: (
+    mobileNumber: string,
+  ) => Promise<MobileOtpResponse | null>;
+
+  verifySurveyorOtp: (
+    mobileNumber: string,
+    otp: string,
+  ) => Promise<boolean>;
+
   logout: () => Promise<void>;
   initializeAuth: () => Promise<void>;
   clearError: () => void;
@@ -43,6 +59,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   isInitializing: true,
   errorMessage: null,
 
+  // EMAIL / PASSWORD LOGIN - EXISTING FUNCTIONALITY
   login: async credentials => {
     set({
       isLoading: true,
@@ -50,17 +67,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
 
     try {
-      // STEP 1: API LOGIN
       const response = await authApi.login(credentials);
 
-      const token =
-        response.accessToken ?? response.token;
+      const token = response.accessToken ?? response.token;
 
       if (!token) {
         throw new Error('Login token not received.');
       }
 
-      // STEP 3: CHECK ROLE
       const roles = Array.isArray(response.roles)
         ? response.roles
         : [];
@@ -77,7 +91,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         );
       }
 
-      // STEP 4: SAVE TOKEN
       const saved = await Keychain.setGenericPassword(
         response.email,
         token,
@@ -92,28 +105,27 @@ export const useAuthStore = create<AuthState>((set) => ({
         );
       }
 
-      const savedSession =
-        await Keychain.setGenericPassword(
-          response.email,
-          JSON.stringify({
-            ...response,
-            token,
-          }),
-          {
-            service: SESSION_SERVICE,
-          },
-        );
+      const savedSession = await Keychain.setGenericPassword(
+        response.email,
+        JSON.stringify({
+          ...response,
+          token,
+        }),
+        {
+          service: SESSION_SERVICE,
+        },
+      );
 
       if (!savedSession) {
         await Keychain.resetGenericPassword({
           service: TOKEN_SERVICE,
         }).catch(() => undefined);
+
         throw new Error(
           'Unable to save login session securely.',
         );
       }
 
-      // STEP 5: LOGIN SUCCESS
       set({
         user: {
           ...response,
@@ -125,7 +137,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
 
       return true;
-
     } catch (error: unknown) {
       const apiError = error as ApiError;
 
@@ -133,10 +144,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       if (apiError.response?.status === 401) {
         message = 'Invalid email or password.';
-
-
-      
-}else if (apiError.response?.status === 403) {
+      } else if (apiError.response?.status === 403) {
         message = 'Access denied.';
       } else if (apiError.code === 'ECONNABORTED') {
         message = 'Request timed out. Please try again.';
@@ -160,11 +168,12 @@ export const useAuthStore = create<AuthState>((set) => ({
         await Keychain.resetGenericPassword({
           service: TOKEN_SERVICE,
         });
+
         await Keychain.resetGenericPassword({
           service: SESSION_SERVICE,
         });
       } catch {
-        // Keychain cleanup is best-effort after a failed login.
+        // Best-effort Keychain cleanup.
       }
 
       set({
@@ -178,11 +187,187 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
+  // SEND SURVEYOR OTP
+  sendSurveyorOtp: async mobileNumber => {
+    set({
+      isLoading: true,
+      errorMessage: null,
+    });
+
+    try {
+      const response = await authApi.sendSurveyorOtp(
+        mobileNumber,
+      );
+
+      set({
+        isLoading: false,
+      });
+
+      return response;
+    } catch (error: unknown) {
+      const apiError = error as ApiError;
+
+      set({
+        isLoading: false,
+        errorMessage:
+          apiError.response?.data?.message ||
+          apiError.message ||
+          'Unable to send OTP.',
+      });
+
+      return null;
+    }
+  },
+
+  // RESEND SURVEYOR OTP
+  resendSurveyorOtp: async mobileNumber => {
+    set({
+      isLoading: true,
+      errorMessage: null,
+    });
+
+    try {
+      const response = await authApi.resendSurveyorOtp(
+        mobileNumber,
+      );
+
+      set({
+        isLoading: false,
+      });
+
+      return response;
+    } catch (error: unknown) {
+      const apiError = error as ApiError;
+
+      set({
+        isLoading: false,
+        errorMessage:
+          apiError.response?.data?.message ||
+          apiError.message ||
+          'Unable to resend OTP.',
+      });
+
+      return null;
+    }
+  },
+
+  // VERIFY SURVEYOR OTP
+  verifySurveyorOtp: async (mobileNumber, otp) => {
+    set({
+      isLoading: true,
+      errorMessage: null,
+    });
+
+    try {
+      const response = await authApi.verifySurveyorOtp(
+        mobileNumber,
+        otp,
+      );
+
+      const token = response.accessToken ?? response.token;
+
+      if (!token) {
+        throw new Error('Authentication token not received.');
+      }
+
+      // VERIFY SURVEYOR ROLE
+      const roles = Array.isArray(response.roles)
+        ? response.roles
+        : [];
+
+      const isSurveyor = roles.some(
+        role =>
+          typeof role === 'string' &&
+          role.trim().toLowerCase() === 'surveyor',
+      );
+
+      if (!isSurveyor) {
+        throw new Error(
+          'Only Surveyors can login to this application.',
+        );
+      }
+
+      // SAVE AUTHENTICATION TOKEN
+      const savedToken = await Keychain.setGenericPassword(
+        response.email,
+        token,
+        {
+          service: TOKEN_SERVICE,
+        },
+      );
+
+      if (!savedToken) {
+        throw new Error(
+          'Unable to save login token securely.',
+        );
+      }
+
+      // SAVE SESSION
+      const savedSession = await Keychain.setGenericPassword(
+        response.email,
+        JSON.stringify({
+          ...response,
+          token,
+        }),
+        {
+          service: SESSION_SERVICE,
+        },
+      );
+
+      if (!savedSession) {
+        throw new Error(
+          'Unable to save login session securely.',
+        );
+      }
+
+      // OTP LOGIN SUCCESS
+      set({
+        user: {
+          ...response,
+          token,
+        },
+        isAuthenticated: true,
+        isLoading: false,
+        errorMessage: null,
+      });
+
+      return true;
+    } catch (error: unknown) {
+      const apiError = error as ApiError;
+
+      try {
+        await Keychain.resetGenericPassword({
+          service: TOKEN_SERVICE,
+        });
+
+        await Keychain.resetGenericPassword({
+          service: SESSION_SERVICE,
+        });
+      } catch {
+        // Best-effort Keychain cleanup.
+      }
+
+      set({
+        user: null,
+        isAuthenticated: false,
+        isLoading: false,
+        errorMessage:
+          apiError.response?.data?.message ||
+          apiError.message ||
+          'OTP verification failed.',
+      });
+
+      return false;
+    }
+  },
+
+  // LOGOUT - EXISTING FUNCTIONALITY
   logout: async () => {
     try {
       await Keychain.resetGenericPassword({
         service: TOKEN_SERVICE,
       });
+
       await Keychain.resetGenericPassword({
         service: SESSION_SERVICE,
       });
@@ -195,37 +380,38 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
     }
   },
-  
-initializeAuth: async () => {
-  try {
-    // Clear previous login session whenever app starts
-    await Keychain.resetGenericPassword({
-      service: TOKEN_SERVICE,
-    });
 
-    await Keychain.resetGenericPassword({
-      service: SESSION_SERVICE,
-    });
+  // INITIALIZE AUTH - EXISTING BEHAVIOUR PRESERVED
+  initializeAuth: async () => {
+    try {
+      // Clear previous login session whenever app starts.
+      await Keychain.resetGenericPassword({
+        service: TOKEN_SERVICE,
+      });
 
-    set({
-      user: null,
-      isAuthenticated: false,
-      isInitializing: false,
-      isLoading: false,
-      errorMessage: null,
-    });
-  } catch {
-    set({
-      user: null,
-      isAuthenticated: false,
-      isInitializing: false,
-      isLoading: false,
-      errorMessage: null,
-    });
-  }
-},
+      await Keychain.resetGenericPassword({
+        service: SESSION_SERVICE,
+      });
 
+      set({
+        user: null,
+        isAuthenticated: false,
+        isInitializing: false,
+        isLoading: false,
+        errorMessage: null,
+      });
+    } catch {
+      set({
+        user: null,
+        isAuthenticated: false,
+        isInitializing: false,
+        isLoading: false,
+        errorMessage: null,
+      });
+    }
+  },
 
+  // CLEAR ERROR
   clearError: () => {
     set({
       errorMessage: null,
@@ -233,6 +419,7 @@ initializeAuth: async () => {
   },
 }));
 
+// UNAUTHORIZED HANDLER - EXISTING FUNCTIONALITY PRESERVED
 setUnauthorizedHandler(() => {
   useAuthStore.setState({
     user: null,

@@ -4,9 +4,9 @@ import * as Keychain from 'react-native-keychain';
 
 // Local Android Emulator API
 
-// export const BASE_URL = 'http://10.0.2.2:5123';   
+export const BASE_URL = 'http://10.0.2.2:5123';   
 
-export const BASE_URL = 'https://api-mnp.aarthaniti.in';
+// export const BASE_URL = 'https://api-mnp.aarthaniti.in';
 
 
 

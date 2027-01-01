@@ -13,6 +13,7 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
 } from 'react-native';
 
 import {
@@ -42,16 +43,16 @@ export const LoginScreen = () => {
   const [mode, setMode] = useState<LoginMode>('otp');
 
   // Email login states
-  // const [email, setEmail] = useState('');
-  // const [password, setPassword] = useState('');
-  const [email, setEmail] = useState('veee@gmail.com');
-const [password, setPassword] = useState('Vee@1234');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   // Mobile OTP states
   const [mobile, setMobile] = useState('');
-
-  // Input focus
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [developmentOtp, setDevelopmentOtp] = useState<string | null>(null);
+    // Input focus
   const [focusedField, setFocusedField] = useState<
     'email' | 'password' | 'mobile' | null
   >(null);
@@ -62,6 +63,9 @@ const [password, setPassword] = useState('Vee@1234');
   // Authentication store
   const {
     login,
+    sendSurveyorOtp,
+    resendSurveyorOtp,
+    verifySurveyorOtp,
     isLoading,
     errorMessage,
     clearError,
@@ -76,6 +80,9 @@ const [password, setPassword] = useState('Vee@1234');
   // Change login mode
   const handleModeChange = (selectedMode: LoginMode) => {
     setMode(selectedMode);
+    setOtp('');
+    setOtpSent(false);
+    setDevelopmentOtp(null);
     clearMessages();
     setFocusedField(null);
   };
@@ -122,6 +129,44 @@ const [password, setPassword] = useState('Vee@1234');
     } catch {
       setValidationError(t('login.validation.failed'));
     }
+  };
+    const handleSendOtp = async () => {
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
+      setValidationError('Enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    clearError();
+    setValidationError('');
+
+    const response = await sendSurveyorOtp(mobile);
+
+    if (response) {
+      setOtpSent(true);
+      setOtp('');
+      setDevelopmentOtp(response.developmentOtp ?? null);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    clearError();
+
+    const response = await resendSurveyorOtp(mobile);
+
+    if (response) {
+      setOtp('');
+      setDevelopmentOtp(response.developmentOtp ?? null);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!/^\d{6}$/.test(otp)) {
+      setValidationError('Enter a valid 6-digit OTP.');
+      return;
+    }
+
+    setValidationError('');
+    await verifySurveyorOtp(mobile, otp);
   };
 
   const isEmailFocused = focusedField === 'email';
@@ -280,9 +325,10 @@ const [password, setPassword] = useState('Vee@1234');
                     style={styles.input}
                     value={mobile}
                     onChangeText={value => {
-                      setMobile(
-                        value.replace(/\D/g, '').slice(0, 10),
-                      );
+                      setMobile(value.replace(/\D/g, '').slice(0, 10));
+                      setOtp('');
+                      setOtpSent(false);
+                      setDevelopmentOtp(null);
                       clearMessages();
                     }}
                     placeholder={t('login.mobilePlaceholder')}
@@ -292,6 +338,7 @@ const [password, setPassword] = useState('Vee@1234');
                     onFocus={() => setFocusedField('mobile')}
                     onBlur={() => setFocusedField(null)}
                     accessibilityLabel={t('login.registeredMobile')}
+                    
                   />
                 </View>
                 {/* <View style={styles.infoBox}>
@@ -304,12 +351,47 @@ const [password, setPassword] = useState('Vee@1234');
                     {t('login.otpInfo')}
                   </Text>
                 </View>  */}
+                {!!displayError && (
+                  <MnpMessage message={displayError} type="error" />
+                )}
+                {!otpSent ? (
+                  <MnpButton
+                    title="Send OTP"
+                    onPress={handleSendOtp}
+                    loading={isLoading}
+                    disabled={isLoading}
+                    style={styles.loginButton}
+                  />
+                ) : (
+                  <>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Enter 6-digit OTP"
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      value={otp}
+                      onChangeText={value => setOtp(value.replace(/\D/g, ''))}
+                    />
 
-                <View style={styles.disabledOtpButton}>
-                  <Text style={styles.disabledOtpText}>
-                    {t('login.otpUnavailable')}
-                  </Text>
-                </View>
+                    <MnpButton
+                      title="Verify OTP"
+                      onPress={handleVerifyOtp}
+                      loading={isLoading}
+                      disabled={isLoading}
+                      style={styles.loginButton}
+                    />
+
+                    <Pressable onPress={handleResendOtp} disabled={isLoading}>
+                      <Text style={styles.infoText}>Resend OTP</Text>
+                    </Pressable>
+
+                    {developmentOtp ? (
+                      <Text style={styles.infoText}>
+                        Development OTP: {developmentOtp}
+                      </Text>
+                    ) : null}
+                  </>
+                )}
               </>
             ) : (
               <>
