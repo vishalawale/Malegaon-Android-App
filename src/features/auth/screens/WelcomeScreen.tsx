@@ -7,8 +7,9 @@ import {
   StyleSheet,
   StatusBar,
   View,
+  Pressable,
+  Text,
 } from 'react-native';
-
 import { NativeStackScreenProps } from
   '@react-navigation/native-stack';
 
@@ -114,10 +115,17 @@ export const WelcomeScreen: React.FC<Props> = ({
             ],
           },
         ]}>
-        <MnpButton
+        {/* <MnpButton
           title={t('welcome.getStarted')}
           onPress={handleGetStarted}
-        />
+        /> */}
+        <Pressable
+          style={styles.getStartedButton}
+          onPress={handleGetStarted}>
+          <Text style={styles.getStartedText}>
+            {t('welcome.getStarted')}
+          </Text>
+        </Pressable>
       </Animated.View>
     </ScreenContainer>
   );
@@ -146,4 +154,21 @@ const styles = StyleSheet.create({
     left: 25,
     right: 25,
     },
+    getStartedButton: {
+  backgroundColor: '#8B0000',
+  height: 58,
+  borderRadius: 14,
+  justifyContent: 'center',
+  alignItems: 'center',
+  borderWidth: 1,
+  borderColor: '#D9A441',
+  elevation: 4,
+},
+
+getStartedText: {
+  color: '#FFF4D6',
+  fontSize: 18,
+  fontWeight: 'bold',
+  letterSpacing: 0.5,
+},
 });

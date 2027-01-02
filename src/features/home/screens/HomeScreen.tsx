@@ -137,6 +137,7 @@ export const HomeScreen = () => {
         municipalityName="नगरपंचायत माळेगाव बु."
       />
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -276,9 +277,12 @@ export const HomeScreen = () => {
 };
 
 const styles = StyleSheet.create({
+  scrollView: {
+    flex: 1,
+  },
   content: {
     padding: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.xl + spacing.xxl + spacing.lg,
   },
   sectionTitle: {
     marginBottom: spacing.md,

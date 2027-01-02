@@ -8,8 +8,6 @@ export const BASE_URL = 'http://10.0.2.2:5123';
 
 // export const BASE_URL = 'https://api-mnp.aarthaniti.in';
 
-
-
 let unauthorizedHandler: (() => void) | null = null;
 
 export const setUnauthorizedHandler = (handler: (() => void) | null) => {

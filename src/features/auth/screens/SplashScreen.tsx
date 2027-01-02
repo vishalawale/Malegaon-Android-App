@@ -45,12 +45,12 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
         useNativeDriver: true,
       }),
 
-    //   Animated.timing(loadingFade, {
-    //     toValue: 1,
-    //     duration: 1000,
-    //     delay: 800,
-    //     useNativeDriver: true,
-    //   }),
+      Animated.timing(loadingFade, {
+        toValue: 1,
+        duration: 1000,
+        delay: 800,
+        useNativeDriver: true,
+      }),
     ]);
 
     backgroundAnimation.start();
@@ -69,8 +69,8 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
 
     // 3. Navigate to Login after 5 seconds
     const timer = setTimeout(() => {
-      navigation.replace('Welcome');
-    }, 3500);
+      navigation.replace('Login');
+    }, 3000);
 
     return () => {
       clearTimeout(timer);

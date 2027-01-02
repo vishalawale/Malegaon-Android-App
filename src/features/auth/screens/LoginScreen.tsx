@@ -1,5 +1,5 @@
 
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 
 import {
@@ -7,6 +7,7 @@ import {
   View,
   Text,
   TextInput,
+  type TextInputInstance,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -22,7 +23,7 @@ import {
   Mail,
   Lock,
   Smartphone,
-  ShieldCheck,
+  RefreshCw,
 } from 'lucide-react-native';
 
 import {useAuthStore} from '@features/auth/store/useAuthStore';
@@ -49,9 +50,12 @@ export const LoginScreen = () => {
 
   // Mobile OTP states
   const [mobile, setMobile] = useState('');
-  const [otp, setOtp] = useState('');
+  const [otpDigits, setOtpDigits] = useState<string[]>(Array(6).fill(''));
+  const otp = otpDigits.join('');
   const [otpSent, setOtpSent] = useState(false);
   const [developmentOtp, setDevelopmentOtp] = useState<string | null>(null);
+  const [resendSeconds, setResendSeconds] = useState(0);
+  const otpInputRefs = useRef<Array<TextInputInstance | null>>([]);
     // Input focus
   const [focusedField, setFocusedField] = useState<
     'email' | 'password' | 'mobile' | null
@@ -76,15 +80,27 @@ export const LoginScreen = () => {
     setValidationError('');
     clearError();
   };
+  useEffect(() => {
+    if (!otpSent || resendSeconds <= 0) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setResendSeconds(prev => prev - 1);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [otpSent, resendSeconds]);
 
   // Change login mode
   const handleModeChange = (selectedMode: LoginMode) => {
     setMode(selectedMode);
-    setOtp('');
+    setOtpDigits(Array(6).fill(''));
     setOtpSent(false);
     setDevelopmentOtp(null);
     clearMessages();
     setFocusedField(null);
+    setResendSeconds(0);
   };
 
   // Email validation
@@ -130,32 +146,67 @@ export const LoginScreen = () => {
       setValidationError(t('login.validation.failed'));
     }
   };
-    const handleSendOtp = async () => {
+  const handleSendOtp = async () => {
+    if (isLoading) {
+      return;
+    }
+
     if (!/^[6-9]\d{9}$/.test(mobile)) {
       setValidationError('Enter a valid 10-digit mobile number.');
       return;
     }
 
-    clearError();
-    setValidationError('');
+    clearMessages();
 
     const response = await sendSurveyorOtp(mobile);
 
     if (response) {
       setOtpSent(true);
-      setOtp('');
+      setOtpDigits(Array(6).fill(''));
       setDevelopmentOtp(response.developmentOtp ?? null);
+      setResendSeconds(30);
     }
   };
 
   const handleResendOtp = async () => {
-    clearError();
+    if (isLoading || resendSeconds > 0 || !otpSent) {
+      return;
+    }
+
+    clearMessages();
 
     const response = await resendSurveyorOtp(mobile);
 
     if (response) {
-      setOtp('');
+      setOtpDigits(Array(6).fill(''));
       setDevelopmentOtp(response.developmentOtp ?? null);
+      setResendSeconds(30);
+      otpInputRefs.current[0]?.focus();
+    }
+  };
+
+  const handleOtpChange = (value: string, index: number) => {
+    const digits = value.replace(/\D/g, '');
+    const updatedDigits = [...otpDigits];
+
+    // Supports pasting a complete OTP into the first or any active box.
+    if (digits.length > 1) {
+      const availableDigits = digits.slice(0, 6 - index).split('');
+      availableDigits.forEach((digit, offset) => {
+        updatedDigits[index + offset] = digit;
+      });
+      setOtpDigits(updatedDigits);
+
+      const nextIndex = Math.min(index + availableDigits.length, 5);
+      otpInputRefs.current[nextIndex]?.focus();
+      return;
+    }
+
+    updatedDigits[index] = digits.slice(-1);
+    setOtpDigits(updatedDigits);
+
+    if (digits && index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
     }
   };
 
@@ -326,9 +377,10 @@ export const LoginScreen = () => {
                     value={mobile}
                     onChangeText={value => {
                       setMobile(value.replace(/\D/g, '').slice(0, 10));
-                      setOtp('');
+                      setOtpDigits(Array(6).fill(''));
                       setOtpSent(false);
                       setDevelopmentOtp(null);
+                      setResendSeconds(0);
                       clearMessages();
                     }}
                     placeholder={t('login.mobilePlaceholder')}
@@ -364,14 +416,79 @@ export const LoginScreen = () => {
                   />
                 ) : (
                   <>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Enter 6-digit OTP"
-                      keyboardType="number-pad"
-                      maxLength={6}
-                      value={otp}
-                      onChangeText={value => setOtp(value.replace(/\D/g, ''))}
-                    />
+                    <Text style={styles.label}>
+                      OTP प्रविष्ट करा (6 अंकी)
+                    </Text>
+
+                    <View style={styles.otpContainer}>
+                      {Array.from({length: 6}).map((_, index) => (
+                        <TextInput
+                          key={index}
+                          ref={ref => {
+                            otpInputRefs.current[index] = ref;
+                          }}
+                          style={[
+                            styles.otpInput,
+                            otpDigits[index] !== '' && styles.otpInputFilled,
+                          ]}
+                          value={otpDigits[index]}
+                          onChangeText={value => handleOtpChange(value, index)}
+                          onKeyPress={({nativeEvent}) => {
+                            if (
+                              nativeEvent.key === 'Backspace' &&
+                              otpDigits[index] === '' &&
+                              index > 0
+                            ) {
+                              otpInputRefs.current[index - 1]?.focus();
+                            }
+                          }}
+                          keyboardType="number-pad"
+                          maxLength={index === 0 ? 6 : 1}
+                          selectTextOnFocus
+                          textAlign="center"
+                          editable={!isLoading}
+                          accessibilityLabel={`OTP digit ${index + 1}`}
+                        />
+                      ))}
+                    </View>
+
+                    <View style={styles.resendContainer}>
+                      <Text style={styles.resendLabel}>
+                        OTP मिळाला नाही?
+                      </Text>
+
+                      <Pressable
+                        style={[
+                          styles.resendButton,
+                          (isLoading || resendSeconds > 0) &&
+                            styles.resendButtonDisabled,
+                        ]}
+                        onPress={handleResendOtp}
+                        disabled={isLoading || resendSeconds > 0}
+                        accessibilityRole="button"
+                        accessibilityLabel="Resend OTP"
+                      >
+                        <RefreshCw
+                          size={17}
+                          color={
+                            isLoading || resendSeconds > 0
+                              ? colors.textSecondary
+                              : colors.primary
+                          }
+                        />
+                        <Text
+                          style={[
+                            styles.resendButtonText,
+                            (isLoading || resendSeconds > 0) &&
+                              styles.resendButtonTextDisabled,
+                          ]}
+                        >
+                          {resendSeconds > 0
+                            ? `पुन्हा पाठवा (${resendSeconds}s)`
+                            : 'OTP पुन्हा पाठवा'}
+                        </Text>
+                      </Pressable>
+                    </View>
 
                     <MnpButton
                       title="Verify OTP"
@@ -380,10 +497,6 @@ export const LoginScreen = () => {
                       disabled={isLoading}
                       style={styles.loginButton}
                     />
-
-                    <Pressable onPress={handleResendOtp} disabled={isLoading}>
-                      <Text style={styles.infoText}>Resend OTP</Text>
-                    </Pressable>
 
                     {developmentOtp ? (
                       <Text style={styles.infoText}>
@@ -760,6 +873,76 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.xs + 1,
     paddingVertical: 0,
     includeFontPadding: false,
+  },
+
+  otpContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
+  },
+
+  otpInput: {
+    flex: 1,
+    minWidth: 0,
+    height: 56,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
+    color: colors.textPrimary,
+    fontSize: typography.fontSize.lg,
+    fontWeight: '700',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    includeFontPadding: false,
+  },
+
+  otpInputFilled: {
+    borderColor: colors.primary,
+  },
+
+  resendContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+
+  resendLabel: {
+    flex: 1,
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+  },
+
+  resendButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+
+  resendButtonDisabled: {
+    borderColor: colors.border,
+    opacity: 0.75,
+  },
+
+  resendButtonText: {
+    color: colors.primary,
+    fontSize: typography.fontSize.xs,
+    fontWeight: '700',
+  },
+
+  resendButtonTextDisabled: {
+    color: colors.textSecondary,
   },
 
   eyeButton: {

@@ -7,6 +7,7 @@ import {RootStackParamList} from './types';
 import {MainTabNavigator} from './MainTabNavigator';
 
 import {SplashScreen} from '@features/auth/screens/SplashScreen';
+// import {WelcomeScreen} from '@features/auth/screens/WelcomeScreen';
 import {LoginScreen} from '@features/auth/screens/LoginScreen';
 
 import {AddCitizenScreen} from '@features/citizens/screens/AddCitizenScreen';
@@ -52,12 +53,7 @@ export const RootNavigator = () => {
           gestureEnabled: false,
         }}>
 
-        {isInitializing ? (
-          <Stack.Screen
-            name="Splash"
-            component={SplashScreen}
-          />
-        ) : isAuthenticated ? (
+        {isAuthenticated ? (
           <>
             <Stack.Screen
               name="MainTabs"
@@ -79,14 +75,11 @@ export const RootNavigator = () => {
               component={CreatePropertyScreen}
             />
 
-            {/* Property Tax Details */}
-           <Stack.Screen
-  name="PropertyTaxDetails"
-  component={PropertyTaxDetailsScreen}
-  options={{
-    headerShown: false,
-  }}
-/>
+            <Stack.Screen
+              name="PropertyTaxDetails"
+              component={PropertyTaxDetailsScreen}
+              options={{headerShown: false}}
+            />
 
             <Stack.Screen
               name="AddWaterConsumer"
@@ -99,10 +92,22 @@ export const RootNavigator = () => {
             />
           </>
         ) : (
-          <Stack.Screen
-            name="Login"
-            component={LoginScreen}
-          />
+          <>
+            <Stack.Screen
+              name="Splash"
+              component={SplashScreen}
+            />
+
+            {/* <Stack.Screen
+              name="Welcome"
+              component={WelcomeScreen}
+            /> */}
+
+            <Stack.Screen
+              name="Login"
+              component={LoginScreen}
+            />
+          </>
         )}
 
       </Stack.Navigator>
